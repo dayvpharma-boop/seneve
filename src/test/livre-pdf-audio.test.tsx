@@ -1,9 +1,10 @@
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter,Link,Route,Routes} from 'react-router-dom';
+import {AudioLivrePermanent} from '@/components/AudioLivrePermanent';
 const m=vi.hoisted(()=>({droits:vi.fn(),lien:vi.fn(),pistes:vi.fn(),upload:vi.fn(),remove:vi.fn(),list:vi.fn()}));
 vi.mock('@/lib/livre-fichiers',async orig=>({...(await orig<typeof import('@/lib/livre-fichiers')>()),chargerMesLivres:m.droits,lienLivre:m.lien,pistesAudio:m.pistes}));
-vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}})},storage:{from:()=>({upload:m.upload,remove:m.remove,list:m.list})}}}));
+vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe:()=>{}}}})},storage:{from:()=>({upload:m.upload,remove:m.remove,list:m.list})}}}));
 vi.mock('@/components/LecteurPdfLivre',()=>({LecteurPdfLivre:({url,pageDemandee}:{url:string;pageDemandee?:number})=><p>lecteur pdf {url} page {pageDemandee??'retenue'}</p>}));
 import {LivreFormatAcces} from '@/components/LivreFormatAcces';
 import {DepotLivresAdministration} from '@/components/DepotLivresAdministration';
@@ -67,5 +68,25 @@ it('lecteur premium : avance, retour et vitesse modifient réellement la piste',
  fireEvent.click(screen.getByRole('button',{name:'Ajouter un signet'}));
  expect(screen.getByRole('button',{name:/Passage important/})).toBeInTheDocument();
  localStorage.removeItem('seneve:livre-audio:v1:u1:fr:signets');
+ localStorage.removeItem('seneve:livre-audio:v1:u1:fr');
+});
+
+it('mini-lecteur : la navigation conserve le même élément audio et sa position',async()=>{
+ localStorage.removeItem('seneve:livre-audio:v1:u1:fr');
+ m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3']);
+ const r=render(<MemoryRouter initialEntries={['/livre/audio']}><AudioLivrePermanent><Link to="/bibliotheque">Bibliothèque</Link><Routes><Route path="/livre/audio" element={<LivreFormatAcces format="audio" langue="fr"/>}/><Route path="/bibliotheque" element={<h1>Bibliothèque</h1>}/></Routes></AudioLivrePermanent></MemoryRouter>);
+ await screen.findByRole('button',{name:/Note de l’auteur/});
+ await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/01.mp3'));
+ const a=r.container.querySelector('audio')!;
+ Object.defineProperty(a,'duration',{configurable:true,value:120});fireEvent.loadedMetadata(a);a.currentTime=37;fireEvent.timeUpdate(a);
+ fireEvent.click(screen.getByRole('link',{name:'Bibliothèque'}));
+ expect(await screen.findByRole('complementary',{name:'Mini-lecteur du livre audio'})).toBeInTheDocument();
+ expect(r.container.querySelector('audio')).toBe(a);expect(a.currentTime).toBe(37);
+ fireEvent.click(screen.getByRole('link',{name:'Ouvrir le lecteur audio'}));
+ await screen.findByRole('button',{name:/Note de l’auteur/});
+ expect(r.container.querySelector('audio')).toBe(a);expect(a.currentTime).toBe(37);
+ fireEvent.click(screen.getByRole('link',{name:'Bibliothèque'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Fermer le mini-lecteur'}));
+ expect(r.container.querySelector('audio')).toBeNull();
  localStorage.removeItem('seneve:livre-audio:v1:u1:fr');
 });
