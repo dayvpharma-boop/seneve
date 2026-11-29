@@ -58,8 +58,8 @@ export function LecteurAudioLivre({langue,userId}:{langue:LangueLivre;userId:str
   if(rang===14)return l('Mot de l’auteur · p. 176','A word from the author · p. 164');
   return l(`Piste ${rang}`,`Track ${rang}`);
  };
- const totalConnu=pistes.every(p=>Number.isFinite(durees[p])&&durees[p]>0);
- const restant=totalConnu?Math.max(0,pistes.slice(rang).reduce((s,p)=>s+durees[p],0)-temps):null;
+ const totalConnu=pistes.every(p=>Number.isFinite(durees[p])&&(durees[p]??0)>0);
+ const restant=totalConnu?Math.max(0,pistes.slice(rang).reduce((s,p)=>s+(durees[p]??0),0)-temps):null;
  return <section className="la-lecteur la-premium" aria-label={l('Écouter le livre','Listen to the book')}>
   <div className="la-en-cours">
    <p className="la-titre"><I nom="headphones" taille={20}/>{courante?titre(courante):''}<span>{rang+1}/{pistes.length}</span></p>
