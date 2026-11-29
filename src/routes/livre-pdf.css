@@ -126,3 +126,15 @@
 .lp-page canvas.lp-ombre[hidden]{display:none}
 .lp-zone{overflow-x:clip}
 .lp-page{background:#fff}
+
+/* Aperçu gratuit du livre : extrait éditorial lisible, séparé du PDF privé. */
+:root:root[data-apparence] .bl-fiche .lf-apercu{padding:18px;background:var(--bl-carte);border:1px solid var(--bl-trait);border-radius:22px}
+.lf-apercu-rubriques{display:grid;gap:18px}
+.lf-apercu-rubrique{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--bl-trait,#d7dbec)}
+.lf-apercu-rubrique h3,.lf-apercu-verset h3{margin:0;font:600 16px/1.55 Poppins,sans-serif;color:var(--bl-encre,#151b36)}
+.lf-apercu-rubrique h4{margin:0 0 4px;font:600 13px/1.6 Poppins,sans-serif;color:var(--bl-accent,#4a3f9b)}
+.lf-apercu-rubrique p{margin:0;color:var(--bl-encre,#151b36);font:400 14px/1.85 Lora,Georgia,serif}
+.lf-apercu-verset{display:grid;gap:10px;padding:16px;border:1px solid var(--bl-trait,#d7dbec);border-radius:16px;background:var(--bl-doux,#eef0fb)}
+.lf-apercu-verset blockquote{margin:0;color:var(--bl-encre,#151b36);font:500 16px/1.8 Lora,Georgia,serif}
+.lf-apercu-verset>p{margin:0;color:var(--bl-second,#5b5f73);font:500 12px/1.7 Poppins,sans-serif}
+.lf-apercu .lf-actions{margin-top:4px}
