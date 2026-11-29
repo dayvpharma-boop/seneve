@@ -16,7 +16,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
-      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.49.1
+      - name: Installer le contrôle navigateur dans un dossier isolé
+        run: |
+          npm install --prefix "$RUNNER_TEMP/recette-journal-deps" --no-save --no-audit --no-fund playwright@1.49.1
+          ln -s "$RUNNER_TEMP/recette-journal-deps/node_modules/playwright" node_modules/playwright
       - run: google-chrome --version
       - run: npx vite build --config scripts/recette/journal-browser/vite.config.ts
       - run: node scripts/recette/journal-browser/verifier.mjs
