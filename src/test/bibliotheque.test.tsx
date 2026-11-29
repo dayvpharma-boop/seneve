@@ -54,14 +54,24 @@ it('Habitudes & Défis apparaît dans la bibliothèque comme le livre, dans la l
  afficher('/bibliotheque?lang=en');expect(screen.getByRole('heading',{name:'From seed to tree'})).toBeTruthy();expect(screen.getByRole('link',{name:/Discover the journey/})).toHaveAttribute('href','/habitudes?lang=en');
 });
 
-it('le sommaire audio commence par introduction dans les deux langues, avec les identifiants physiques conservés',()=>{
- afficher('/livre/audio');
- const fr=within(screen.getByRole('heading',{name:'Sommaire de l’enseignement'}).closest('section')!);
- const h=fr.getAllByRole('heading',{level:3}).map(e=>e.textContent);
- expect(h.slice(0,4)).toEqual(['Introduction — Le problème que ce livre veut résoudre','Préface','Prologue — L’homme qui mendiait des miracles','Note de l’auteur']);
- expect(fr.getByRole('link',{name:/Écouter : Introduction/})).toHaveAttribute('href','/livre/audio?piste=03.mp3');
- cleanup();afficher('/livre/audio?lang=en');
- const en=within(screen.getByRole('heading',{name:'Contents'}).closest('section')!);
- expect(en.getAllByRole('heading',{level:3}).map(e=>e.textContent).slice(0,4)).toEqual(['Introduction — The problem this book seeks to solve','Preface','Prologue — The Man Who Begged for Miracles','Author’s Note']);
- expect(en.getByRole('link',{name:/Listen to Introduction/})).toHaveAttribute('href','/livre/audio?piste=03.mp3&lang=en');
+it('le lecteur audio gratuit commence par introduction et réserve les chapitres dans les deux langues',async()=>{
+ let view=afficher('/livre/audio');
+ let fr=await screen.findByRole('region',{name:'Extrait audio gratuit'});
+ let frenchTracks=[...view.container.querySelectorAll('.la-pistes li button')].map(x=>x.textContent);
+ expect(frenchTracks.join(' ')).toContain('Introduction — Le problème que ce livre veut résoudre');
+ expect(frenchTracks.join(' ')).toContain('Préface');
+ expect(frenchTracks.join(' ')).toContain('Prologue — L’homme qui mendiait des miracles');
+ expect(frenchTracks.join(' ')).toContain('Note de l’auteur');
+ expect(view.container.querySelectorAll('.la-pistes li')).toHaveLength(4);
+ expect(view.container.querySelectorAll('.la-apercu-verrouille li')).toHaveLength(7);
+ cleanup();
+ view=afficher('/livre/audio?lang=en');
+ await screen.findByRole('region',{name:'Free audio preview'});
+ const englishTracks=[...view.container.querySelectorAll('.la-pistes li button')].map(x=>x.textContent);
+ expect(englishTracks.join(' ')).toContain('Introduction — The problem this book seeks to solve');
+ expect(englishTracks.join(' ')).toContain('Preface');
+ expect(englishTracks.join(' ')).toContain('Prologue — The Man Who Begged for Miracles');
+ expect(englishTracks.join(' ')).toContain('Author’s Note');
+ expect(view.container.querySelectorAll('.la-pistes li')).toHaveLength(4);
+ expect(view.container.querySelectorAll('.la-apercu-verrouille li')).toHaveLength(7);
 });
