@@ -101,7 +101,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
  const restant=totalConnu?Math.max(0,pistes.slice(rang).reduce((s,p)=>s+(durees[p]??0),0)-temps):null;
  const lecteur=<section className="la-lecteur la-premium" aria-label={preview?l('Extrait audio gratuit','Free audio preview'):l('Écouter le livre','Listen to the book')}>
   <div className="la-en-cours">
-   {preview&&<p className="bl-label la-apercu-label">{l('Extrait audio gratuit · ouverture du livre','Free audio preview · book opening')}</p>}
+   {preview&&<p className="bl-label la-apercu-label">{l('Audio gratuit · ouverture et chapitre 1 complet','Free audio · opening and full chapter 1')}</p>}
    <p className="la-titre"><I nom="headphones" taille={20}/>{courante?titre(courante):''}<span>{rang+1}/{pistes.length}</span></p>
    {(!url||preparation)&&<p role="status" className="la-chargement">{l('Préparation de la piste…','Preparing the track…')}</p>}
    <input className="la-progression" type="range" min={0} max={duree||1} step={1} value={Math.min(temps,duree||1)} disabled={!duree} aria-label={l('Position de lecture','Playback position')} onChange={e=>{if(audio.current){audio.current.currentTime=Number(e.target.value);setTemps(audio.current.currentTime);retenir();}}}/>
@@ -124,7 +124,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
   </div>
   <button type="button" className="la-sommaire" aria-expanded={sommaire} onClick={()=>setSommaire(v=>!v)}>{l('Sommaire','Chapters')} · {pistes.length} {sommaire?'▴':'▾'}</button>
   {sommaire&&<ol className="la-pistes">{pistes.map((p,i)=><li key={p}><button type="button" aria-current={p===courante?'true':undefined} onClick={()=>choisir(p,true)}><span className="la-numero">{String(i+1).padStart(2,'0')}</span>{titre(p)}<I nom={p===courante?'headphones':'chevron_right'} taille={18}/></button></li>)}</ol>}
-  {preview&&<div className="la-apercu-verrouille"><p>{l('La suite du livre audio est réservée aux acheteurs.','The rest of the audiobook is for buyers.')}</p><ol>{(en?BOOK:LIVRE).chapitres.map((c,i)=><li key={i}><I nom="lock" taille={18}/><span>{l(`Chapitre ${i+1} — ${c.titre}`,`Chapter ${i+1} — ${c.titre}`)}</span></li>)}</ol></div>}
+  {preview&&<div className="la-apercu-verrouille"><p>{l('La suite du livre audio est réservée aux acheteurs.','The rest of the audiobook is for buyers.')}</p><ol>{(en?BOOK:LIVRE).chapitres.slice(1).map((c,i)=><li key={i}><I nom="lock" taille={18}/><span>{l(`Chapitre ${i+2} — ${c.titre}`,`Chapter ${i+2} — ${c.titre}`)}</span></li>)}</ol></div>}
  </section>;
  const mini=<aside className="la-mini" aria-label={l('Mini-lecteur du livre audio','Audiobook mini player')}>
   <div className="la-mini-contenu">

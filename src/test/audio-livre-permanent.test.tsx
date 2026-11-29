@@ -29,7 +29,7 @@ for(const compte of [false,true])it(`extrait ${compte?'connecté':'public'} : na
  expect(view.container.querySelector('audio')).toBe(a);expect(a.currentTime).toBe(37);expect(a.paused).toBe(false);
  fireEvent.click(screen.getByRole('link',{name:'Ouvrir le lecteur audio'}));await screen.findByRole('region',{name:'Extrait audio gratuit'});
  expect(view.container.querySelector('audio')).toBe(a);expect(a.currentTime).toBe(37);expect(a.paused).toBe(false);
- expect(view.container.querySelectorAll('.la-pistes button')).toHaveLength(4);expect(m.lien).not.toHaveBeenCalled();expect(m.pistes).not.toHaveBeenCalled();
+ expect(view.container.querySelectorAll('.la-pistes button')).toHaveLength(5);expect(m.lien).not.toHaveBeenCalled();expect(m.pistes).not.toHaveBeenCalled();
  // La déconnexion initiale d'un visiteur anonyme ne doit pas fermer son extrait.
  if(!compte){act(()=>m.auth.mock.calls.at(-1)![0]('INITIAL_SESSION',null));expect(view.container.querySelector('audio')).toBe(a);}
 });
@@ -57,7 +57,7 @@ it('si le navigateur refuse la reprise automatique, conserve la position et perm
 
 it('un état local falsifié ne permet pas de lancer une piste payante dans l’extrait',async()=>{
  sessionStorage.setItem(cleSession,JSON.stringify({userId:'apercu-public',langue:'fr',preview:true}));
- localStorage.setItem('seneve:livre-audio:apercu:v1:apercu-public:fr',JSON.stringify({piste:'05.mp3',temps:45,lecture:true}));
+ localStorage.setItem('seneve:livre-audio:apercu:v1:apercu-public:fr',JSON.stringify({piste:'06.mp3',temps:45,lecture:true}));
  const view=afficher('/bibliotheque');await screen.findByRole('complementary',{name:'Mini-lecteur du livre audio'});const a=await audioPret(view.container);
  expect(a.src).toContain('/audio/fr/03.mp3');expect(a.currentTime).toBe(0);expect(m.lien).not.toHaveBeenCalled();
 });
@@ -79,10 +79,10 @@ it('un acheteur retrouve le mini-lecteur complet après actualisation, un autre 
  expect(autre.container.querySelector('audio')).toBeNull();expect(m.lien).not.toHaveBeenCalled();
 });
 
-it('la fin de la dernière rubrique gratuite ne lance pas le chapitre payant',async()=>{
+it('la fin du chapitre 1 gratuit ne lance pas le chapitre 2 payant',async()=>{
  const view=afficher();await screen.findByRole('region',{name:'Extrait audio gratuit'});
- fireEvent.click(screen.getByRole('button',{name:/04 Note de l’auteur/}));const a=await audioPret(view.container);fireEvent.ended(a);
- expect(view.container.querySelector('audio')).toBe(a);expect(a.src).toContain('/audio/fr/01.mp3');expect(m.lien).not.toHaveBeenCalled();expect(m.pistes).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:/05 Chapitre 1/}));const a=await audioPret(view.container);fireEvent.ended(a);
+ expect(view.container.querySelector('audio')).toBe(a);expect(a.src).toContain('/audio/fr/05.mp3');expect(m.lien).not.toHaveBeenCalled();expect(m.pistes).not.toHaveBeenCalled();
 });
 
 it('une déconnexion arrête le lecteur du compte et efface sa restauration',async()=>{
@@ -111,9 +111,9 @@ it('en arrière-plan, les 14 pistes s’enchaînent sur le même audio sans atte
  }finally{if(visibilite)Object.defineProperty(document,'visibilityState',visibilite);else Reflect.deleteProperty(document,'visibilityState');}
 });
 
-it('l’extrait enchaîne ses quatre rubriques et s’arrête seulement à la fin, sans lien payant',async()=>{
- const view=afficher();await screen.findByRole('region',{name:'Extrait audio gratuit'});const a=await audioPret(view.container);fireEvent.click(screen.getByRole('button',{name:'Lecture'}));
- for(const p of ['02','04','01']){const lectures=vi.mocked(a.play).mock.calls.length;fireEvent.ended(a);expect(view.container.querySelector('audio')).toBe(a);expect(a.src).toContain('/audio/fr/'+p+'.mp3');expect(a.play).toHaveBeenCalledTimes(lectures+1);}
+for(const langue of ['fr','en'] as const)it(`l’extrait ${langue} enchaîne l’ouverture et le chapitre 1 complet, sans lien payant`,async()=>{
+ const view=afficher('/livre/audio',langue);await screen.findByRole('region',{name:langue==='en'?'Free audio preview':'Extrait audio gratuit'});const a=await audioPret(view.container);fireEvent.click(screen.getByRole('button',{name:langue==='en'?'Play':'Lecture'}));
+ for(const p of ['02','04','01','05']){const lectures=vi.mocked(a.play).mock.calls.length;fireEvent.ended(a);expect(view.container.querySelector('audio')).toBe(a);expect(a.src).toContain('/audio/'+langue+'/'+p+'.mp3');expect(a.play).toHaveBeenCalledTimes(lectures+1);}
  const lectures=vi.mocked(a.play).mock.calls.length;fireEvent.ended(a);expect(a.play).toHaveBeenCalledTimes(lectures);expect(m.lien).not.toHaveBeenCalled();
 });
 

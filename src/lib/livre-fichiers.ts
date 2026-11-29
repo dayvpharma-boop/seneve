@@ -7,7 +7,7 @@ export type LangueLivre='fr'|'en';
 export type MesLivres={pdf_fr:boolean;pdf_en:boolean;audio_fr:boolean;audio_en:boolean};
 export const COFFRE_LIVRES='livres';
 export const COFFRE_APERCUS='livres-apercus';
-export const PISTES_APERCU_AUDIO=['03.mp3','02.mp3','04.mp3','01.mp3'] as const;
+export const PISTES_APERCU_AUDIO=['03.mp3','02.mp3','04.mp3','01.mp3','05.mp3'] as const;
 export const cheminPdf=(langue:LangueLivre)=>`pdf/${langue}/livre.pdf`;
 export const cheminPiste=(langue:LangueLivre,nom:string)=>`audio/${langue}/${nom}`;
 /** Nom de piste rangé dans le coffre : 01.mp3, 02.mp3… dans l'ordre choisi. */
