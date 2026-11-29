@@ -56,7 +56,7 @@ it('Habitudes & Défis apparaît dans la bibliothèque comme le livre, dans la l
 
 it('le lecteur audio gratuit commence par introduction et réserve les chapitres dans les deux langues',async()=>{
  let view=afficher('/livre/audio');
- let fr=await screen.findByRole('region',{name:'Extrait audio gratuit'});
+ await screen.findByRole('region',{name:'Extrait audio gratuit'});
  let frenchTracks=[...view.container.querySelectorAll('.la-pistes li button')].map(x=>x.textContent);
  expect(frenchTracks.join(' ')).toContain('Introduction — Le problème que ce livre veut résoudre');
  expect(frenchTracks.join(' ')).toContain('Préface');
