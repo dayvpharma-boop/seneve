@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {useSearchParams} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
+import {createPortal} from 'react-dom';
 import {cheminPiste,lienLivre,pistesAudio,type LangueLivre} from '@/lib/livre-fichiers';
 import {BOOK,LIVRE} from '@/lib/livre';
 import {IconeBibliotheque as I} from './IconeBibliotheque';
@@ -10,9 +11,9 @@ function chrono(s:number){const n=Math.max(0,Math.floor(Number.isFinite(s)?s:0))
 function lireSignets(cle:string):Signet[]{try{const v=JSON.parse(localStorage.getItem(cle)??'[]');return Array.isArray(v)?v.filter(x=>typeof x?.piste==='string'&&Number.isFinite(x.temps)&&typeof x.note==='string'):[];}catch{return [];}}
 /** Livre audio par pistes (décision du 04/11/2026) : piste en cours et position retenues sur l'appareil,
  * passage automatique à la piste suivante, vitesse réglable. Les liens temporaires durent 3 heures. */
-export function LecteurAudioLivre({langue,userId}:{langue:LangueLivre;userId:string}){
+export function LecteurAudioLivre({langue,userId,permanent=false,cible,demande,fermer}:{langue:LangueLivre;userId:string;permanent?:boolean;cible?:HTMLDivElement|null;demande?:string|null;fermer?:()=>void}){
  const en=langue==='en',l=(fr:string,english:string)=>en?english:fr;
- const [params]=useSearchParams(),pisteDemandee=params.get('piste');
+ const [params]=useSearchParams(),pisteDemandee=permanent?demande:params.get('piste');
  const cle=`seneve:livre-audio:v1:${userId}:${langue}`;
  const memoire=(()=>{try{const m=JSON.parse(localStorage.getItem(cle)??'null') as {piste?:unknown;temps?:unknown}|null;return {piste:typeof m?.piste==='string'?m.piste:null,temps:typeof m?.temps==='number'?m.temps:0};}catch{return {piste:null,temps:0};}})();
  const [pistes,setPistes]=useState<string[]|null>(null),[erreur,setErreur]=useState(false);
@@ -60,15 +61,10 @@ export function LecteurAudioLivre({langue,userId}:{langue:LangueLivre;userId:str
  };
  const totalConnu=pistes.every(p=>Number.isFinite(durees[p])&&(durees[p]??0)>0);
  const restant=totalConnu?Math.max(0,pistes.slice(rang).reduce((s,p)=>s+(durees[p]??0),0)-temps):null;
- return <section className="la-lecteur la-premium" aria-label={l('Écouter le livre','Listen to the book')}>
+ const lecteur=<section className="la-lecteur la-premium" aria-label={l('Écouter le livre','Listen to the book')}>
   <div className="la-en-cours">
    <p className="la-titre"><I nom="headphones" taille={20}/>{courante?titre(courante):''}<span>{rang+1}/{pistes.length}</span></p>
-   {url?<audio ref={audio} key={courante} controlsList="nodownload" preload="metadata" src={url}
-     onLoadedMetadata={e=>{const a=e.currentTarget;a.playbackRate=vitesse;const d=Number.isFinite(a.duration)?a.duration:0;setDuree(d);if(courante&&d>0)setDurees(v=>({...v,[courante]:d}));if(reprise.current>0&&reprise.current<d)a.currentTime=reprise.current;setTemps(a.currentTime);reprise.current=0;if(lecture.current){lecture.current=false;void a.play().catch(()=>setMessage(l('Appuie sur Lecture pour continuer.','Press Play to continue.')));}}}
-     onPlay={()=>{setJoue(true);setMessage('');}} onPause={()=>{setJoue(false);retenir();}} onTimeUpdate={e=>{setTemps(e.currentTarget.currentTime);if(Math.floor(e.currentTarget.currentTime)%15===0)retenir();}}
-     onError={()=>setMessage(l('La piste ne se charge pas. Vérifie la connexion et recharge la page.','Unable to load the track. Check the connection and reload.'))}
-     onEnded={()=>{retenir();setJoue(false);const suivante=pistes[rang+1];if(finPiste){setFinPiste(false);return;}if(suivante)choisir(suivante,true);}}/>
-    :<p role="status" className="la-chargement">{l('Préparation de la piste…','Preparing the track…')}</p>}
+   {!url&&<p role="status" className="la-chargement">{l('Préparation de la piste…','Preparing the track…')}</p>}
    <input className="la-progression" type="range" min={0} max={duree||1} step={1} value={Math.min(temps,duree||1)} disabled={!duree} aria-label={l('Position de lecture','Playback position')} onChange={e=>{if(audio.current){audio.current.currentTime=Number(e.target.value);setTemps(audio.current.currentTime);retenir();}}}/>
    <div className="la-temps"><span>{chrono(temps)}</span><span>{restant===null?l('Temps restant de la piste','Track time remaining'):l('Livre : ','Book: ')+chrono(restant/vitesse)}</span><span>−{chrono(Math.max(0,duree-temps)/vitesse)}</span></div>
    <div className="la-commandes">
@@ -90,4 +86,22 @@ export function LecteurAudioLivre({langue,userId}:{langue:LangueLivre;userId:str
   <button type="button" className="la-sommaire" aria-expanded={sommaire} onClick={()=>setSommaire(v=>!v)}>{l('Sommaire','Chapters')} · {pistes.length} {sommaire?'▴':'▾'}</button>
   {sommaire&&<ol className="la-pistes">{pistes.map(p=><li key={p}><button type="button" aria-current={p===courante?'true':undefined} onClick={()=>choisir(p,true)}><span className="la-numero">{p.slice(0,2)}</span>{titre(p)}<I nom={p===courante?'headphones':'chevron_right'} taille={18}/></button></li>)}</ol>}
  </section>;
+ const mini=<aside className="la-mini" aria-label={l('Mini-lecteur du livre audio','Audiobook mini player')}>
+  <div className="la-mini-contenu">
+   <Link className="la-mini-lien" to={'/livre/audio'+(en?'?lang=en':'')} aria-label={l('Ouvrir le lecteur audio','Open audiobook player')}>
+    <img src={import.meta.env.BASE_URL+'illustrations/couverture-livre-'+langue+'-v1-200.webp'} alt="" width={40} height={56}/>
+    <span><strong>{(en?BOOK:LIVRE).titre}</strong><small>{courante?titre(courante):''} · {chrono(temps)}</small></span>
+   </Link>
+   <button type="button" disabled={!url} onClick={()=>saut(-30)} aria-label={l('Reculer de 30 secondes','Back 30 seconds')}>↶30</button>
+   <button type="button" disabled={!url} onClick={basculer} aria-label={joue?l('Pause','Pause'):l('Lecture','Play')}>{joue?'Ⅱ':'▶'}</button>
+   <button type="button" onClick={()=>{retenir();audio.current?.pause();fermer?.();}} aria-label={l('Fermer le mini-lecteur','Close mini player')}>×</button>
+  </div>
+  <progress aria-label={l('Progression de la piste','Track progress')} value={Math.min(temps,duree||1)} max={duree||1}/>
+ </aside>;
+ return <><div hidden>{url?<audio ref={audio} key={courante} controlsList="nodownload" preload="metadata" src={url}
+     onLoadedMetadata={e=>{const a=e.currentTarget;a.playbackRate=vitesse;const d=Number.isFinite(a.duration)?a.duration:0;setDuree(d);if(courante&&d>0)setDurees(v=>({...v,[courante]:d}));if(reprise.current>0&&reprise.current<d)a.currentTime=reprise.current;setTemps(a.currentTime);reprise.current=0;if(lecture.current){lecture.current=false;void a.play().catch(()=>setMessage(l('Appuie sur Lecture pour continuer.','Press Play to continue.')));}}}
+     onPlay={()=>{setJoue(true);setMessage('');}} onPause={()=>{setJoue(false);retenir();}} onTimeUpdate={e=>{setTemps(e.currentTarget.currentTime);if(Math.floor(e.currentTarget.currentTime)%15===0)retenir();}}
+     onError={()=>setMessage(l('La piste ne se charge pas. Vérifie la connexion et recharge la page.','Unable to load the track. Check the connection and reload.'))}
+     onEnded={()=>{retenir();setJoue(false);const suivante=pistes[rang+1];if(finPiste){setFinPiste(false);return;}if(suivante)choisir(suivante,true);}}/>
+    :null}</div>{permanent?(cible?createPortal(lecteur,cible):mini):lecteur}</>;
 }
