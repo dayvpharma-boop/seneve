@@ -15,7 +15,8 @@ export const nomPiste=(rang:number)=>`${String(rang).padStart(2,'0')}.mp3`;
 
 export function lienApercuAudio(langue:LangueLivre,nom:string):string{
  if(!(PISTES_APERCU_AUDIO as readonly string[]).includes(nom))throw new Error('Piste d’aperçu non autorisée');
- return supabase.storage.from(COFFRE_APERCUS).getPublicUrl(`audio/${langue}/${nom}`).data.publicUrl;
+ const base=import.meta.env.VITE_SUPABASE_URL??'https://lclquncbhrmpwxgsthhk.supabase.co';
+ return `${base}/storage/v1/object/public/${COFFRE_APERCUS}/audio/${langue}/${nom}`;
 }
 
 export async function chargerMesLivres():Promise<MesLivres>{

@@ -53,3 +53,11 @@
 .la-mini progress::-webkit-progress-value{background:#49439b}
 .la-mini :focus-visible{outline:2px solid #8179d4;outline-offset:2px}
 body:has(.la-mini){padding-bottom:75px}
+
+/* Aperçu gratuit : rubriques d’ouverture et chapitres verrouillés. */
+.la-apercu-label{margin:0;color:var(--bl-accent,#49439b);font-weight:700}
+.la-apercu-verrouille{border-top:1px solid var(--bl-trait,#ddd);padding-top:14px;color:var(--bl-second,#5b5f73);font-size:13px;line-height:1.6}
+.la-apercu-verrouille p{margin:0 0 10px}
+.la-apercu-verrouille ol{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.la-apercu-verrouille li{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border:1px solid var(--bl-trait,#ddd);border-radius:12px;opacity:.82}
+.la-apercu-verrouille li svg{flex-shrink:0;margin-top:2px}
