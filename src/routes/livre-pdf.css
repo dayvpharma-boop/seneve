@@ -138,3 +138,10 @@
 .lf-apercu-verset blockquote{margin:0;color:var(--bl-encre,#151b36);font:500 16px/1.8 Lora,Georgia,serif}
 .lf-apercu-verset>p{margin:0;color:var(--bl-second,#5b5f73);font:500 12px/1.7 Poppins,sans-serif}
 .lf-apercu .lf-actions{margin-top:4px}
+
+
+/* Sommaire PDF de l’aperçu gratuit : les entrées verrouillées restent lisibles mais inactives. */
+.bl-sommaire .bl-sommaire-bloque{border:0;padding:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:not-allowed;opacity:.72}
+.bl-sommaire .bl-sommaire-bloque:hover{background:transparent}
+.bl-sommaire .bl-sommaire-bloque:disabled{opacity:.72}
+.bl-sommaire .bl-sommaire-bloque svg{flex-shrink:0;color:var(--bl-or,#c5a34a)}
