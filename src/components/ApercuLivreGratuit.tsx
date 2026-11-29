@@ -1,4 +1,3 @@
-import {Link} from 'react-router-dom';
 import {IconeBibliotheque as I} from './IconeBibliotheque';
 
 type Bloc={titre?:string;texte:string};
@@ -84,7 +83,6 @@ const APERCUS:Record<'fr'|'en',Rubrique[]>={
 export function ApercuLivreGratuit({en}:{en:boolean}){
  const lang=en?'en':'fr',rubriques=APERCUS[lang];
  const l=(fr:string,english:string)=>en?english:fr;
- const achat=en?'/offres?lang=en':'/offres';
  return <section className="bl-card lf-reserve lf-apercu" aria-label={l('Extrait gratuit du livre','Free book preview')}>
   <div className="lf-titre"><I nom="menu_book" taille={24}/><h2>{l('Extrait gratuit','Free preview')}</h2></div>
   <p>{l('Tu es connecté : découvre ces rubriques et le premier verset du chapitre 1. Pour lire la suite, choisis une offre du livre.','You’re signed in: preview these sections and the first verse of Chapter 1. Choose a book offer to continue reading.')}</p>
@@ -97,6 +95,5 @@ export function ApercuLivreGratuit({en}:{en:boolean}){
    <blockquote>{en?'“But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.”':'« Cherchez premièrement le Royaume de Dieu et Sa justice, et toutes ces choses vous seront données par-dessus. »'}</blockquote>
    <p>{en?'Matthew 6:33':'Matthieu 6:33'}</p>
   </section>
-  <div className="lf-actions"><Link className="bl-principal" to={achat}>{l('Continuer avec le livre complet','Continue with the full book')}<I nom="east" taille={20}/></Link></div>
  </section>;
 }
