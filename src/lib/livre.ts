@@ -62,16 +62,16 @@ export const SOMMAIRE_LIVRE=[
  {titre:"Mot de l’auteur",page:176,audioPiste:"14.mp3"},
 ] as const;
 export const SOMMAIRE_BOOK=[
- {titre:"Introduction — The problem this book seeks to solve",page:4},
- {titre:"Preface",page:2},
- {titre:"Prologue — The Man Who Begged for Miracles",page:6},
- {titre:"Author’s Note",page:1},
- {titre:"Chapter 1 — Seek First the Kingdom of God",page:9},
- {titre:"Chapter 2 — Tithes and Offerings: Your Financial Covenant with God",page:35},
+ {titre:"Introduction — The problem this book seeks to solve",page:4,audioPiste:"03.mp3"},
+ {titre:"Preface",page:2,audioPiste:"02.mp3"},
+ {titre:"Prologue — The Man Who Begged for Miracles",page:6,audioPiste:"04.mp3"},
+ {titre:"Author’s Note",page:1,audioPiste:"01.mp3"},
+ {titre:"Chapter 1 — Seek First the Kingdom of God",page:9,audioPiste:"05.mp3"},
+ {titre:"Chapter 2 — Tithes and Offerings: Your Financial Covenant with God",page:35,audioPiste:"06.mp3"},
  {titre:"Chapter 3 — Work: The Natural Channel of Divine Blessing",page:54},
  {titre:"Chapter 4 — The Love of Money: The Root of All Evil",page:74},
  {titre:"Chapter 5 — Helping Widows, Orphans, and the Poor: Living the Tsedakah",page:93},
- {titre:"Chapter 6 — Faithful in the Little Things",page:109},
+ {titre:"Chapter 6 — Faithful in the Little Things",page:109,audioPiste:"10.mp3"},
  {titre:"Chapter 7 — Led by the Spirit, Not by Urgency",page:125},
  {titre:"General Conclusion",page:139},
  {titre:"Solemn Covenant of Consecration — detachable page",page:145},
@@ -88,7 +88,7 @@ export function ordonnerAudio<T>(elements:readonly T[],numero:(element:T)=>numbe
  return [...elements].sort((a,b)=>priorite(numero(a))-priorite(numero(b)));
 }
 export function sommaireAudio(en:boolean){
- const entries=(en?SOMMAIRE_BOOK:SOMMAIRE_LIVRE).map((c,i)=>({...c,ordre:i+1,audioPiste:!en&&'audioPiste' in c?c.audioPiste:null}));
- const visibles=en?entries.filter((_,i)=>i<13||i===17):entries.filter(c=>c.audioPiste!==null);
+ const entries=(en?SOMMAIRE_BOOK:SOMMAIRE_LIVRE).map((c,i)=>({...c,ordre:i+1,audioPiste:'audioPiste' in c?c.audioPiste:null}));
+ const visibles=en?entries.map((c,i)=>i>=13&&i<=16?{...c,titre:"",page:"",audioPiste:null}:c):entries.filter(c=>c.audioPiste!==null);
  return en?visibles:ordonnerAudio(visibles,c=>Number(c.audioPiste?.slice(0,2)??c.ordre));
 }
