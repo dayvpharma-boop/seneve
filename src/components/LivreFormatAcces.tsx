@@ -5,7 +5,7 @@ import {chargerMesLivres,cheminPdf,lienLivre,type LangueLivre,type MesLivres} fr
 import {IconeBibliotheque as I} from './IconeBibliotheque';
 import {cleCarnet} from '@/lib/livre-annotations';
 const LecteurPdfLivre=lazy(()=>import('./LecteurPdfLivre').then(m=>({default:m.LecteurPdfLivre})));
-const LecteurAudioLivre=lazy(()=>import('./LecteurAudioLivre').then(m=>({default:m.LecteurAudioLivre})));
+const LecteurAudioLivre=lazy(()=>import('./AudioLivrePermanent').then(m=>({default:m.EmplacementAudioLivre})));
 
 /** Page d'un format du livre : le lecteur pour un acheteur de ce format et de cette langue,
  * sinon l'invitation à l'acheter (décision de Dr Justin du 04/11/2026 : « seulement les acheteurs »). */
