@@ -1,3 +1,4 @@
+import {AudioLivrePermanent} from '@/components/AudioLivrePermanent';
 import {PhotosParticipant} from '@/components/AvatarParticipant';
 import {suivrePreferencesVisuelles} from './lib/preferences-visuelles';
 import {suivreApparence} from './lib/apparence';
@@ -112,7 +113,7 @@ const root = document.getElementById('root');
 if (root) createRoot(root).render(
   <StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-      <PhotosParticipant><GarderLangue /><AfficheAnnonce />
+      <AudioLivrePermanent><PhotosParticipant><GarderLangue /><AfficheAnnonce />
       <Suspense fallback={<Attente />}><Routes>
         <Route path="/" element={<TestPage />} />
         <Route path="/p" element={<TestPage defaultSource="partage" />} />
@@ -156,7 +157,7 @@ if (root) createRoot(root).render(
         <Route path="/nouveau-mot-de-passe" element={<NewPassword />} />
         <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
         <Route path="*" element={<NotFound />} />
-      </Routes></Suspense></PhotosParticipant>
+      </Routes></Suspense></PhotosParticipant></AudioLivrePermanent>
     </BrowserRouter>
   </StrictMode>,
 );
