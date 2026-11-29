@@ -45,3 +45,5 @@
 
 /* Bibliothèque : le livre et Habitudes & Défis empilés dans la même colonne (02/11/2026). */
 :root:root[data-apparence] .bl-page .bl-ouvrages{display:grid;gap:18px;min-width:0}
+
+:root:root[data-apparence] .bl-fiche .bl-sommaire li.bl-sommaire-vide{min-height:44px;align-items:center;background:transparent;border-style:dashed;opacity:.55}
