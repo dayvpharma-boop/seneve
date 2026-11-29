@@ -49,7 +49,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
  const rang=courante?pistes.indexOf(courante):-1;
  const titre=(p:string)=>{
   const rang=Number(p.slice(0,2));
-  if(rang===1)return l('Note de l’auteur · p. 1','Author’s note · p. 1');
+  if(rang===1)return l('Note de l’auteur · p. 1','Author’s Note · p. 1');
   if(rang===2)return l('Préface · p. 2','Preface · p. 2');
   if(rang===3)return l('Introduction — Le problème que ce livre veut résoudre · p. 4','Introduction — The problem this book seeks to solve · p. 4');
   if(rang===4)return l('Prologue — L’homme qui mendiait des miracles · p. 6','Prologue — The Man Who Begged for Miracles · p. 6');
