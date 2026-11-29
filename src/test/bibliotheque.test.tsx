@@ -1,5 +1,5 @@
 import {afterEach,it,expect,vi} from 'vitest';
-import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
+import {render,screen,fireEvent,cleanup,within,waitFor} from '@testing-library/react';
 import {MemoryRouter,Route,Routes} from 'react-router-dom';
 import {Bibliotheque} from '@/routes/bibliotheque';
 import {LIVRE} from '@/lib/livre';
@@ -29,7 +29,7 @@ it('la page audio anglaise conserve l’aide et les sept chapitres sans annoncer
  expect(await screen.findByRole('region',{name:'Free audio preview'})).toBeTruthy();
  expect(container.querySelectorAll('.la-pistes li')).toHaveLength(4);
  expect(container.querySelectorAll('.la-apercu-verrouille li')).toHaveLength(7);
- expect(container.querySelector('audio')).toBeTruthy();
+ await waitFor(()=>expect(container.querySelector('audio')).toBeTruthy());
  expect(container.querySelector('[download]')).toBeNull();
  expect(screen.queryByText(/access confirmed|activity completed/i)).toBeNull();
 });

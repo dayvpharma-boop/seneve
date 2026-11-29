@@ -7,7 +7,6 @@ import {cleCarnet} from '@/lib/livre-annotations';
 import {SOMMAIRE_BOOK,SOMMAIRE_LIVRE,DECALAGE_PAGES_PDF} from '@/lib/livre';
 const LecteurPdfLivre=lazy(()=>import('./LecteurPdfLivre').then(m=>({default:m.LecteurPdfLivre})));
 const LecteurAudioLivre=lazy(()=>import('./AudioLivrePermanent').then(m=>({default:m.EmplacementAudioLivre})));
-const LecteurAudioApercu=lazy(()=>import('./LecteurAudioLivre').then(m=>({default:m.LecteurAudioLivre})));
 
 
 function SommairePdf({en,autorise}:{en:boolean;autorise:boolean}){
@@ -38,7 +37,7 @@ export function LivreFormatAcces({format,langue}:{format:'pdf'|'audio';langue:La
   {format==='pdf'&&<SommairePdf en={en} autorise/>}
  </>;
  const nom=format==='pdf'?l('le livre numérique (PDF)','the digital book (PDF)'):l('le livre audio','the audiobook');
- if(!userId&&format==='audio')return <><Suspense fallback={<p role="status" className="lf-message">{l('Ouverture de l’aperçu…','Opening the preview…')}</p>}><LecteurAudioApercu langue={langue} userId="apercu-public" preview/></Suspense><section className="bl-card lf-reserve" aria-label={l('Suite du livre','The rest of the book')}><div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div><p>{l('Écoute gratuitement les rubriques d’ouverture. Le reste du livre audio est réservé aux acheteurs.','Listen to the opening sections for free. The rest of the audiobook is for buyers.')}</p><div className="lf-actions"><Link className="bl-principal" to={`/connexion?mode=signin${suffixe?'&lang=en':''}`}>{l('Se connecter','Sign in')}<I nom="east" taille={20}/></Link><Link to={`/offres${suffixe}`}>{l('Voir les offres','View the offers')}</Link></div></section></>;
+ if(!userId&&format==='audio')return <><Suspense fallback={<p role="status" className="lf-message">{l('Ouverture de l’aperçu…','Opening the preview…')}</p>}><LecteurAudioLivre langue={langue} userId="apercu-public" preview/></Suspense><section className="bl-card lf-reserve" aria-label={l('Suite du livre','The rest of the book')}><div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div><p>{l('Écoute gratuitement les rubriques d’ouverture. Le reste du livre audio est réservé aux acheteurs.','Listen to the opening sections for free. The rest of the audiobook is for buyers.')}</p><div className="lf-actions"><Link className="bl-principal" to={`/connexion?mode=signin${suffixe?'&lang=en':''}`}>{l('Se connecter','Sign in')}<I nom="east" taille={20}/></Link><Link to={`/offres${suffixe}`}>{l('Voir les offres','View the offers')}</Link></div></section></>;
  if(!userId)return <section className="bl-card lf-reserve" aria-label={l('Connexion requise','Sign-in required')}>
   <div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div>
   <p>{l('Le livre complet est réservé aux acheteurs. Connecte-toi pour lire l’aperçu gratuit, puis choisis une offre si tu veux continuer.','The full book is for buyers. Sign in to read the free preview, then choose an offer if you want to continue.')}</p>
@@ -50,7 +49,7 @@ export function LivreFormatAcces({format,langue}:{format:'pdf'|'audio';langue:La
     <LecteurPdfLivre url={urlApercuPdf} cleMemoire={`seneve:livre-pdf:apercu:v1:${userId}:${langue}`} cleAnnotations={cleCarnet(userId,langue)} en={en} pageDemandee={pageDemandee&&pageDemandee>0?Math.floor(pageDemandee):undefined}/>
    </Suspense>
    <SommairePdf en={en} autorise={false}/>
-  </>:<Suspense fallback={<p role="status" className="lf-message">{l('Ouverture de l’aperçu audio…','Opening the audio preview…')}</p>}><LecteurAudioApercu langue={langue} userId={userId} preview/></Suspense>}
+  </>:<Suspense fallback={<p role="status" className="lf-message">{l('Ouverture de l’aperçu audio…','Opening the audio preview…')}</p>}><LecteurAudioLivre langue={langue} userId={userId} preview/></Suspense>}
   <section className="bl-card lf-reserve" aria-label={l('Suite du livre','The rest of the book')}>
    <div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div>
    <p>{format==='audio'?l('Les rubriques d’ouverture sont gratuites. Pour écouter la suite, achète le livre avec la même adresse e-mail que ton compte SÉNEVÉ.','The opening sections are free. To listen to the rest, buy the book with the same email address as your SÉNEVÉ account.'):l('L’aperçu ci-dessus est gratuit. Pour lire le livre complet, achète-le avec la même adresse e-mail que ton compte SÉNEVÉ.','The preview above is free. To read the full book, buy it with the same email address as your SÉNEVÉ account.')}</p>

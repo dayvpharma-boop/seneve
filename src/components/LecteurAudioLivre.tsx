@@ -14,11 +14,11 @@ function lireSignets(cle:string):Signet[]{try{const v=JSON.parse(localStorage.ge
 export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,cible,demande,fermer}:{langue:LangueLivre;userId:string;permanent?:boolean;preview?:boolean;cible?:HTMLDivElement|null;demande?:string|null;fermer?:()=>void}){
  const en=langue==='en',l=(fr:string,english:string)=>en?english:fr;
  const [params]=useSearchParams(),pisteDemandee=permanent?demande:params.get('piste');
- const cle=`seneve:livre-audio:v1:${userId}:${langue}`;
- const memoire=(()=>{try{const m=JSON.parse(localStorage.getItem(cle)??'null') as {piste?:unknown;temps?:unknown}|null;return {piste:typeof m?.piste==='string'?m.piste:null,temps:typeof m?.temps==='number'?m.temps:0};}catch{return {piste:null,temps:0};}})();
+ const cle=preview?`seneve:livre-audio:apercu:v1:${userId}:${langue}`:`seneve:livre-audio:v1:${userId}:${langue}`;
+ const [memoire]=useState(()=>{try{const m=JSON.parse(localStorage.getItem(cle)??'null');const valide=typeof m?.piste==='string'&&/^\d{2}\.mp3$/.test(m.piste)&&(!preview||(PISTES_APERCU_AUDIO as readonly string[]).includes(m.piste));return {piste:valide?m.piste as string:null,temps:valide&&Number.isFinite(m?.temps)?Math.max(0,m.temps):0,lecture:valide&&m?.lecture===true,vitesse:VITESSES.includes(m?.vitesse)?m.vitesse as number:1};}catch{return {piste:null,temps:0,lecture:false,vitesse:1};}});
  const [pistes,setPistes]=useState<string[]|null>(null),[erreur,setErreur]=useState(false);
- const [courante,setCourante]=useState<string|null>(memoire.piste),[url,setUrl]=useState<string|null>(null),[vitesse,setVitesse]=useState(1);
- const audio=useRef<HTMLAudioElement>(null),reprise=useRef(memoire.temps),lecture=useRef(false);
+ const [courante,setCourante]=useState<string|null>(memoire.piste),[url,setUrl]=useState<string|null>(null),[vitesse,setVitesse]=useState(memoire.vitesse);
+ const audio=useRef<HTMLAudioElement>(null),reprise=useRef(memoire.temps),lecture=useRef(memoire.lecture);
  const [temps,setTemps]=useState(0),[duree,setDuree]=useState(0),[joue,setJoue]=useState(false);
  const [sommaire,setSommaire]=useState(true),[notes,setNotes]=useState(false);
  const [signets,setSignets]=useState<Signet[]>(()=>lireSignets(cle+':signets')),[note,setNote]=useState('');
@@ -26,7 +26,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
  const [durees,setDurees]=useState<Record<string,number>>({});
  useEffect(()=>{setSignets(lireSignets(cle+':signets'));},[cle]);
  useEffect(()=>{if(!minuteur)return;const t=window.setTimeout(()=>{audio.current?.pause();lecture.current=false;setMinuteur(0);},Math.max(0,minuteur-Date.now()));return()=>window.clearTimeout(t);},[minuteur]);
- useEffect(()=>{const sauver=()=>{const a=audio.current;if(a&&courante){try{localStorage.setItem(cle,JSON.stringify({piste:courante,temps:Math.floor(a.currentTime)}));}catch{}}};window.addEventListener('pagehide',sauver);return()=>window.removeEventListener('pagehide',sauver);},[cle,courante]);
+ useEffect(()=>{const sauver=()=>{const a=audio.current;if(a&&courante){try{localStorage.setItem(cle,JSON.stringify({piste:courante,temps:Math.floor(a.currentTime),lecture:!a.paused&&!a.ended,vitesse:a.playbackRate}));}catch{}}};window.addEventListener('pagehide',sauver);return()=>window.removeEventListener('pagehide',sauver);},[cle,courante]);
  function saut(delta:number){const a=audio.current;if(a&&Number.isFinite(a.duration)){a.currentTime=Math.max(0,Math.min(a.duration,a.currentTime+delta));setTemps(a.currentTime);retenir();}}
  function basculer(){const a=audio.current;if(!a)return;if(a.paused){setMessage('');void a.play().catch(()=>setMessage(l('Impossible de démarrer la lecture. Réessaie.','Unable to start playback. Try again.')));}else a.pause();}
  function sauverSignets(s:Signet[]){setSignets(s);try{localStorage.setItem(cle+':signets',JSON.stringify(s));}catch{setMessage(l('Impossible de conserver les notes sur cet appareil.','Unable to save notes on this device.'));}}
@@ -41,7 +41,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
  useEffect(()=>{let actif=true;if(preview){const p:string[]=[...PISTES_APERCU_AUDIO];setPistes(p);const demandee=pisteDemandee&&p.includes(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});return()=>{actif=false;};}void pistesAudio(langue).then(fichiers=>{if(!actif)return;const p=ordonnerAudio(fichiers,f=>Number(f.slice(0,2)));setPistes(p);const demandee=pisteDemandee&&/^\d{2}\.mp3$/.test(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee&&p.includes(demandee)){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[langue,pisteDemandee,preview]);
  useEffect(()=>{if(!courante)return;let actif=true;setUrl(null);const lien=preview?Promise.resolve(lienApercuAudio(langue,courante)):lienLivre(cheminPiste(langue,courante),10800);void lien.then(u=>{if(actif)setUrl(u);},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[courante,langue,preview]);
  useEffect(()=>{if(audio.current)audio.current.playbackRate=vitesse;},[vitesse,url]);
- function retenir(){const a=audio.current;if(!a||!courante)return;try{localStorage.setItem(cle,JSON.stringify({piste:courante,temps:Math.floor(a.currentTime)}));}catch{/* position non retenue */}}
+ function retenir(){const a=audio.current;if(!a||!courante)return;try{localStorage.setItem(cle,JSON.stringify({piste:courante,temps:Math.floor(a.currentTime),lecture:!a.paused&&!a.ended,vitesse:a.playbackRate}));}catch{/* position non retenue */}}
  function choisir(p:string,jouer:boolean,position=0){if(p===courante){if(jouer&&audio.current)void audio.current.play().catch(()=>undefined);return;}retenir();audio.current?.pause();reprise.current=position;lecture.current=jouer;setTemps(0);setDuree(0);setJoue(false);setUrl(null);setCourante(p);}
  if(erreur)return <p role="alert" className="la-erreur">{l('Le livre audio ne peut pas s’ouvrir pour le moment. Vérifie ta connexion puis réessaie.','The audiobook cannot open right now. Check your connection and try again.')}</p>;
  if(!pistes)return <p role="status" className="la-chargement">{l('Chargement du livre audio…','Loading the audiobook…')}</p>;
@@ -102,7 +102,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
  </aside>;
  return <><div hidden>{url?<audio ref={audio} key={courante} controlsList="nodownload" preload="metadata" src={url}
      onLoadedMetadata={e=>{const a=e.currentTarget;a.playbackRate=vitesse;const d=Number.isFinite(a.duration)?a.duration:0;setDuree(d);if(courante&&d>0)setDurees(v=>({...v,[courante]:d}));if(reprise.current>0&&reprise.current<d)a.currentTime=reprise.current;setTemps(a.currentTime);reprise.current=0;if(lecture.current){lecture.current=false;void a.play().catch(()=>setMessage(l('Appuie sur Lecture pour continuer.','Press Play to continue.')));}}}
-     onPlay={()=>{setJoue(true);setMessage('');}} onPause={()=>{setJoue(false);retenir();}} onTimeUpdate={e=>{setTemps(e.currentTarget.currentTime);if(Math.floor(e.currentTarget.currentTime)%15===0)retenir();}}
+     onPlay={()=>{setJoue(true);setMessage('');retenir();}} onPause={()=>{setJoue(false);retenir();}} onTimeUpdate={e=>{setTemps(e.currentTarget.currentTime);retenir();}}
      onError={()=>setMessage(l('La piste ne se charge pas. Vérifie la connexion et recharge la page.','Unable to load the track. Check the connection and reload.'))}
      onEnded={()=>{retenir();setJoue(false);const suivante=pistes[rang+1];if(finPiste){setFinPiste(false);return;}if(suivante)choisir(suivante,true);}}/>
     :null}</div>{permanent?(cible?createPortal(lecteur,cible):mini):lecteur}</>;

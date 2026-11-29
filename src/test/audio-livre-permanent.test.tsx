@@ -1,0 +1,92 @@
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {Link,MemoryRouter,Route,Routes} from 'react-router-dom';
+import {AudioLivrePermanent} from '@/components/AudioLivrePermanent';
+import {LivreFormatAcces} from '@/components/LivreFormatAcces';
+const m=vi.hoisted(()=>({session:vi.fn(),droits:vi.fn(),lien:vi.fn(),pistes:vi.fn(),auth:vi.fn()}));
+vi.mock('@/lib/livre-fichiers',async orig=>({...(await orig<typeof import('@/lib/livre-fichiers')>()),chargerMesLivres:m.droits,lienLivre:m.lien,pistesAudio:m.pistes}));
+vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:m.session,onAuthStateChange:m.auth}}}));
+const aucun={pdf_fr:false,pdf_en:false,audio_fr:false,audio_en:false};
+const cleSession='seneve:livre-audio:session:v1';
+const afficher=(chemin='/livre/audio',langue:'fr'|'en'='fr')=>render(<MemoryRouter initialEntries={[chemin]}><AudioLivrePermanent><Link to="/bibliotheque">Bibliothèque</Link><Routes><Route path="/livre/audio" element={<LivreFormatAcces format="audio" langue={langue}/>}/><Route path="/bibliotheque" element={<h1>Bibliothèque</h1>}/></Routes></AudioLivrePermanent></MemoryRouter>);
+beforeEach(()=>{
+ localStorage.clear();sessionStorage.clear();Object.values(m).forEach(f=>f.mockReset());
+ m.session.mockResolvedValue({data:{session:null}});m.droits.mockResolvedValue(aucun);
+ m.auth.mockReturnValue({data:{subscription:{unsubscribe:vi.fn()}}});
+ m.lien.mockImplementation(async(c:string)=>'https://coffre/'+c);m.pistes.mockResolvedValue(['01.mp3','02.mp3','03.mp3','04.mp3','05.mp3']);
+ vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(function(this:HTMLMediaElement){Object.defineProperty(this,'paused',{configurable:true,value:false});fireEvent.play(this);return Promise.resolve();});
+ vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(function(this:HTMLMediaElement){Object.defineProperty(this,'paused',{configurable:true,value:true});fireEvent.pause(this);});
+});
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
+async function audioPret(container:HTMLElement){await waitFor(()=>expect(container.querySelector('audio')).toBeTruthy());const a=container.querySelector('audio')!;Object.defineProperty(a,'duration',{configurable:true,value:120});fireEvent.loadedMetadata(a);return a;}
+
+for(const compte of [false,true])it(`extrait ${compte?'connecté':'public'} : navigation aller-retour sans interrompre le même audio`,async()=>{
+ if(compte)m.session.mockResolvedValue({data:{session:{user:{id:'u1'}}}});
+ const view=afficher();await screen.findByRole('region',{name:'Extrait audio gratuit'});const a=await audioPret(view.container);
+ fireEvent.click(screen.getByRole('button',{name:'Lecture'}));a.currentTime=37;fireEvent.timeUpdate(a);
+ fireEvent.click(screen.getByRole('link',{name:'Bibliothèque'}));await screen.findByRole('complementary',{name:'Mini-lecteur du livre audio'});
+ expect(view.container.querySelector('audio')).toBe(a);expect(a.currentTime).toBe(37);expect(a.paused).toBe(false);
+ fireEvent.click(screen.getByRole('link',{name:'Ouvrir le lecteur audio'}));await screen.findByRole('region',{name:'Extrait audio gratuit'});
+ expect(view.container.querySelector('audio')).toBe(a);expect(a.currentTime).toBe(37);expect(a.paused).toBe(false);
+ expect(view.container.querySelectorAll('.la-pistes button')).toHaveLength(4);expect(m.lien).not.toHaveBeenCalled();expect(m.pistes).not.toHaveBeenCalled();
+ // La déconnexion initiale d'un visiteur anonyme ne doit pas fermer son extrait.
+ if(!compte){act(()=>m.auth.mock.calls.at(-1)![0]('INITIAL_SESSION',null));expect(view.container.querySelector('audio')).toBe(a);}
+});
+
+it('après rechargement sur une autre page, retrouve piste, position, vitesse et lecture de l’extrait',async()=>{
+ const view=afficher();await screen.findByRole('region',{name:'Extrait audio gratuit'});
+ fireEvent.click(screen.getByRole('button',{name:/02 Préface/}));const a=await audioPret(view.container);
+ fireEvent.change(screen.getByLabelText('Vitesse'),{target:{value:'1.5'}});a.currentTime=43;fireEvent.timeUpdate(a);
+ fireEvent.click(screen.getByRole('link',{name:'Bibliothèque'}));fireEvent(window,new Event('pagehide'));view.unmount();
+ const retour=afficher('/bibliotheque');await screen.findByRole('complementary',{name:'Mini-lecteur du livre audio'});const nouveau=await audioPret(retour.container);
+ expect(nouveau.src).toContain('/livres-apercus/audio/fr/02.mp3');expect(nouveau.currentTime).toBe(43);expect(nouveau.playbackRate).toBe(1.5);
+ await waitFor(()=>expect(nouveau.paused).toBe(false));expect(m.lien).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Fermer le mini-lecteur'}));expect(retour.container.querySelector('audio')).toBeNull();expect(sessionStorage.getItem(cleSession)).toBeNull();
+ retour.unmount();const ferme=afficher('/bibliotheque');await act(async()=>{});expect(ferme.container.querySelector('audio')).toBeNull();
+});
+
+it('si le navigateur refuse la reprise automatique, conserve la position et permet Lecture',async()=>{
+ sessionStorage.setItem(cleSession,JSON.stringify({userId:'apercu-public',langue:'en',preview:true}));
+ localStorage.setItem('seneve:livre-audio:apercu:v1:apercu-public:en',JSON.stringify({piste:'04.mp3',temps:29,lecture:true}));
+ vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(new DOMException('Gesture required','NotAllowedError'));
+ const view=afficher('/bibliotheque','en');await screen.findByRole('complementary',{name:'Audiobook mini player'});const a=await audioPret(view.container);
+ expect(a.currentTime).toBe(29);expect(a.src).toContain('/audio/en/04.mp3');
+ await act(async()=>{});fireEvent.click(screen.getByRole('button',{name:'Play'}));await waitFor(()=>expect(a.paused).toBe(false));
+});
+
+it('un état local falsifié ne permet pas de lancer une piste payante dans l’extrait',async()=>{
+ sessionStorage.setItem(cleSession,JSON.stringify({userId:'apercu-public',langue:'fr',preview:true}));
+ localStorage.setItem('seneve:livre-audio:apercu:v1:apercu-public:fr',JSON.stringify({piste:'05.mp3',temps:45,lecture:true}));
+ const view=afficher('/bibliotheque');await screen.findByRole('complementary',{name:'Mini-lecteur du livre audio'});const a=await audioPret(view.container);
+ expect(a.src).toContain('/audio/fr/03.mp3');expect(a.currentTime).toBe(0);expect(m.lien).not.toHaveBeenCalled();
+});
+
+it('la restauration du livre complet revérifie les achats avant tout lien privé',async()=>{
+ m.session.mockResolvedValue({data:{session:{user:{id:'u1'}}}});
+ sessionStorage.setItem(cleSession,JSON.stringify({userId:'u1',langue:'fr',preview:false}));
+ const view=afficher('/bibliotheque');await waitFor(()=>expect(m.droits).toHaveBeenCalled());await act(async()=>{});
+ expect(view.container.querySelector('audio')).toBeNull();expect(m.lien).not.toHaveBeenCalled();
+});
+
+it('un acheteur retrouve le mini-lecteur complet après actualisation, un autre compte ne le récupère pas',async()=>{
+ m.session.mockResolvedValue({data:{session:{user:{id:'u1'}}}});m.droits.mockResolvedValue({...aucun,audio_fr:true});
+ sessionStorage.setItem(cleSession,JSON.stringify({userId:'u1',langue:'fr',preview:false}));
+ localStorage.setItem('seneve:livre-audio:v1:u1:fr',JSON.stringify({piste:'05.mp3',temps:51,lecture:false}));
+ const view=afficher('/bibliotheque');await screen.findByRole('complementary',{name:'Mini-lecteur du livre audio'});const a=await audioPret(view.container);
+ expect(a.src).toBe('https://coffre/audio/fr/05.mp3');expect(a.currentTime).toBe(51);expect(a.paused).toBe(true);view.unmount();
+ m.session.mockResolvedValue({data:{session:{user:{id:'u2'}}}});m.lien.mockClear();const autre=afficher('/bibliotheque');await act(async()=>{});
+ expect(autre.container.querySelector('audio')).toBeNull();expect(m.lien).not.toHaveBeenCalled();
+});
+
+it('la fin de la dernière rubrique gratuite ne lance pas le chapitre payant',async()=>{
+ const view=afficher();await screen.findByRole('region',{name:'Extrait audio gratuit'});
+ fireEvent.click(screen.getByRole('button',{name:/04 Note de l’auteur/}));const a=await audioPret(view.container);fireEvent.ended(a);
+ expect(view.container.querySelector('audio')).toBe(a);expect(a.src).toContain('/audio/fr/01.mp3');expect(m.lien).not.toHaveBeenCalled();expect(m.pistes).not.toHaveBeenCalled();
+});
+
+it('une déconnexion arrête le lecteur du compte et efface sa restauration',async()=>{
+ m.session.mockResolvedValue({data:{session:{user:{id:'u1'}}}});m.droits.mockResolvedValue({...aucun,audio_fr:true});
+ const view=afficher();await screen.findByRole('region',{name:'Écouter le livre'});await audioPret(view.container);
+ expect(sessionStorage.getItem(cleSession)).toBeTruthy();
+ act(()=>m.auth.mock.calls.at(-1)![0]('SIGNED_OUT',null));expect(view.container.querySelector('audio')).toBeNull();expect(sessionStorage.getItem(cleSession)).toBeNull();
+});
