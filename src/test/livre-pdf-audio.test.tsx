@@ -35,7 +35,7 @@ it('acheteur de l’édition française qui regarde l’anglaise : lien vers son
 it('acheteur de l’audio : pistes dans l’ordre, la suivante se lance à la fin',async()=>{
  m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3']);
  const r=afficher('audio','fr');
- expect(await screen.findByRole('button',{name:/Partie 2/})).toBeInTheDocument();
+ expect(await screen.findByRole('button',{name:/Chapitre 1 — Chercher premièrement le Royaume de Dieu/})).toBeInTheDocument();
  await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/01.mp3'));
  fireEvent.ended(r.container.querySelector('audio')!);
  await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/02.mp3'));
