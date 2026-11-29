@@ -25,12 +25,16 @@ export function LivreFormatAcces({format,langue}:{format:'pdf'|'audio';langue:La
  </Suspense>;
  const nom=format==='pdf'?l('le livre numérique (PDF)','the digital book (PDF)'):l('le livre audio','the audiobook');
  if(!userId)return <section className="bl-card lf-reserve" aria-label={l('Connexion requise','Sign-in required')}>
-  <div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Connecte-toi pour lire l’extrait gratuit','Sign in to read the free preview')}</h2></div>
-  <p>{l('L’aperçu gratuit est réservé aux personnes connectées.','The free preview is available to signed-in readers.')}</p>
+  <div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div>
+  <p>{l('Le livre complet est réservé aux acheteurs. Connecte-toi pour lire l’aperçu gratuit, puis choisis une offre si tu veux continuer.','The full book is for buyers. Sign in to read the free preview, then choose an offer if you want to continue.')}</p>
   <div className="lf-actions"><Link className="bl-principal" to={`/connexion?mode=signin${suffixe?'&lang=en':''}`}>{l('Se connecter','Sign in')}<I nom="east" taille={20}/></Link><Link to={`/offres${suffixe}`}>{l('Voir les offres','View the offers')}</Link></div>
  </section>;
  return <><ApercuLivreGratuit en={en}/>
-  {autre&&<p className="lf-autre"><Link to={`/livre/${format}${en?'':'?lang=en'}`}>{en?'You bought the French edition: open it →':'Tu as acheté l’édition anglaise : l’ouvrir →'}</Link></p>}
-  <p className="lf-aide"><Link to={`/acces${suffixe}`}>{l('Déjà acheté ? Consulter mes accès','Already bought? View my access')}</Link></p>
+  <section className="bl-card lf-reserve" aria-label={l('Suite du livre','The rest of the book')}>
+   <div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div>
+   <p>{l('L’aperçu ci-dessus est gratuit. Pour lire le livre complet, achète-le avec la même adresse e-mail que ton compte SÉNEVÉ.','The preview above is free. To read the full book, buy it with the same email address as your SÉNEVÉ account.')}</p>
+   {autre&&<p className="lf-autre"><Link to={`/livre/${format}${en?'':'?lang=en'}`}>{en?'You bought the French edition: open it →':'Tu as acheté l’édition anglaise : l’ouvrir →'}</Link></p>}
+   <div className="lf-actions"><Link className="bl-principal" to={`/offres${suffixe}`}>{l('Voir les offres','View the offers')}<I nom="east" taille={20}/></Link><Link to={`/acces${suffixe}`}>{l('Déjà acheté ? Consulter mes accès','Already bought? View my access')}</Link></div>
+  </section>
  </>;
 }
