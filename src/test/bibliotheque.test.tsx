@@ -51,3 +51,15 @@ it('Habitudes & Défis apparaît dans la bibliothèque comme le livre, dans la l
  fireEvent.click(screen.getByRole('button',{name:'Audio'}));expect(screen.queryByRole('heading',{name:'De la graine à l’arbre'})).toBeNull();cleanup();
  afficher('/bibliotheque?lang=en');expect(screen.getByRole('heading',{name:'From seed to tree'})).toBeTruthy();expect(screen.getByRole('link',{name:/Discover the journey/})).toHaveAttribute('href','/habitudes?lang=en');
 });
+
+it('le sommaire audio commence par introduction dans les deux langues, avec les identifiants physiques conservés',()=>{
+ afficher('/livre/audio');
+ const fr=within(screen.getByRole('heading',{name:'Sommaire de l’enseignement'}).closest('section')!);
+ const h=fr.getAllByRole('heading',{level:3}).map(e=>e.textContent);
+ expect(h.slice(0,4)).toEqual(['Introduction — Le problème que ce livre veut résoudre','Préface','Prologue — L’homme qui mendiait des miracles','Note de l’auteur']);
+ expect(fr.getByRole('link',{name:/Écouter : Introduction/})).toHaveAttribute('href','/livre/audio?piste=03.mp3');
+ cleanup();afficher('/livre/audio?lang=en');
+ const en=within(screen.getByRole('heading',{name:'Contents'}).closest('section')!);
+ expect(en.getAllByRole('heading',{level:3}).map(e=>e.textContent).slice(0,4)).toEqual(['Introduction — The problem this book seeks to solve','Preface','Prologue — The Man Who Begged for Miracles','Author’s Note']);
+ expect(en.getByRole('link',{name:/Listen to Introduction/})).toHaveAttribute('href','/livre/audio?piste=03.mp3&lang=en');
+});
