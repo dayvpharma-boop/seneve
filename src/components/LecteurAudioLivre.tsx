@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {createPortal} from 'react-dom';
 import {cheminPiste,lienLivre,pistesAudio,type LangueLivre} from '@/lib/livre-fichiers';
-import {BOOK,LIVRE} from '@/lib/livre';
+import {BOOK,LIVRE,ordonnerAudio} from '@/lib/livre';
 import {IconeBibliotheque as I} from './IconeBibliotheque';
 
 const VITESSES=[0.75,1,1.25,1.5,1.75,2] as const;
@@ -38,7 +38,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,cible,demande,f
  for(const [a,h] of actions){try{m.setActionHandler(a,h);}catch{}}
  return()=>{for(const [a] of actions){try{m.setActionHandler(a,null);}catch{}}m.metadata=null;};
  },[courante,url,langue]);
- useEffect(()=>{let actif=true;void pistesAudio(langue).then(p=>{if(!actif)return;setPistes(p);const demandee=pisteDemandee&&/^\d{2}\.mp3$/.test(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee&&p.includes(demandee)){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[langue,pisteDemandee]);
+ useEffect(()=>{let actif=true;void pistesAudio(langue).then(fichiers=>{if(!actif)return;const p=ordonnerAudio(fichiers,f=>Number(f.slice(0,2)));setPistes(p);const demandee=pisteDemandee&&/^\d{2}\.mp3$/.test(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee&&p.includes(demandee)){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[langue,pisteDemandee]);
  useEffect(()=>{if(!courante)return;let actif=true;setUrl(null);void lienLivre(cheminPiste(langue,courante),10800).then(u=>{if(actif)setUrl(u);},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[courante,langue]);
  useEffect(()=>{if(audio.current)audio.current.playbackRate=vitesse;},[vitesse,url]);
  function retenir(){const a=audio.current;if(!a||!courante)return;try{localStorage.setItem(cle,JSON.stringify({piste:courante,temps:Math.floor(a.currentTime)}));}catch{/* position non retenue */}}
@@ -84,7 +84,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,cible,demande,f
    <ul>{signets.map((s,i)=><li key={i}><button type="button" onClick={()=>ouvrirSignet(s)}>{s.piste.slice(0,2)} · {chrono(s.temps)}{s.note?' — '+s.note:''}</button><button type="button" onClick={()=>sauverSignets(signets.filter((_,j)=>j!==i))} aria-label={l('Supprimer le signet','Delete bookmark')}>×</button></li>)}</ul></div>}
   </div>
   <button type="button" className="la-sommaire" aria-expanded={sommaire} onClick={()=>setSommaire(v=>!v)}>{l('Sommaire','Chapters')} · {pistes.length} {sommaire?'▴':'▾'}</button>
-  {sommaire&&<ol className="la-pistes">{pistes.map(p=><li key={p}><button type="button" aria-current={p===courante?'true':undefined} onClick={()=>choisir(p,true)}><span className="la-numero">{p.slice(0,2)}</span>{titre(p)}<I nom={p===courante?'headphones':'chevron_right'} taille={18}/></button></li>)}</ol>}
+  {sommaire&&<ol className="la-pistes">{pistes.map((p,i)=><li key={p}><button type="button" aria-current={p===courante?'true':undefined} onClick={()=>choisir(p,true)}><span className="la-numero">{String(i+1).padStart(2,'0')}</span>{titre(p)}<I nom={p===courante?'headphones':'chevron_right'} taille={18}/></button></li>)}</ol>}
  </section>;
  const mini=<aside className="la-mini" aria-label={l('Mini-lecteur du livre audio','Audiobook mini player')}>
   <div className="la-mini-contenu">
