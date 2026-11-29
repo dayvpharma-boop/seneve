@@ -81,3 +81,13 @@ export const SOMMAIRE_BOOK=[
  {titre:"Appendix 4 — The Essence of the Kingdom in 35 Phrases",page:160},
  {titre:"A Word from the Author",page:164},
 ] as const;
+
+/** Ordre d'écoute décidé le 29/11/2026. Les numéros physiques des MP3 et les pages PDF restent inchangés. */
+export function ordonnerAudio<T>(elements:readonly T[],numero:(element:T)=>number):T[]{
+ const priorite=(n:number)=>n===3?1:n===2?2:n===4?3:n===1?4:n;
+ return [...elements].sort((a,b)=>priorite(numero(a))-priorite(numero(b)));
+}
+export function sommaireAudio(en:boolean){
+ const entries=(en?SOMMAIRE_BOOK:SOMMAIRE_LIVRE).map((c,i)=>({...c,ordre:i+1,audioPiste:i<13?String(i+1).padStart(2,'0')+'.mp3':i===17?'14.mp3':null}));
+ return ordonnerAudio(entries.filter(c=>c.audioPiste!==null),c=>c.ordre);
+}
