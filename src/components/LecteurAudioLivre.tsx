@@ -15,7 +15,7 @@ export function LecteurAudioLivre({langue,userId}:{langue:LangueLivre;userId:str
  const [pistes,setPistes]=useState<string[]|null>(null),[erreur,setErreur]=useState(false);
  const [courante,setCourante]=useState<string|null>(memoire.piste),[url,setUrl]=useState<string|null>(null),[vitesse,setVitesse]=useState(1);
  const audio=useRef<HTMLAudioElement>(null),reprise=useRef(memoire.temps),lecture=useRef(false);
- useEffect(()=>{let actif=true;void pistesAudio(langue).then(p=>{if(!actif)return;setPistes(p);const demandee=pisteDemandee&&/^\\d{2}\\.mp3$/.test(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee&&p.includes(demandee)){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[langue,pisteDemandee]);
+ useEffect(()=>{let actif=true;void pistesAudio(langue).then(p=>{if(!actif)return;setPistes(p);const demandee=pisteDemandee&&/^\d{2}\.mp3$/.test(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee&&p.includes(demandee)){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[langue,pisteDemandee]);
  useEffect(()=>{if(!courante)return;let actif=true;setUrl(null);void lienLivre(cheminPiste(langue,courante),10800).then(u=>{if(actif)setUrl(u);},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[courante,langue]);
  useEffect(()=>{if(audio.current)audio.current.playbackRate=vitesse;},[vitesse,url]);
  function retenir(){const a=audio.current;if(!a||!courante)return;try{localStorage.setItem(cle,JSON.stringify({piste:courante,temps:Math.floor(a.currentTime)}));}catch{/* position non retenue */}}
