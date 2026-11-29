@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {cheminPiste,lienLivre,pistesAudio,type LangueLivre} from '@/lib/livre-fichiers';
+import {BOOK,LIVRE} from '@/lib/livre';
 import {IconeBibliotheque as I} from './IconeBibliotheque';
 
 const VITESSES=[1,1.25,1.5,0.75] as const;
@@ -21,7 +22,13 @@ export function LecteurAudioLivre({langue,userId}:{langue:LangueLivre;userId:str
  if(!pistes)return <p role="status" className="la-chargement">{l('Chargement du livre audio…','Loading the audiobook…')}</p>;
  if(!pistes.length)return <p role="status" className="la-chargement">{l('Les enregistrements arrivent bientôt dans l’application.','The recordings will be available in the app soon.')}</p>;
  const rang=courante?pistes.indexOf(courante):-1;
- const titre=(p:string)=>l(`Partie ${Number(p.slice(0,2))}`,`Part ${Number(p.slice(0,2))}`);
+ const titre=(p:string)=>{
+  const rang=Number(p.slice(0,2));
+  if(rang===1)return l('Ouverture — Note de l’auteur, préface, introduction et prologue (p. 1–6)','Opening — Author’s note, preface, introduction and prologue (p. 1–6)');
+  if(rang>=2&&rang<=8){const chapitre=(en?BOOK:LIVRE).chapitres[rang-2];return chapitre?l(`Chapitre ${rang-1} — ${chapitre.titre} · p. ${chapitre.page}`,`Chapter ${rang-1} — ${chapitre.titre} · p. ${chapitre.page}`):l(`Chapitre ${rang-1}`,`Chapter ${rang-1}`);}
+  if(rang===9)return l('Clôture — Conclusion générale, engagement solennel et mot de l’auteur (à partir de p. 149)','Closing — General conclusion, solemn pledge and author’s note (from p. 139)');
+  return l(`Piste ${rang}`,`Track ${rang}`);
+ };
  return <section className="la-lecteur" aria-label={l('Écouter le livre','Listen to the book')}>
   <div className="la-en-cours">
    <p className="la-titre"><I nom="headphones" taille={20}/>{courante?titre(courante):''}<span>{l(`${rang+1} sur ${pistes.length}`,`${rang+1} of ${pistes.length}`)}</span></p>
