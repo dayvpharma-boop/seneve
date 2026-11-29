@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {createPortal} from 'react-dom';
 import {cheminPiste,lienApercuAudio,lienLivre,pistesAudio,PISTES_APERCU_AUDIO,type LangueLivre} from '@/lib/livre-fichiers';
+import {compteCopies,lireEditionLocale,ouvrirCopieLocale} from '@/lib/livre-hors-ligne';
 import {BOOK,LIVRE,ordonnerAudio} from '@/lib/livre';
 import {IconeBibliotheque as I} from './IconeBibliotheque';
 
@@ -20,21 +21,23 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
  const [courante,setCourante]=useState<string|null>(memoire.piste),[url,setUrl]=useState<string|null>(null),[vitesse,setVitesse]=useState(memoire.vitesse);
  const audio=useRef<HTMLAudioElement>(null),reprise=useRef(memoire.temps),lecture=useRef(memoire.lecture);
  const active=useRef(courante),sourcePiste=useRef<string|null>(null),catalogue=useRef<string[]>([]),requete=useRef(0),pisteEnPreparation=useRef<string|null>(null),finPisteRef=useRef(false),vitesseRef=useRef(memoire.vitesse);
- const cache=useRef(new Map<string,{url:string;expire:number}>()),attentes=useRef(new Map<string,Promise<string>>());
+ const cache=useRef(new Map<string,{url:string;expire:number;liberer?:()=>void}>()),attentes=useRef(new Map<string,Promise<string>>());
+ const versionLiens=useRef(0),copieAudio=useRef(false),liberations=useRef<(()=>void)[]>([]);
  const [preparation,setPreparation]=useState(false);
- useEffect(()=>()=>{requete.current++;pisteEnPreparation.current=null;},[]);
+ useEffect(()=>()=>{requete.current++;pisteEnPreparation.current=null;for(const v of cache.current.values())v.liberer?.();for(const f of liberations.current)f();},[]);
  // Les liens sont préparés pendant la piste en cours, sans télécharger les MP3 en entier.
- function lireLien(p:string){if(preview)return lienApercuAudio(langue,p);const v=cache.current.get(p);return v&&v.expire>Date.now()+60000?v.url:null;}
+ function lireLien(p:string){if(preview)return lienApercuAudio(langue,p);const v=cache.current.get(p);return v&&v.expire>Date.now()+60000&&(!(navigator.onLine===false||copieAudio.current)||v.url.startsWith('blob:'))?v.url:null;}
  function obtenirLien(p:string):Promise<string>{const connu=lireLien(p);if(connu)return Promise.resolve(connu);const attente=attentes.current.get(p);if(attente)return attente;
-  const debut=Date.now();const demande=lienLivre(cheminPiste(langue,p),10800).then(url=>{cache.current.set(p,{url,expire:debut+10800000});return url;}).finally(()=>attentes.current.delete(p));attentes.current.set(p,demande);return demande;
+  const debut=Date.now(),version=versionLiens.current;const demande=(async()=>{if(compteCopies()===userId){const locale=await ouvrirCopieLocale(userId,'audio',langue,cheminPiste(langue,p));if(locale){if(version!==versionLiens.current||!audio.current){locale.liberer();throw Error('lecture_annulee');}cache.current.set(p,{url:locale.url,expire:Infinity,liberer:locale.liberer});return locale.url;}}
+   if(navigator.onLine===false)throw Error('copie_absente');const url=await lienLivre(cheminPiste(langue,p),10800);if(version!==versionLiens.current)throw Error('lecture_annulee');cache.current.set(p,{url,expire:debut+10800000});return url;})().finally(()=>{if(attentes.current.get(p)===demande)attentes.current.delete(p);});attentes.current.set(p,demande);return demande;
  }
- function preparerSuite(p:string){const liste=catalogue.current,rang=liste.indexOf(p);for(const suivante of liste.slice(rang+1,rang+3))void obtenirLien(suivante).catch(()=>undefined);}
+ function preparerSuite(p:string){const liste=catalogue.current,rang=liste.indexOf(p),garder=new Set(liste.slice(rang,rang+3));for(const [nom,v] of cache.current)if(v.liberer&&!garder.has(nom)){v.liberer();cache.current.delete(nom);}for(const suivante of liste.slice(rang+1,rang+3))void obtenirLien(suivante).catch(()=>undefined);}
  function demarrer(a:HTMLAudioElement){const p=sourcePiste.current,numero=requete.current;void a.play().catch(e=>{if(numero===requete.current&&a===audio.current&&active.current===p&&e?.name!=='AbortError')setMessage(l('Appuie sur Lecture pour continuer.','Press Play to continue.'));});}
  function charger(p:string){const a=audio.current;if(!a)return;const numero=++requete.current;pisteEnPreparation.current=p;setPreparation(true);setMessage('');
   const appliquer=(u:string)=>{if(numero!==requete.current||active.current!==p||audio.current!==a)return;
    sourcePiste.current=p;pisteEnPreparation.current=null;setUrl(u);setPreparation(false);
    // Important sur iPhone : changer src, charger et jouer sur le même élément, dès l'événement ended.
-   a.src=u;a.load();a.playbackRate=vitesseRef.current;
+   a.src=u;a.load();a.playbackRate=vitesseRef.current;for(const f of liberations.current)f();liberations.current=[];
    if(lecture.current){lecture.current=false;demarrer(a);}preparerSuite(p);
   };
   const connu=lireLien(p);if(connu)appliquer(connu);else void obtenirLien(p).then(appliquer,()=>{if(numero===requete.current){pisteEnPreparation.current=null;setPreparation(false);setMessage(l('La piste suivante ne se charge pas. Vérifie la connexion puis appuie sur Lecture.','The next track could not load. Check your connection, then press Play.'));}});
@@ -64,11 +67,14 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
    const cible=demandee??(active.current&&p.includes(active.current)?active.current:p[0]??null);
    if(cible!==active.current){reprise.current=0;lecture.current=audio.current?!audio.current.paused:lecture.current;active.current=cible;setCourante(cible);}
   };
-  if(preview)appliquer([...PISTES_APERCU_AUDIO]);else void pistesAudio(langue).then(fichiers=>appliquer(ordonnerAudio(fichiers,f=>Number(f.slice(0,2)))),()=>{if(actif)setErreur(true);});
+  if(preview)appliquer([...PISTES_APERCU_AUDIO]);else void (async()=>{const locale=compteCopies()===userId?await lireEditionLocale(userId,'audio',langue):null;if(locale){copieAudio.current=true;return locale.chemins.map(p=>p.split('/').at(-1)!);}if(navigator.onLine===false)throw Error('copie_absente');return pistesAudio(langue);})().then(fichiers=>appliquer(ordonnerAudio(fichiers,f=>Number(f.slice(0,2)))),()=>{if(actif)setErreur(true);});
   return()=>{actif=false;};
  },[langue,pisteDemandee,preview]);
  useEffect(()=>{if(courante&&pistes&&active.current===courante&&sourcePiste.current!==courante&&pisteEnPreparation.current!==courante)charger(courante);},[courante,pistes]);
  useEffect(()=>{if(audio.current)audio.current.playbackRate=vitesse;},[vitesse,url]);
+ useEffect(()=>{if(preview)return;const suivre=(event:Event)=>{const d=(event as CustomEvent).detail;if(d?.compte!==userId||d.format!=='audio'||d.langue!==langue)return;
+  const a=audio.current,p=active.current;if(!a||!p)return;retenir();reprise.current=a.currentTime;lecture.current=!a.paused;copieAudio.current=true;versionLiens.current++;for(const v of cache.current.values())if(v.liberer)liberations.current.push(v.liberer);cache.current.clear();attentes.current.clear();charger(p);
+ };window.addEventListener('seneve:livre-copie',suivre);return()=>window.removeEventListener('seneve:livre-copie',suivre);},[preview,userId,langue]);
  function retenir(){const a=audio.current;if(!a||!sourcePiste.current)return;try{localStorage.setItem(cle,JSON.stringify({piste:sourcePiste.current,temps:Math.floor(reprise.current>0?reprise.current:a.currentTime),lecture:!a.paused&&!a.ended,vitesse:a.playbackRate}));}catch{/* position non retenue */}}
  function choisir(p:string,jouer:boolean,position=0){if(!catalogue.current.includes(p))return;if(p===active.current){if(jouer&&audio.current)demarrer(audio.current);return;}
   retenir();audio.current?.pause();active.current=p;reprise.current=position;lecture.current=jouer;setTemps(0);setDuree(0);setJoue(false);setCourante(p);charger(p);

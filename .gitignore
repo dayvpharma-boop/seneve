@@ -6,3 +6,5 @@ dist
 # Aperçus de recette locale
 dist-apercu/
 .vite-cache-apercu/
+
+/supabase/.temp/

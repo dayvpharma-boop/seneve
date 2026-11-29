@@ -1,7 +1,10 @@
+import {compteCopies} from '@/lib/livre-hors-ligne';
 import {lazy,Suspense,useEffect,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {supabase} from '@/lib/supabase';
 import {chargerMesLivres,cheminPdf,lienLivre,type LangueLivre,type MesLivres} from '@/lib/livre-fichiers';
+import {accesLivreAvecCopie,urlPdfAvecCopie} from '@/lib/livre-hors-ligne-service';
+import {LivreHorsLigne} from './LivreHorsLigne';
 import {IconeBibliotheque as I} from './IconeBibliotheque';
 import {cleCarnet} from '@/lib/livre-annotations';
 import {SOMMAIRE_BOOK,SOMMAIRE_LIVRE,DECALAGE_PAGES_PDF} from '@/lib/livre';
@@ -23,13 +26,17 @@ function SommairePdf({en,autorise}:{en:boolean;autorise:boolean}){
 export function LivreFormatAcces({format,langue}:{format:'pdf'|'audio';langue:LangueLivre}){
  const en=langue==='en',l=(fr:string,english:string)=>en?english:fr,suffixe=en?'?lang=en':'';
  const pageDemandee=Number(useSearchParams()[0].get('page'))||undefined;
- const [droits,setDroits]=useState<MesLivres|null>(null),[userId,setUserId]=useState(''),[erreur,setErreur]=useState(false),[pdfUrl,setPdfUrl]=useState<string|null>(null);
- useEffect(()=>{let actif=true;void(async()=>{const {data,error}=await supabase.auth.getSession();if(error)throw error;if(!data.session){if(actif){setUserId('');setDroits({pdf_fr:false,pdf_en:false,audio_fr:false,audio_en:false});}return;}const d=await chargerMesLivres();if(actif){setUserId(data.session.user.id);setDroits(d);}})().catch(()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[]);
+ const [droits,setDroits]=useState<MesLivres|null>(null),[userId,setUserId]=useState(''),[erreur,setErreur]=useState(false),[pdfUrl,setPdfUrl]=useState<string|null>(null),[revisionLocale,setRevisionLocale]=useState(0);
+ useEffect(()=>{let actif=true;void accesLivreAvecCopie().then(a=>{if(actif){setUserId(a.userId);setDroits(a.droits);}},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[]);
  const autorise=!!droits?.[`${format}_${langue}`],autreLangue:LangueLivre=en?'fr':'en',autre=!!droits?.[`${format}_${autreLangue}`];
- useEffect(()=>{if(!autorise||format!=='pdf')return;let actif=true;void lienLivre(cheminPdf(langue),3600).then(u=>{if(actif)setPdfUrl(u);},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[autorise,format,langue]);
- if(erreur)return <p role="alert" className="lf-message">{l('Impossible de vérifier ton accès au livre pour le moment. Vérifie ta connexion puis réessaie.','Unable to check your access to the book right now. Check your connection and try again.')}</p>;
+ useEffect(()=>{if(!autorise||format!=='pdf')return;let actif=true,liberer=()=>{};void urlPdfAvecCopie(userId,langue).then(v=>{if(actif){liberer=v.liberer;setPdfUrl(v.url);}else v.liberer();},()=>{if(actif)setErreur(true);});return()=>{actif=false;liberer();};},[autorise,format,langue,userId,revisionLocale]);
+ useEffect(()=>{if(!userId||typeof supabase.auth.onAuthStateChange!=='function')return;const {data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{if(event==='INITIAL_SESSION'&&!s&&(navigator.onLine===false||compteCopies()===userId))return;if(s?.user.id!==userId){setPdfUrl(null);setUserId('');setDroits({pdf_fr:false,pdf_en:false,audio_fr:false,audio_en:false});}});return()=>subscription.unsubscribe();},[userId]);
+ useEffect(()=>{const suivre=(event:Event)=>{const d=(event as CustomEvent).detail;if(d?.compte===userId&&d.format===format&&d.langue===langue)setRevisionLocale(v=>v+1);};window.addEventListener('seneve:livre-copie',suivre);return()=>window.removeEventListener('seneve:livre-copie',suivre);},[userId,format,langue]);
+ if(erreur)return <><p role="alert" className="lf-message">{l('Le livre ne peut pas s’ouvrir pour le moment. Vérifie la connexion ou actualise la copie gardée sur cet appareil.','The book cannot open right now. Check your connection or update this device’s offline copy.')}</p>{userId&&<LivreHorsLigne compte={userId} format={format} langue={langue}/>}</>;
  if(!droits)return <p role="status" className="lf-message">{l('Vérification de ton accès…','Checking your access…')}</p>;
+ if(!autorise&&navigator.onLine===false)return <p className="lf-message" role="status">{l('Aucune copie de cette édition sur cet appareil. Connecte-toi à Internet pour préparer le format acheté dans SÉNEVÉ.','No copy of this edition on this device. Connect to the Internet to prepare your purchased format in SÉNEVÉ.')}</p>;
  if(autorise)return <>
+  <LivreHorsLigne key={userId+':'+format+':'+langue} compte={userId} format={format} langue={langue}/>
   <Suspense fallback={<p role="status" className="lf-message">{l('Ouverture…','Opening…')}</p>}>
    {format==='pdf'?(pdfUrl?<LecteurPdfLivre url={pdfUrl} cleMemoire={`seneve:livre-pdf:v1:${userId}:${langue}`} cleAnnotations={cleCarnet(userId,langue)} en={en} pageDemandee={pageDemandee&&pageDemandee>0?Math.floor(pageDemandee):undefined}/>:<p role="status" className="lf-message">{l('Ouverture du livre…','Opening the book…')}</p>)
     :<LecteurAudioLivre langue={langue} userId={userId}/>}

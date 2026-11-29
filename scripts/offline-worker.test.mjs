@@ -9,7 +9,7 @@ function worker(failAsset=false){
  const caches={open:async()=>cache,match:cache.match,keys:async()=>[],delete:async()=>true};
  const context=vm.createContext({URL,Response,Set,Date,Promise,setTimeout,clearTimeout,caches,fetch:async u=>{
   if(String(u).endsWith('index.html'))return new Response('<script src="/seneve/assets/app.js"></script>');
-  if(String(u).endsWith('asset-manifest.json'))return Response.json({'src/routes/espace.tsx':{file:'assets/espace.js'}});
+  if(String(u).endsWith('asset-manifest.json'))return Response.json({'src/routes/espace.tsx':{file:'assets/espace.js',assets:['assets/pdf.worker.mjs','assets/police.woff2']}});
   throw Error('offline');
  },self:{location:new URL('https://example.org/seneve/sw.js'),addEventListener:(n,f)=>listeners[n]=f,skipWaiting:()=>{skipped=true;},clients:{claim:async()=>{},matchAll:async()=>fenetres}}});
  const fenetres=[];
@@ -107,4 +107,12 @@ test('version publiée identique : aucun message',async()=>{
  const messages=[];w.fenetres.push({postMessage:m=>messages.push(m)});
  let p;w.listeners.message({data:{type:'seneve-verifier-version'},waitUntil:v=>p=v});await p;
  assert.equal(messages.length,0);
+});
+test('préparation du livre : confirme seulement après les fichiers de l’application, sans média privé',async()=>{
+ const w=worker();let p,resultat;w.listeners.message({data:{type:'seneve-preparer-livres'},ports:[{postMessage:r=>resultat=r}],waitUntil:v=>p=v});await p;
+ assert.equal(resultat.ok,true);assert(w.entries.has('/seneve/assets/espace.js'));assert(w.entries.has('/seneve/assets/pdf.worker.mjs'));assert(w.entries.has('/seneve/assets/police.woff2'));assert(w.entries.has('/seneve/index.html'));
+ assert([...w.entries.keys()].every(k=>!k.includes('storage/v1')&&!k.endsWith('.mp3')&&!k.endsWith('livre.pdf')));
+});
+test('préparation interrompue : ne confirme jamais la disponibilité hors connexion',async()=>{
+ const w=worker(true);let p,resultat;w.listeners.message({data:{type:'seneve-preparer-livres'},ports:[{postMessage:r=>resultat=r}],waitUntil:v=>p=v});await p;assert.equal(resultat.ok,false);
 });

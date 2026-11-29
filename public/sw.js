@@ -38,6 +38,7 @@ async function precache() {
   const html = await res.clone().text();
   // Ne publier la nouvelle page qu'après ses fichiers indispensables.
   const urls = new Set([BASE + 'manifest.webmanifest', BASE + 'icons/icon-192.png', BASE + 'amidah.html', ...assetsDe(html)]);
+  for(const langue of ['fr','en'])for(const largeur of [200,683])urls.add(BASE+`illustrations/couverture-livre-${langue}-v1-${largeur}.webp`);
   await Promise.all([...urls].map(u => cache.add(u)));
   await garderLesPages(true);
   await cache.put(INDEX, res);
@@ -77,9 +78,11 @@ async function garderLesPages(obligatoire = false) {
     if (/routes\/admin/.test(source)) continue;
     if (f.file) fichiers.add(BASE + f.file);
     for (const css of f.css || []) fichiers.add(BASE + css);
+    for (const asset of f.assets || []) if(asset.startsWith('assets/')) fichiers.add(BASE + asset);
   }
   const cache = await caches.open(CACHE);
-  for (const u of fichiers) if (!(await cache.match(u))) await cache.add(u).catch(err => { if (obligatoire) throw err; });
+  const urls=[...fichiers];
+  for(let i=0;i<urls.length;i+=4)await Promise.all(urls.slice(i,i+4).map(async u=>{if(!(await cache.match(u)))await cache.add(u).catch(err=>{if(obligatoire)throw err;});}));
 }
 
 /** Compare la copie enregistrée à la version publiée ; si elle a changé, la télécharge et prévient les pages
@@ -169,7 +172,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  if (url.pathname.startsWith(BASE + 'assets/')) {
+  if (url.pathname.startsWith(BASE + 'assets/') || url.pathname.startsWith(BASE + 'illustrations/couverture-livre-')) {
     e.respondWith((async () => {
       const hit = await caches.match(req, { ignoreVary: true });
       if (hit) return hit;
@@ -201,6 +204,7 @@ async function retirerRappelsPerimes() {
   return restantes;
 }
 self.addEventListener('message', e => {
+  if(e.data?.type === 'seneve-preparer-livres')e.waitUntil(precache().then(()=>e.ports?.[0]?.postMessage({ok:true}),()=>e.ports?.[0]?.postMessage({ok:false})));
   if (e.data && e.data.type === 'seneve-retirer-rappels-perimes') e.waitUntil(retirerRappelsPerimes().catch(() => undefined));
   // Retour dans l'app restée ouverte (sans nouvelle navigation) : vérifier s'il y a une version plus récente.
   if (e.data && e.data.type === 'seneve-verifier-version') e.waitUntil(verifierVersion());

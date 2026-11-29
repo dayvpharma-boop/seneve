@@ -1,7 +1,9 @@
+import {compteCopies} from '@/lib/livre-hors-ligne';
 import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {useLocation,useSearchParams} from 'react-router-dom';
 import {supabase} from '@/lib/supabase';
-import {chargerMesLivres,type LangueLivre} from '@/lib/livre-fichiers';
+import {type LangueLivre} from '@/lib/livre-fichiers';
+import {accesLivreAvecCopie} from '@/lib/livre-hors-ligne-service';
 import {LecteurAudioLivre} from './LecteurAudioLivre';
 import '../routes/livre-pdf.css';
 import '../routes/livre-audio.css';
@@ -27,18 +29,18 @@ export function AudioLivrePermanent({children}:{children:ReactNode}){
   let copie:Partial<Session>|null=null;
   try{copie=JSON.parse(sessionStorage.getItem(CLE_SESSION)??'null');}catch{return;}
   if(!copie||(copie.langue!=='fr'&&copie.langue!=='en')||typeof copie.userId!=='string'||typeof copie.preview!=='boolean')return;
-  const {data,error}=await supabase.auth.getSession();if(error)return;
-  const attendu=data.session?.user.id??'apercu-public';
+  const acces=await accesLivreAvecCopie();const attendu=acces.userId||'apercu-public';
   if(copie.userId!==attendu)return;
   // Ne jamais accorder le livre complet à partir d'une valeur stockée dans le navigateur.
-  if(!copie.preview){const droits=await chargerMesLivres();if(!droits[`audio_${copie.langue}`])return;}
+  if(!copie.preview&&!acces.droits[`audio_${copie.langue}`])return;
   if(actif&&!inscriptionRecente.current)setSession({langue:copie.langue,userId:attendu,preview:copie.preview,piste:null,cible:null});
  })().catch(()=>undefined);return()=>{actif=false;};},[]);
  useEffect(()=>{if(!session)return;const {langue,userId,preview}=session;try{sessionStorage.setItem(CLE_SESSION,JSON.stringify({langue,userId,preview}));}catch{}},[session]);
  const userId=session?.userId;
  useEffect(()=>{
   if(!userId)return;
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>{
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{
+   if(event==='INITIAL_SESSION'&&!s&&(navigator.onLine===false||compteCopies()===userId))return;
    if((s?.user.id??'apercu-public')!==userId)fermer();
   });
   return()=>subscription.unsubscribe();
