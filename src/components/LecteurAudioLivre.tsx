@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {createPortal} from 'react-dom';
-import {cheminPiste,lienLivre,pistesAudio,type LangueLivre} from '@/lib/livre-fichiers';
+import {cheminPiste,lienApercuAudio,lienLivre,pistesAudio,PISTES_APERCU_AUDIO,type LangueLivre} from '@/lib/livre-fichiers';
 import {BOOK,LIVRE,ordonnerAudio} from '@/lib/livre';
 import {IconeBibliotheque as I} from './IconeBibliotheque';
 
@@ -11,7 +11,7 @@ function chrono(s:number){const n=Math.max(0,Math.floor(Number.isFinite(s)?s:0))
 function lireSignets(cle:string):Signet[]{try{const v=JSON.parse(localStorage.getItem(cle)??'[]');return Array.isArray(v)?v.filter(x=>typeof x?.piste==='string'&&Number.isFinite(x.temps)&&typeof x.note==='string'):[];}catch{return [];}}
 /** Livre audio par pistes (décision du 04/11/2026) : piste en cours et position retenues sur l'appareil,
  * passage automatique à la piste suivante, vitesse réglable. Les liens temporaires durent 3 heures. */
-export function LecteurAudioLivre({langue,userId,permanent=false,cible,demande,fermer}:{langue:LangueLivre;userId:string;permanent?:boolean;cible?:HTMLDivElement|null;demande?:string|null;fermer?:()=>void}){
+export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,cible,demande,fermer}:{langue:LangueLivre;userId:string;permanent?:boolean;preview?:boolean;cible?:HTMLDivElement|null;demande?:string|null;fermer?:()=>void}){
  const en=langue==='en',l=(fr:string,english:string)=>en?english:fr;
  const [params]=useSearchParams(),pisteDemandee=permanent?demande:params.get('piste');
  const cle=`seneve:livre-audio:v1:${userId}:${langue}`;
@@ -38,8 +38,8 @@ export function LecteurAudioLivre({langue,userId,permanent=false,cible,demande,f
  for(const [a,h] of actions){try{m.setActionHandler(a,h);}catch{}}
  return()=>{for(const [a] of actions){try{m.setActionHandler(a,null);}catch{}}m.metadata=null;};
  },[courante,url,langue]);
- useEffect(()=>{let actif=true;void pistesAudio(langue).then(fichiers=>{if(!actif)return;const p=ordonnerAudio(fichiers,f=>Number(f.slice(0,2)));setPistes(p);const demandee=pisteDemandee&&/^\d{2}\.mp3$/.test(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee&&p.includes(demandee)){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[langue,pisteDemandee]);
- useEffect(()=>{if(!courante)return;let actif=true;setUrl(null);void lienLivre(cheminPiste(langue,courante),10800).then(u=>{if(actif)setUrl(u);},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[courante,langue]);
+ useEffect(()=>{let actif=true;if(preview){const p=[...PISTES_APERCU_AUDIO];setPistes(p);const demandee=pisteDemandee&&p.includes(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});return()=>{actif=false;};}void pistesAudio(langue).then(fichiers=>{if(!actif)return;const p=ordonnerAudio(fichiers,f=>Number(f.slice(0,2)));setPistes(p);const demandee=pisteDemandee&&/^\d{2}\.mp3$/.test(pisteDemandee)?pisteDemandee:null;setCourante(c=>{if(demandee&&p.includes(demandee)){reprise.current=0;return demandee;}return c&&p.includes(c)?c:p[0]??null;});},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[langue,pisteDemandee,preview]);
+ useEffect(()=>{if(!courante)return;let actif=true;setUrl(null);const lien=preview?Promise.resolve(lienApercuAudio(langue,courante)):lienLivre(cheminPiste(langue,courante),10800);void lien.then(u=>{if(actif)setUrl(u);},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[courante,langue,preview]);
  useEffect(()=>{if(audio.current)audio.current.playbackRate=vitesse;},[vitesse,url]);
  function retenir(){const a=audio.current;if(!a||!courante)return;try{localStorage.setItem(cle,JSON.stringify({piste:courante,temps:Math.floor(a.currentTime)}));}catch{/* position non retenue */}}
  function choisir(p:string,jouer:boolean,position=0){if(p===courante){if(jouer&&audio.current)void audio.current.play().catch(()=>undefined);return;}retenir();audio.current?.pause();reprise.current=position;lecture.current=jouer;setTemps(0);setDuree(0);setJoue(false);setUrl(null);setCourante(p);}
@@ -63,10 +63,11 @@ export function LecteurAudioLivre({langue,userId,permanent=false,cible,demande,f
  const restant=totalConnu?Math.max(0,pistes.slice(rang).reduce((s,p)=>s+(durees[p]??0),0)-temps):null;
  const lecteur=<section className="la-lecteur la-premium" aria-label={l('Écouter le livre','Listen to the book')}>
   <div className="la-en-cours">
+   {preview&&<p className="bl-label la-apercu-label">{l('Extrait audio gratuit · ouverture du livre','Free audio preview · book opening')}</p>}
    <p className="la-titre"><I nom="headphones" taille={20}/>{courante?titre(courante):''}<span>{rang+1}/{pistes.length}</span></p>
    {!url&&<p role="status" className="la-chargement">{l('Préparation de la piste…','Preparing the track…')}</p>}
    <input className="la-progression" type="range" min={0} max={duree||1} step={1} value={Math.min(temps,duree||1)} disabled={!duree} aria-label={l('Position de lecture','Playback position')} onChange={e=>{if(audio.current){audio.current.currentTime=Number(e.target.value);setTemps(audio.current.currentTime);retenir();}}}/>
-   <div className="la-temps"><span>{chrono(temps)}</span><span>{restant===null?l('Temps restant de la piste','Track time remaining'):l('Livre : ','Book: ')+chrono(restant/vitesse)}</span><span>−{chrono(Math.max(0,duree-temps)/vitesse)}</span></div>
+   <div className="la-temps"><span>{chrono(temps)}</span><span>{restant===null?l('Temps restant de la piste','Track time remaining'):(preview?l('Extrait : ','Preview: '):l('Livre : ','Book: '))+chrono(restant/vitesse)}</span><span>−{chrono(Math.max(0,duree-temps)/vitesse)}</span></div>
    <div className="la-commandes">
     <button type="button" disabled={rang<=0} onClick={()=>choisir(pistes[rang-1]!,true)} aria-label={l('Piste précédente','Previous track')}><I nom="arrow_back" taille={20}/></button>
     <button type="button" disabled={!url} onClick={()=>saut(-30)} aria-label={l('Reculer de 30 secondes','Back 30 seconds')}>↶30</button>
