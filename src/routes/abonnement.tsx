@@ -123,7 +123,7 @@ export function Abonnement(){
   <h2 className="ab-section" id="formules">{l('Choisir une formule','Choose a plan')}</h2>
   <div className={`ab-periode ab-periode-${periode}`} role="radiogroup" aria-label={l('Durée','Duration')}><span className="ab-curseur" aria-hidden="true"/>
    <button type="button" role="radio" aria-checked={periode==='mois'} onClick={()=>setPeriode('mois')}>{l('Au mois','Monthly')}</button>
-   <button type="button" role="radio" aria-checked={periode==='an'} onClick={()=>setPeriode('an')}>{l('À l’année','Yearly')} · <em>{l('2 mois offerts','2 months free')}</em></button>
+   <button type="button" role="radio" aria-checked={periode==='an'} onClick={()=>setPeriode('an')}>{l('À l’année','Yearly')} · <em>{l('Avantages annuels','Yearly benefits')}</em></button>
   </div>
   <div className="ab-groupe ab-formules" role="radiogroup" aria-label={l('Formules','Plans')}>
    {FORMULES.map(x=>{const an=periode==='an'&&x.an!==null,est=x.id===actuelle;
@@ -139,7 +139,7 @@ export function Abonnement(){
    <div className="ab-detail-tete"><Embleme id={d.id}/><div><h3>{l(...d.nom)}</h3><p>{l(...d.accroche)}</p></div></div>
    {visuel&&<img className="ab-visuel" src={visuel.src} width={visuel.largeur} height={visuel.hauteur} loading="lazy" alt={l(`Visuel ${d.nom[0]}, ${annuel?'1 an':'1 mois'}`,`${d.nom[1]} visual, ${annuel?'1 year':'1 month'}`)}/>}
    {d.mois>0&&<p className="ab-montant"><b>{prix(annuel?d.an!:d.mois)}</b><span>{annuel?l('par an','a year'):l('par mois','a month')}</span>{annuel&&<small>{l(`soit ${prix(prixAnnuelMensualise(d)!)} par mois`,`i.e. ${prix(prixAnnuelMensualise(d)!)} a month`)}</small>}</p>}
-   {annuel&&<p className="ab-economie">{l(`Tu économises ${prix(economieAn(d))} par an`,`You save ${prix(economieAn(d))} a year`)}</p>}
+   {annuel&&economieAn(d)>0&&<p className="ab-economie">{l(`Tu économises ${prix(economieAn(d))} par an`,`You save ${prix(economieAn(d))} a year`)}</p>}
    {d.id==='plus'&&<p className="ab-valeur">{l('Ces contenus vaudraient ','This content would cost ')}<b>{prix(Math.round(VALEUR_SEPAREE_PLUS))}</b>{l(' achetés séparément.',' bought separately.')}</p>}
    <ul className="ab-atouts">{avantages.map(a=><Atout key={a[0]} texte={l(...a)}/>)}</ul>
    {d.avantages.length>NB_VISIBLES&&<button type="button" className="ab-tout" onClick={()=>setTout(!tout)} aria-expanded={tout}>{tout?l('Voir moins','Show less'):l(`Voir les ${d.avantages.length} avantages`,`See all ${d.avantages.length} benefits`)}<Picto nom="chevron" taille={14}/></button>}
@@ -160,7 +160,7 @@ export function Abonnement(){
    {COMPARER.map(r=><div key={r.nom[0]} className="ab-ligne" role="row"><span className="ab-lib" role="rowheader">{l(...r.nom)}{r.sous&&<small>{l(...r.sous)}</small>}</span>
     {r.cases.map((c,i)=><span key={i} className="ab-col" role="cell">{c==='oui'?<span className="ab-oui" aria-label={l('Inclus','Included')}><Picto nom="coche" taille={11}/></span>:c==='non'?<span className="ab-non" aria-label={l('Non inclus','Not included')}/>:<span className="ab-mois">{(([a,...b])=><>{a}<br/>{b.join(' ')}</>)(l(...c).split(' '))}</span>}</span>)}</div>)}
   </div>
-  <p className="ab-pied">{l('Habitudes & Défis est un parcours de 6 mois. Avec Graine, tu vis le mois 1. Avec une formule payante, tu avances un mois à la fois : chaque mois payé ouvre le mois suivant, jusqu’au mois 6. Pour vivre les 6 mois, il faut donc 6 mois d’abonnement, ou l’année.','Habits & Challenges is a 6-month journey. With Seed, you live month 1. With a paid plan, you move forward one month at a time: each paid month opens the next one, up to month 6. To live all 6 months, you need 6 months of subscription, or the year.')}</p><p className="ab-pied">{l('À l’année, chaque formule payante offre 2 mois et des avantages en plus.','Yearly, each paid plan gives 2 months free and extra benefits.')}</p>
+  <p className="ab-pied">{l('Habitudes & Défis est un parcours de 6 mois. Avec Graine, tu vis le mois 1. Avec une formule payante, tu avances un mois à la fois : chaque mois payé ouvre le mois suivant, jusqu’au mois 6. Pour vivre les 6 mois, il faut donc 6 mois d’abonnement, ou l’année.','Habits & Challenges is a 6-month journey. With Seed, you live month 1. With a paid plan, you move forward one month at a time: each paid month opens the next one, up to month 6. To live all 6 months, you need 6 months of subscription, or the year.')}</p><p className="ab-pied">{l('À l’année, Sénevé Plus et Accompagnement offrent 2 mois et des avantages en plus. Sénevé coûte 1 $ par mois ou 50 $ par an avec ses avantages annuels.','Yearly, Sénevé Plus and Mentoring give 2 months free and extra benefits. Sénevé costs $1 a month or $50 a year with its yearly benefits.')}</p>
 
   {/* 4. Offrir */}
   <h2 className="ab-section">{l('Faire un cadeau','Give a gift')}</h2>

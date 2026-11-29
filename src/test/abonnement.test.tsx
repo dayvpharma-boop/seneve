@@ -38,6 +38,9 @@ it('lien Chariow présent : le bouton suit la durée choisie',async()=>{
  fireEvent.click(screen.getByRole('radio',{name:/À l’année/}));
  expect(screen.getByRole('link',{name:'Choisir Sénevé Plus'})).toHaveAttribute('href','https://chariow/plus-an');
  expect(screen.getByText('Tu économises 40 $ par an')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('radio',{name:/^Sénevé Pour avancer/}));
+ expect(screen.queryByText(/Tu économises/)).not.toBeInTheDocument();
+ expect(screen.getByText(/Sénevé coûte 1 \$ par mois ou 50 \$ par an/)).toBeInTheDocument();
 });
 it('Sénevé Plus à l’année bientôt fini : alerte, renouveler, achats listés',async()=>{
  m.rpc.mockResolvedValue({data:{formule:'plus',periode:'an',debut:iso(-360),fin:iso(5),achats:[{offre_id:'LIVRE_PDF_FR',produit:'Livre PDF',type_offre:'livre',le:'2026-10-16T10:00:00Z'}],liens:{ABONNEMENT_PLUS_MOIS_FR:'https://chariow/plus-mois'}},error:null});

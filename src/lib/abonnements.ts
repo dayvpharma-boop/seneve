@@ -1,17 +1,17 @@
 import type {SymboleTrait} from '@/components/IconeTrait';
 import {supabase} from './supabase';
 
-/** Formules d'abonnement proposées à Dr Justin le 04/11/2026 (maquette, prix et noms à valider).
+/** Formules SÉNEVÉ : prix alignés sur Chariow le 29/11/2026, à la demande de Dr Justin.
  * De la graine à l'arbre : chaque formule comprend la précédente. Aucun prélèvement automatique :
  * on renouvelle soi-même (cahier Habitudes & Défis, « aucun paiement automatique sans accord »). */
 export type IdFormule='graine'|'senev'|'plus'|'accompagnement';
 export type Formule={id:IdFormule;icone:SymboleTrait;nom:[string,string];accroche:[string,string];mois:number;an:number|null;avantages:[string,string][];badge?:[string,string];places?:[string,string];
- /** Avantages réservés à l'abonnement annuel, en plus des 2 mois offerts (proposition du 04/11/2026). */
+ /** Avantages réservés à l'abonnement annuel, selon la formule (proposition du 04/11/2026). */
  bonusAn?:[string,string][]};
 export const FORMULES:readonly Formule[]=[
  {id:'graine',icone:'graine',nom:['Graine','Seed'],accroche:['Pour commencer, sans payer','To begin, free of charge'],mois:0,an:null,
   avantages:[['Habitudes & Défis : le 1er mois','Habits & Challenges: the 1st month'],['SÉNEVÉ Finance pendant ce mois : épargne, dettes et répartition de tes revenus','SÉNEVÉ Finance during this month: savings, debts and allocation of your income'],['Test des 7 Racines','The 7 Roots Test'],['Bible, journal privé et rappels','Bible, private journal and reminders']]},
- {id:'senev',icone:'pousse',nom:['Sénevé','Sénevé'],accroche:['Pour avancer chaque jour','To grow every day'],mois:5,an:50,bonusAn:[['Le livre PDF offert','The PDF book, free'],['1 mois à offrir à un proche','1 month to give to someone'],['Prix garanti pendant 12 mois','Price locked for 12 months']],
+ {id:'senev',icone:'pousse',nom:['Sénevé','Sénevé'],accroche:['Pour avancer chaque jour','To grow every day'],mois:1,an:50,bonusAn:[['Le livre PDF offert','The PDF book, free'],['1 mois à offrir à un proche','1 month to give to someone'],['Prix garanti pendant 12 mois','Price locked for 12 months']],
   // Liste détaillée (demande de Dr Justin du 04/11/2026), plus courte que Sénevé Plus pour que l'écart reste visible.
   avantages:[['Habitudes & Défis, un mois à la fois : chaque mois payé ouvre le mois suivant (6 mois en tout)','Habits & Challenges, one month at a time: each paid month opens the next one (6 months in all)'],['Une habitude et un défi chaque jour, avec un rappel à ton heure','A habit and a challenge every day, with a reminder at your time'],['Coach pour comprendre tes habitudes et reprendre après un écart','Coach to understand your habits and start again after a slip'],['Bilans de la semaine et du mois pour voir ton chemin','Weekly and monthly reviews to see your progress'],['SÉNEVÉ Finance : tes objectifs d’épargne, ton suivi des dettes et la répartition de chaque revenu (dîme, offrande, épargne, pour vivre)','SÉNEVÉ Finance: your savings goals, your debt tracker and the allocation of each income (tithe, offering, savings, living)'],['SÉNEVÉ Compte : tes caisses et ton bilan de la semaine, du mois et de l’année','SÉNEVÉ Account: your counters and your weekly, monthly and yearly summary'],['Ta progression gardée, même si tu fais une pause','Your progress kept, even if you take a break'],['Bible, journal privé, rappels et Test des 7 Racines','Bible, private journal, reminders and the 7 Roots Test']]},
  {id:'plus',icone:'tige',nom:['Sénevé Plus','Sénevé Plus'],accroche:['Tout le contenu, en un seul abonnement','All the content, in one subscription'],mois:20,an:200,bonusAn:[['2 mois à offrir à des proches','2 months to give to others'],['Bilan annuel personnalisé','Personal yearly review'],['Prix garanti pendant 12 mois','Price locked for 12 months']],badge:['Le plus choisi','Most chosen'],
@@ -22,9 +22,9 @@ export const FORMULES:readonly Formule[]=[
   avantages:[['Tout Sénevé Plus, sans exception','Everything in Sénevé Plus, without exception'],['Un accompagnateur attitré qui suit ton parcours','A dedicated mentor who follows your journey'],['Un plan de croissance personnel, construit ensemble au départ','A personal growth plan, built together at the start'],['Des habitudes et des défis adaptés à ta situation','Habits and challenges adapted to your situation'],['Un appel personnel chaque mois (téléphone ou vidéo)','A personal call every month (phone or video)'],['Un échange WhatsApp direct avec ton accompagnateur','Direct WhatsApp contact with your mentor'],['Réponses prioritaires de l’équipe, sous 24 heures','Priority answers from the team, within 24 hours'],['Un bilan mensuel écrit pour toi, avec les prochains pas','A monthly review written for you, with the next steps'],['Prière pour tes sujets personnels','Prayer for your personal requests'],['Encouragements personnels quand tu traverses un moment difficile','Personal encouragement when you go through a hard time'],['Nouveaux contenus et formations en avant-première','New content and trainings before everyone else']]},
 ];
 /** Valeur des contenus compris dans Sénevé Plus s'ils étaient achetés séparément (catalogue actuel, en USD). */
-export const VALEUR_SEPAREE_PLUS=89+39+2.99+4.99;
+export const VALEUR_SEPAREE_PLUS=89+39+5+10;
 /** Économie de l'année par rapport à 12 mois payés au mois. */
-export const economieAn=(f:Formule)=>f.an?f.mois*12-f.an:0;
+export const economieAn=(f:Formule)=>f.an?Math.max(0,f.mois*12-f.an):0;
 export const prixAnnuelMensualise=(f:Formule)=>f.an?Math.round(f.an/12*100)/100:null;
 
 /** Ce que renvoie seneve.mon_abonnement() (seneve_063) : formule en cours ou la dernière, période payée
