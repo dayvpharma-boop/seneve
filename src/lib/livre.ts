@@ -89,6 +89,6 @@ export function ordonnerAudio<T>(elements:readonly T[],numero:(element:T)=>numbe
 }
 export function sommaireAudio(en:boolean){
  const entries=(en?SOMMAIRE_BOOK:SOMMAIRE_LIVRE).map((c,i)=>({...c,ordre:i+1,audioPiste:'audioPiste' in c?c.audioPiste:null}));
- const visibles=en?entries.map((c,i)=>i>=13&&i<=16?{...c,titre:"",page:"",audioPiste:null}:c):entries.filter(c=>c.audioPiste!==null);
+ const visibles=en?entries.map((c,i)=>i>=13&&i<=16?{...c,titre:"",audioPiste:null}:c):entries.filter(c=>c.audioPiste!==null);
  return en?visibles:ordonnerAudio(visibles,c=>Number(c.audioPiste?.slice(0,2)??c.ordre));
 }
