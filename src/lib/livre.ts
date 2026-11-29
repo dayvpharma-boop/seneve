@@ -89,5 +89,5 @@ export function ordonnerAudio<T>(elements:readonly T[],numero:(element:T)=>numbe
 }
 export function sommaireAudio(en:boolean){
  const entries=(en?SOMMAIRE_BOOK:SOMMAIRE_LIVRE).map((c,i)=>({...c,ordre:i+1,audioPiste:i<13?String(i+1).padStart(2,'0')+'.mp3':i===17?'14.mp3':null}));
- return ordonnerAudio(entries.filter(c=>c.audioPiste!==null),c=>c.ordre);
+ return ordonnerAudio(entries.filter(c=>en||c.audioPiste!==null),c=>c.ordre);
 }
