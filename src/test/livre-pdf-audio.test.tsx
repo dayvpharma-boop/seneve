@@ -51,3 +51,21 @@ it('dépôt administrateur : les MP3 sont rangés dans l’ordre des noms, les p
  expect(m.upload.mock.calls.map(c=>[c[0],(c[1] as File).name])).toEqual([['audio/fr/01.mp3','Chapitre 2.mp3'],['audio/fr/02.mp3','Chapitre 10.mp3']]);
  expect(m.remove).toHaveBeenCalledWith(['audio/fr/03.mp3']);
 });
+
+it('lecteur premium : avance, retour et vitesse modifient réellement la piste',async()=>{
+ m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3']);
+ const r=afficher('audio','fr');
+ await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/01.mp3'));
+ const audio=r.container.querySelector('audio')!;
+ Object.defineProperty(audio,'duration',{configurable:true,value:120});
+ fireEvent.loadedMetadata(audio);audio.currentTime=40;fireEvent.timeUpdate(audio);
+ fireEvent.click(screen.getByRole('button',{name:'Avancer de 30 secondes'}));expect(audio.currentTime).toBe(70);
+ fireEvent.click(screen.getByRole('button',{name:'Reculer de 30 secondes'}));expect(audio.currentTime).toBe(40);
+ fireEvent.change(screen.getByLabelText('Vitesse'),{target:{value:'1.5'}});expect(audio.playbackRate).toBe(1.5);
+ fireEvent.click(screen.getByRole('button',{name:'Notes et signets'}));
+ fireEvent.change(screen.getByLabelText('Note à la position actuelle'),{target:{value:'Passage important'}});
+ fireEvent.click(screen.getByRole('button',{name:'Ajouter un signet'}));
+ expect(screen.getByRole('button',{name:/Passage important/})).toBeInTheDocument();
+ localStorage.removeItem('seneve:livre-audio:v1:u1:fr:signets');
+ localStorage.removeItem('seneve:livre-audio:v1:u1:fr');
+});
