@@ -9,8 +9,8 @@ vi.mock('@/components/LecteurPdfLivre',()=>({LecteurPdfLivre:({url,pageDemandee}
 import {LivreFormatAcces} from '@/components/LivreFormatAcces';
 import {DepotLivresAdministration} from '@/components/DepotLivresAdministration';
 const aucun={pdf_fr:false,pdf_en:false,audio_fr:false,audio_en:false};
-beforeEach(()=>{localStorage.removeItem('seneve:livre-audio:v1:u1:fr');localStorage.removeItem('seneve:livre-audio:v1:u1:en');Object.values(m).forEach(f=>f.mockReset());m.lien.mockImplementation(async(c:string)=>'https://coffre/'+c);});
-afterEach(cleanup);
+beforeEach(()=>{vi.spyOn(HTMLMediaElement.prototype,'load').mockImplementation(()=>{});vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});localStorage.removeItem('seneve:livre-audio:v1:u1:fr');localStorage.removeItem('seneve:livre-audio:v1:u1:en');Object.values(m).forEach(f=>f.mockReset());m.lien.mockImplementation(async(c:string)=>'https://coffre/'+c);});
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
 const afficher=(format:'pdf'|'audio',langue:'fr'|'en',chemin='/')=>render(<MemoryRouter initialEntries={[chemin]}><LivreFormatAcces format={format} langue={langue}/></MemoryRouter>);
 
 // Décision de Dr Justin du 04/11/2026 : le livre PDF et le livre audio, seulement pour les acheteurs.
