@@ -9,7 +9,7 @@ vi.mock('@/components/LecteurPdfLivre',()=>({LecteurPdfLivre:({url,pageDemandee}
 import {LivreFormatAcces} from '@/components/LivreFormatAcces';
 import {DepotLivresAdministration} from '@/components/DepotLivresAdministration';
 const aucun={pdf_fr:false,pdf_en:false,audio_fr:false,audio_en:false};
-beforeEach(()=>{Object.values(m).forEach(f=>f.mockReset());m.lien.mockImplementation(async(c:string)=>'https://coffre/'+c);});
+beforeEach(()=>{localStorage.removeItem('seneve:livre-audio:v1:u1:fr');localStorage.removeItem('seneve:livre-audio:v1:u1:en');Object.values(m).forEach(f=>f.mockReset());m.lien.mockImplementation(async(c:string)=>'https://coffre/'+c);});
 afterEach(cleanup);
 const afficher=(format:'pdf'|'audio',langue:'fr'|'en',chemin='/')=>render(<MemoryRouter initialEntries={[chemin]}><LivreFormatAcces format={format} langue={langue}/></MemoryRouter>);
 
@@ -33,13 +33,22 @@ it('acheteur de l’édition française qui regarde l’anglaise : lien vers son
  m.droits.mockResolvedValue({...aucun,pdf_fr:true});afficher('pdf','en');
  expect(await screen.findByRole('link',{name:/open it/})).toHaveAttribute('href','/livre/pdf');
 });
-it('acheteur de l’audio : pistes dans l’ordre, la suivante se lance à la fin',async()=>{
- m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3']);
+it('acheteur de l’audio : introduction, préface, prologue, note et chapitre 1 dans cet ordre',async()=>{
+ m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3','03.mp3','04.mp3','05.mp3']);
  const r=afficher('audio','fr');
- expect(await screen.findByRole('button',{name:/Note de l’auteur/})).toBeInTheDocument();
- await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/01.mp3'));
- fireEvent.ended(r.container.querySelector('audio')!);
- await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/02.mp3'));
+ expect(await screen.findByRole('button',{name:/Introduction/})).toBeInTheDocument();
+ const titres=Array.from(r.container.querySelectorAll('.la-pistes button')).map(b=>b.textContent);
+ expect(titres[0]).toContain('Introduction');expect(titres[1]).toContain('Préface');expect(titres[2]).toContain('Prologue');expect(titres[3]).toContain('Note de l’auteur');expect(titres[4]).toContain('Chapitre 1');
+ for(const p of ['03','02','04','01','05']){
+  await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/'+p+'.mp3'));
+  if(p!=='05')fireEvent.ended(r.container.querySelector('audio')!);
+ }
+});
+it('la reprise conserve la piste physique malgré le changement d’ordre',async()=>{
+ localStorage.setItem('seneve:livre-audio:v1:u1:fr',JSON.stringify({piste:'01.mp3',temps:42}));
+ m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3','03.mp3','04.mp3','05.mp3']);
+ const r=afficher('audio','fr');await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/01.mp3'));
+ const a=r.container.querySelector('audio')!;Object.defineProperty(a,'duration',{configurable:true,value:120});fireEvent.loadedMetadata(a);expect(a.currentTime).toBe(42);
 });
 it('dépôt administrateur : les MP3 sont rangés dans l’ordre des noms, les pistes en trop retirées',async()=>{
  m.list.mockResolvedValue({data:[],error:null});m.pistes.mockResolvedValue(['01.mp3','02.mp3','03.mp3']);m.upload.mockResolvedValue({error:null});m.remove.mockResolvedValue({error:null});
@@ -56,7 +65,7 @@ it('dépôt administrateur : les MP3 sont rangés dans l’ordre des noms, les p
 it('lecteur premium : avance, retour et vitesse modifient réellement la piste',async()=>{
  m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3']);
  const r=afficher('audio','fr');
- await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/01.mp3'));
+ await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/02.mp3'));
  const audio=r.container.querySelector('audio')!;
  Object.defineProperty(audio,'duration',{configurable:true,value:120});
  fireEvent.loadedMetadata(audio);audio.currentTime=40;fireEvent.timeUpdate(audio);
@@ -76,7 +85,7 @@ it('mini-lecteur : la navigation conserve le même élément audio et sa positio
  m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3']);
  const r=render(<MemoryRouter initialEntries={['/livre/audio']}><AudioLivrePermanent><Link to="/bibliotheque">Bibliothèque</Link><Routes><Route path="/livre/audio" element={<LivreFormatAcces format="audio" langue="fr"/>}/><Route path="/bibliotheque" element={<h1>Bibliothèque</h1>}/></Routes></AudioLivrePermanent></MemoryRouter>);
  await screen.findByRole('button',{name:/Note de l’auteur/});
- await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/01.mp3'));
+ await waitFor(()=>expect(r.container.querySelector('audio')).toHaveAttribute('src','https://coffre/audio/fr/02.mp3'));
  const a=r.container.querySelector('audio')!;
  Object.defineProperty(a,'duration',{configurable:true,value:120});fireEvent.loadedMetadata(a);a.currentTime=37;fireEvent.timeUpdate(a);
  fireEvent.click(screen.getByRole('link',{name:'Bibliothèque'}));
