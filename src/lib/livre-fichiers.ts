@@ -26,5 +26,7 @@ export async function lienLivre(chemin:string,secondes:number):Promise<string>{
 export async function pistesAudio(langue:LangueLivre):Promise<string[]>{
  const r=await supabase.storage.from(COFFRE_LIVRES).list(`audio/${langue}`,{limit:200,sortBy:{column:'name',order:'asc'}});
  if(r.error)throw r.error;
- return (r.data??[]).map(f=>f.name).filter(n=>/^\d{2}\.mp3$/.test(n)).sort();
+ const noms=(r.data??[]).map(f=>f.name).filter(n=>/^\d{2}\.mp3$/.test(n));
+ const priorite=(n:number)=>n===3?1:n===2?2:n===4?3:n===1?4:n;
+ return noms.sort((a,b)=>priorite(Number(a.slice(0,2)))-priorite(Number(b.slice(0,2))));
 }
