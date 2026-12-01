@@ -726,13 +726,13 @@
 :root:root:root .bl-page.ios .lp-feuille textarea{background:#7676801f!important;border:0!important;border-radius:12px!important}
 :root:root:root .bl-page.ios .lp-astuce{color:var(--ios-doux)!important;font-family:var(--ios-police)!important}
 /* Lecteur audio : carte de lecture et pistes en liste groupée */
-:root:root:root .bl-page.ios .la-lecteur{background:var(--ios-carte)!important;border:0!important;border-radius:22px!important;box-shadow:0 1px 2px rgb(0 0 0 / .04)!important}
-:root:root:root .bl-page.ios .la-lecteur :is(button,span,p,strong,label,select){font-family:var(--ios-police)!important}
-:root:root:root .bl-page.ios .la-commandes button{border-radius:50%!important;border:0!important;background:color-mix(in srgb,var(--ios-accent) 12%,transparent)!important;color:var(--ios-accent)!important}
-:root:root:root .bl-page.ios .la-pistes{background:var(--ios-carte)!important;border-radius:20px!important;overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0 / .04)!important;padding:0!important}
-:root:root:root .bl-page.ios .la-pistes button{border:0!important;border-radius:0!important;background:none!important;border-bottom:.5px solid var(--ios-ligne)!important;min-height:52px;font-family:var(--ios-police)!important;color:var(--ios-encre)!important}
-:root:root:root .bl-page.ios .la-pistes .la-en-cours,:root:root:root .bl-page.ios .la-pistes [aria-current]{color:var(--ios-accent)!important;font-weight:600!important}
-:root:root:root .bl-page.ios .la-numero{color:var(--ios-doux)!important}
+:root:root:root .bl-page.ios .la-lecteur:not(.la-scene){background:var(--ios-carte)!important;border:0!important;border-radius:22px!important;box-shadow:0 1px 2px rgb(0 0 0 / .04)!important}
+:root:root:root .bl-page.ios .la-lecteur:not(.la-scene) :is(button,span,p,strong,label,select){font-family:var(--ios-police)!important}
+:root:root:root .bl-page.ios .la-lecteur:not(.la-scene) .la-commandes button{border-radius:50%!important;border:0!important;background:color-mix(in srgb,var(--ios-accent) 12%,transparent)!important;color:var(--ios-accent)!important}
+:root:root:root .bl-page.ios .la-lecteur:not(.la-scene) .la-pistes{background:var(--ios-carte)!important;border-radius:20px!important;overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0 / .04)!important;padding:0!important}
+:root:root:root .bl-page.ios .la-lecteur:not(.la-scene) .la-pistes button{border:0!important;border-radius:0!important;background:none!important;border-bottom:.5px solid var(--ios-ligne)!important;min-height:52px;font-family:var(--ios-police)!important;color:var(--ios-encre)!important}
+:root:root:root .bl-page.ios .la-lecteur:not(.la-scene) .la-pistes .la-en-cours,:root:root:root .bl-page.ios .la-lecteur:not(.la-scene) .la-pistes [aria-current]{color:var(--ios-accent)!important;font-weight:600!important}
+:root:root:root .bl-page.ios .la-lecteur:not(.la-scene) .la-numero{color:var(--ios-doux)!important}
 
 /* ── Mon profil : design Apple (carte d'identité façon « Identifiant Apple », cartes Santé, jardin en frise) ── */
 /* En-tête : boutons ronds flottants en verre */

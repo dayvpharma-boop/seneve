@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MemoryRouter,Link,Route,Routes} from 'react-router-dom';
 import {AudioLivrePermanent} from '@/components/AudioLivrePermanent';
@@ -36,7 +36,7 @@ it('acheteur de l’édition française qui regarde l’anglaise : lien vers son
 it('acheteur de l’audio : introduction, préface, prologue, note et chapitre 1 dans cet ordre',async()=>{
  m.droits.mockResolvedValue({...aucun,audio_fr:true});m.pistes.mockResolvedValue(['01.mp3','02.mp3','03.mp3','04.mp3','05.mp3']);
  const r=afficher('audio','fr');
- expect(await screen.findByRole('button',{name:/Introduction/})).toBeInTheDocument();
+ expect(await within(await screen.findByRole('dialog',{name:'Chapitres'})).findByRole('button',{name:/Introduction/})).toBeInTheDocument();
  const titres=Array.from(r.container.querySelectorAll('.la-pistes button')).map(b=>b.textContent);
  expect(titres[0]).toContain('Introduction');expect(titres[1]).toContain('Préface');expect(titres[2]).toContain('Prologue');expect(titres[3]).toContain('Note de l’auteur');expect(titres[4]).toContain('Chapitre 1');
  for(const p of ['03','02','04','01','05']){

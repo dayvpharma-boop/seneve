@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {createPortal} from 'react-dom';
 import {cheminPiste,lienApercuAudio,lienLivre,pistesAudio,PISTES_APERCU_AUDIO,type LangueLivre} from '@/lib/livre-fichiers';
@@ -6,6 +6,20 @@ import {compteCopies,lireEditionLocale,ouvrirCopieLocale} from '@/lib/livre-hors
 import {BOOK,LIVRE,ordonnerAudio} from '@/lib/livre';
 import {IconeBibliotheque as I} from './IconeBibliotheque';
 
+/** Pictogrammes du lecteur (tracés simples, couleur du texte). */
+const TRACES={
+ lecture:<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.2-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" fill="currentColor"/>,
+ pause:<><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></>,
+ precedent:<><rect x="5" y="5" width="2.4" height="14" rx="1" fill="currentColor"/><path d="M19 6.2v11.6a.9.9 0 0 1-1.4.7l-8.6-5.8a.9.9 0 0 1 0-1.4l8.6-5.8a.9.9 0 0 1 1.4.7Z" fill="currentColor"/></>,
+ suivant:<><rect x="16.6" y="5" width="2.4" height="14" rx="1" fill="currentColor"/><path d="M5 6.2v11.6a.9.9 0 0 0 1.4.7l8.6-5.8a.9.9 0 0 0 0-1.4L6.4 5.5A.9.9 0 0 0 5 6.2Z" fill="currentColor"/></>,
+ recul:<><path d="M4.6 12a7.6 7.6 0 1 0 2.2-5.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path d="M6.4 2.8v4.4h4.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><text x="12.3" y="15.4" textAnchor="middle" fontSize="7.4" fontWeight="800" fill="currentColor" fontFamily="system-ui,sans-serif">30</text></>,
+ avance:<><path d="M19.4 12a7.6 7.6 0 1 1-2.2-5.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path d="M17.6 2.8v4.4h-4.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><text x="11.7" y="15.4" textAnchor="middle" fontSize="7.4" fontWeight="800" fill="currentColor" fontFamily="system-ui,sans-serif">30</text></>,
+ liste:<path d="M4 6.5h1.5M4 12h1.5M4 17.5h1.5M9 6.5h11M9 12h11M9 17.5h11" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/>,
+ pdf:<><path d="M6.5 3h7.5l4.5 4.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"/><path d="M13.5 3v5h5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"/></>,
+ minuteur:<><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M12 9.5v4.2l2.6 1.6M9.5 2.8h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></>,
+ signet:<><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="M12 7.5v6M9 10.5h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></>,
+} as const;
+function IconeLecteur({nom}:{nom:keyof typeof TRACES}){return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{TRACES[nom]}</svg>;}
 const VITESSES=[0.75,1,1.25,1.5,1.75,2] as const;
 type Signet={piste:string;temps:number;note:string};
 function chrono(s:number){const n=Math.max(0,Math.floor(Number.isFinite(s)?s:0));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;}
@@ -43,7 +57,7 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
   const connu=lireLien(p);if(connu)appliquer(connu);else void obtenirLien(p).then(appliquer,()=>{if(numero===requete.current){pisteEnPreparation.current=null;setPreparation(false);setMessage(l('La piste suivante ne se charge pas. Vérifie la connexion puis appuie sur Lecture.','The next track could not load. Check your connection, then press Play.'));}});
  }
  const [temps,setTemps]=useState(0),[duree,setDuree]=useState(0),[joue,setJoue]=useState(false);
- const [sommaire,setSommaire]=useState(true),[notes,setNotes]=useState(false);
+ const [sommaire,setSommaire]=useState(false),[notes,setNotes]=useState(false);
  const [signets,setSignets]=useState<Signet[]>(()=>lireSignets(cle+':signets')),[note,setNote]=useState('');
  const [minuteur,setMinuteur]=useState(0),[finPiste,setFinPiste]=useState(false),[message,setMessage]=useState('');
  const [durees,setDurees]=useState<Record<string,number>>({});
@@ -99,41 +113,59 @@ export function LecteurAudioLivre({langue,userId,permanent=false,preview=false,c
  };
  const totalConnu=pistes.every(p=>Number.isFinite(durees[p])&&(durees[p]??0)>0);
  const restant=totalConnu?Math.max(0,pistes.slice(rang).reduce((s,p)=>s+(durees[p]??0),0)-temps):null;
- const lecteur=<section className="la-lecteur la-premium" aria-label={preview?l('Extrait audio gratuit','Free audio preview'):l('Écouter le livre','Listen to the book')}>
+ const livre=en?BOOK:LIVRE,suffixe=en?'?lang=en':'';
+ const court=(p:string)=>titre(p).replace(/ · p\. \d+$/,'');
+ const heures=(s:number)=>{const m=Math.round(s/60);return m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`:`${m} min`;};
+ const couverture=import.meta.env.BASE_URL+'illustrations/couverture-livre-'+langue+'-v1-';
+ const lecteur=<section className="la-lecteur la-premium la-scene" aria-label={preview?l('Extrait audio gratuit','Free audio preview'):l('Écouter le livre','Listen to the book')}>
+  <div className="la-fond" aria-hidden="true" style={{backgroundImage:`url(${couverture}200.webp)`}}/>
   <div className="la-en-cours">
-   {preview&&<p className="bl-label la-apercu-label">{l('Audio gratuit · ouverture et chapitre 1 complet','Free audio · opening and full chapter 1')}</p>}
-   <p className="la-titre"><I nom="headphones" taille={20}/>{courante?titre(courante):''}<span>{rang+1}/{pistes.length}</span></p>
+   {preview&&<p className="la-apercu-label">{l('Écoute gratuite · ouverture et chapitre 1','Free listening · opening and chapter 1')}</p>}
+   <img className="la-couverture" src={couverture+'683.webp'} srcSet={`${couverture}200.webp 200w, ${couverture}683.webp 683w`} sizes="(max-width:480px) 62vw, 280px" width={683} height={1024} alt={en?`Cover of ${livre.titre}`:`Couverture de ${livre.titre}`}/>
+   <p className="la-livre"><strong>{livre.titre}</strong><span>{livre.auteur}</span></p>
+   <button type="button" className="la-chapitre" aria-haspopup="dialog" aria-expanded={sommaire} onClick={()=>setSommaire(true)}><IconeLecteur nom="liste"/><span>{courante?court(courante):''}</span><small>{rang+1}/{pistes.length}</small></button>
+   <div className="la-puces">
+    <Link to={'/livre/pdf'+suffixe}><IconeLecteur nom="pdf"/>PDF</Link>
+    <button type="button" onClick={()=>setNotes(v=>!v)} aria-expanded={notes}>{l('Notes et signets','Notes & bookmarks')}</button>
+    <Link to={'/livre'+suffixe}>{l('Détails du livre','Book details')}</Link>
+   </div>
    {(!url||preparation)&&<p role="status" className="la-chargement">{l('Préparation de la piste…','Preparing the track…')}</p>}
-   <input className="la-progression" type="range" min={0} max={duree||1} step={1} value={Math.min(temps,duree||1)} disabled={!duree} aria-label={l('Position de lecture','Playback position')} onChange={e=>{if(audio.current){audio.current.currentTime=Number(e.target.value);setTemps(audio.current.currentTime);retenir();}}}/>
-   <div className="la-temps"><span>{chrono(temps)}</span><span>{restant===null?l('Temps restant de la piste','Track time remaining'):(preview?l('Extrait : ','Preview: '):l('Livre : ','Book: '))+chrono(restant/vitesse)}</span><span>−{chrono(Math.max(0,duree-temps)/vitesse)}</span></div>
+   <input className="la-progression" type="range" min={0} max={duree||1} step={1} value={Math.min(temps,duree||1)} disabled={!duree} aria-label={l('Position de lecture','Playback position')} style={{'--la-avance':`${duree?Math.min(100,temps/duree*100):0}%`} as CSSProperties} onChange={e=>{if(audio.current){audio.current.currentTime=Number(e.target.value);setTemps(audio.current.currentTime);retenir();}}}/>
+   <div className="la-temps"><span>{chrono(temps)}</span><span>{restant===null?l(`Piste ${rang+1} sur ${pistes.length}`,`Track ${rang+1} of ${pistes.length}`):l(`${heures(restant/vitesse)} restantes`,`${heures(restant/vitesse)} left`)}</span><span>−{chrono(Math.max(0,duree-temps)/vitesse)}</span></div>
    <div className="la-commandes">
-    <button type="button" disabled={rang<=0} onClick={()=>choisir(pistes[rang-1]!,true)} aria-label={l('Piste précédente','Previous track')}><I nom="arrow_back" taille={20}/></button>
-    <button type="button" disabled={!url||preparation} onClick={()=>saut(-30)} aria-label={l('Reculer de 30 secondes','Back 30 seconds')}>↶30</button>
-    <button type="button" className="la-play" disabled={!courante||preparation} onClick={basculer} aria-label={joue?l('Pause','Pause'):l('Lecture','Play')}>{joue?'Ⅱ':'▶'}</button>
-    <button type="button" disabled={!url||preparation} onClick={()=>saut(30)} aria-label={l('Avancer de 30 secondes','Forward 30 seconds')}>30↷</button>
-    <button type="button" disabled={rang>=pistes.length-1} onClick={()=>choisir(pistes[rang+1]!,true)} aria-label={l('Piste suivante','Next track')}><I nom="east" taille={20}/></button>
+    <button type="button" disabled={rang<=0} onClick={()=>choisir(pistes[rang-1]!,true)} aria-label={l('Piste précédente','Previous track')}><IconeLecteur nom="precedent"/></button>
+    <button type="button" disabled={!url||preparation} onClick={()=>saut(-30)} aria-label={l('Reculer de 30 secondes','Back 30 seconds')}><IconeLecteur nom="recul"/></button>
+    <button type="button" className="la-play" disabled={!courante||preparation} onClick={basculer} aria-label={joue?l('Pause','Pause'):l('Lecture','Play')}><IconeLecteur nom={joue?'pause':'lecture'}/></button>
+    <button type="button" disabled={!url||preparation} onClick={()=>saut(30)} aria-label={l('Avancer de 30 secondes','Forward 30 seconds')}><IconeLecteur nom="avance"/></button>
+    <button type="button" disabled={rang>=pistes.length-1} onClick={()=>choisir(pistes[rang+1]!,true)} aria-label={l('Piste suivante','Next track')}><IconeLecteur nom="suivant"/></button>
    </div>
    <div className="la-outils">
-    <label>{l('Vitesse','Speed')}<select value={vitesse} onChange={e=>{vitesseRef.current=Number(e.target.value);setVitesse(vitesseRef.current);}}>{VITESSES.map(v=><option key={v} value={v}>{v}×</option>)}</select></label>
-    <label>{l('Minuteur','Sleep timer')}<select value={finPiste?'end':minuteur?'active':'off'} onChange={e=>{const v=e.target.value;finPisteRef.current=v==='end';setFinPiste(v==='end');setMinuteur(Number(v)>0?Date.now()+Number(v)*60000:0);}}><option value="off">{l('Désactivé','Off')}</option>{minuteur>0&&<option value="active" disabled>{l('Actif','Active')}</option>}{[5,15,30,45,60].map(m=><option key={m} value={m}>{m} min</option>)}<option value="end">{l('Fin de piste','End of track')}</option></select></label>
-    <button type="button" onClick={()=>setNotes(v=>!v)} aria-expanded={notes}>{l('Notes et signets','Notes & bookmarks')}</button>
+    <div className="la-outil"><strong aria-hidden="true">{String(vitesse).replace('.',en?'.':',')}×</strong><span aria-hidden="true">{l('Vitesse','Speed')}</span><select aria-label={l('Vitesse','Speed')} value={vitesse} onChange={e=>{vitesseRef.current=Number(e.target.value);setVitesse(vitesseRef.current);}}>{VITESSES.map(v=><option key={v} value={v}>{v}×</option>)}</select></div>
+    <div className="la-outil" data-actif={finPiste||minuteur>0?'':undefined}><IconeLecteur nom="minuteur"/><span aria-hidden="true">{finPiste?l('Fin de piste','End of track'):minuteur>0?l('Minuteur actif','Timer on'):l('Minuteur','Sleep timer')}</span><select aria-label={l('Minuteur','Sleep timer')} value={finPiste?'end':minuteur?'active':'off'} onChange={e=>{const v=e.target.value;finPisteRef.current=v==='end';setFinPiste(v==='end');setMinuteur(Number(v)>0?Date.now()+Number(v)*60000:0);}}><option value="off">{l('Désactivé','Off')}</option>{minuteur>0&&<option value="active" disabled>{l('Actif','Active')}</option>}{[5,15,30,45,60].map(m=><option key={m} value={m}>{m} min</option>)}<option value="end">{l('Fin de piste','End of track')}</option></select></div>
+    <button type="button" className="la-outil" disabled={!url||preparation} onClick={ajouterSignet}><IconeLecteur nom="signet"/><span>{l('+ Signet','+ Bookmark')}</span></button>
    </div>
-   {message&&<p role="status">{message}</p>}
+   {message&&<p role="status" className="la-message">{message}</p>}
    {notes&&<div className="la-notes"><label>{l('Note à la position actuelle','Note at current position')}<textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={1000}/></label><button type="button" disabled={!url||preparation} onClick={ajouterSignet}>{l('Ajouter un signet','Add bookmark')}</button>
    <ul>{signets.map((s,i)=><li key={i}><button type="button" onClick={()=>ouvrirSignet(s)}>{s.piste.slice(0,2)} · {chrono(s.temps)}{s.note?' — '+s.note:''}</button><button type="button" onClick={()=>sauverSignets(signets.filter((_,j)=>j!==i))} aria-label={l('Supprimer le signet','Delete bookmark')}>×</button></li>)}</ul></div>}
   </div>
-  <button type="button" className="la-sommaire" aria-expanded={sommaire} onClick={()=>setSommaire(v=>!v)}>{l('Sommaire','Chapters')} · {pistes.length} {sommaire?'▴':'▾'}</button>
-  {sommaire&&<ol className="la-pistes">{pistes.map((p,i)=><li key={p}><button type="button" aria-current={p===courante?'true':undefined} onClick={()=>choisir(p,true)}><span className="la-numero">{String(i+1).padStart(2,'0')}</span>{titre(p)}<I nom={p===courante?'headphones':'chevron_right'} taille={18}/></button></li>)}</ol>}
-  {preview&&<div className="la-apercu-verrouille"><p>{l('La suite du livre audio est réservée aux acheteurs.','The rest of the audiobook is for buyers.')}</p><ol>{(en?BOOK:LIVRE).chapitres.slice(1).map((c,i)=><li key={i}><I nom="lock" taille={18}/><span>{l(`Chapitre ${i+2} — ${c.titre}`,`Chapter ${i+2} — ${c.titre}`)}</span></li>)}</ol></div>}
+  <div className={'la-feuille'+(sommaire?' la-ouverte':'')} role="dialog" aria-modal="true" aria-label={l('Chapitres','Chapters')} onClick={e=>{if(e.target===e.currentTarget)setSommaire(false);}} onKeyDown={e=>{if(e.key==='Escape')setSommaire(false);}}>
+   <div className="la-feuille-corps">
+    <div className="la-feuille-tete"><button type="button" onClick={()=>setSommaire(false)} aria-label={l('Fermer les chapitres','Close chapters')}>×</button><strong>{livre.titre}</strong></div>
+    <p className="la-feuille-onglet">{l('Chapitres','Chapters')}</p>
+    <Link className="la-feuille-pdf" to={'/livre/pdf'+suffixe}><IconeLecteur nom="pdf"/>PDF</Link>
+    <ol className="la-pistes">{pistes.map((p,i)=><li key={p}><button type="button" aria-current={p===courante?'true':undefined} onClick={()=>{choisir(p,true);setSommaire(false);}}><span className="la-numero">{String(i+1).padStart(2,'0')}</span><span className="la-piste-titre">{titre(p)}</span><span className="la-duree">{durees[p]?chrono(durees[p]!):''}</span></button></li>)}</ol>
+    {preview&&<div className="la-apercu-verrouille"><p>{l('La suite du livre audio est réservée aux acheteurs.','The rest of the audiobook is for buyers.')}</p><ol>{livre.chapitres.slice(1).map((c,i)=><li key={i}><I nom="lock" taille={18}/><span>{l(`Chapitre ${i+2} — ${c.titre}`,`Chapter ${i+2} — ${c.titre}`)}</span></li>)}</ol></div>}
+   </div>
+  </div>
  </section>;
  const mini=<aside className="la-mini" aria-label={l('Mini-lecteur du livre audio','Audiobook mini player')}>
   <div className="la-mini-contenu">
-   <Link className="la-mini-lien" to={'/livre/audio'+(en?'?lang=en':'')} aria-label={l('Ouvrir le lecteur audio','Open audiobook player')}>
-    <img src={import.meta.env.BASE_URL+'illustrations/couverture-livre-'+langue+'-v1-200.webp'} alt="" width={40} height={56}/>
-    <span><strong>{(en?BOOK:LIVRE).titre}</strong><small role={message?'status':undefined}>{message||((courante?titre(courante):'')+' · '+chrono(temps))}</small></span>
+   <Link className="la-mini-lien" to={'/livre/audio'+suffixe} aria-label={l('Ouvrir le lecteur audio','Open audiobook player')}>
+    <img src={couverture+'200.webp'} alt="" width={40} height={56}/>
+    <span><strong>{livre.titre}</strong><small role={message?'status':undefined}>{message||((courante?court(courante):'')+' · '+chrono(temps))}</small></span>
    </Link>
-   <button type="button" disabled={!url||preparation} onClick={()=>saut(-30)} aria-label={l('Reculer de 30 secondes','Back 30 seconds')}>↶30</button>
-   <button type="button" disabled={!courante||preparation} onClick={basculer} aria-label={joue?l('Pause','Pause'):l('Lecture','Play')}>{joue?'Ⅱ':'▶'}</button>
+   <button type="button" disabled={!url||preparation} onClick={()=>saut(-30)} aria-label={l('Reculer de 30 secondes','Back 30 seconds')}><IconeLecteur nom="recul"/></button>
+   <button type="button" className="la-mini-play" disabled={!courante||preparation} onClick={basculer} aria-label={joue?l('Pause','Pause'):l('Lecture','Play')}><IconeLecteur nom={joue?'pause':'lecture'}/></button>
    <button type="button" onClick={()=>{retenir();audio.current?.pause();fermer?.();}} aria-label={l('Fermer le mini-lecteur','Close mini player')}>×</button>
   </div>
   <progress aria-label={l('Progression de la piste','Track progress')} value={Math.min(temps,duree||1)} max={duree||1}/>
