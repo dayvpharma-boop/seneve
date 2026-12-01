@@ -42,7 +42,7 @@ it('sans Internet et même avec une session JWT expirée, relit le PDF copié sa
 it('sans Internet, ouvre et enchaîne aussi les MP3 achetés à partir des copies chiffrées',async()=>{
  await copie('audio');Object.defineProperty(navigator,'onLine',{configurable:true,value:false});const view=render(<MemoryRouter><LivreFormatAcces format="audio" langue="fr"/></MemoryRouter>);
  await screen.findByRole('region',{name:'Écouter le livre'});await waitFor(()=>expect(view.container.querySelector('audio')).toHaveAttribute('src','blob:copie-locale'));const a=view.container.querySelector('audio')!;
- await act(async()=>{fireEvent.ended(a);});await waitFor(()=>expect(view.container.querySelector('.la-titre')).toHaveTextContent('Préface'));
+ await act(async()=>{fireEvent.ended(a);});await waitFor(()=>expect(view.container.querySelector('.la-chapitre')).toHaveTextContent('Préface'));
  expect(m.session).not.toHaveBeenCalled();expect(m.lien).not.toHaveBeenCalled();expect(m.pistes).not.toHaveBeenCalled();expect(fetch).not.toHaveBeenCalled();
 });
 it('une copie française ne donne pas accès à l’anglais ni à un autre format',async()=>{
@@ -73,7 +73,7 @@ it('l’audio déjà en lecture bascule vers la copie prête sur le même élém
  const a=view.container.querySelector('audio')!;Object.defineProperty(a,'duration',{configurable:true,value:120});fireEvent.loadedMetadata(a);a.currentTime=37;Object.defineProperty(a,'paused',{configurable:true,value:false});fireEvent.play(a);
  fireEvent.click(await screen.findByRole('button',{name:'Garder dans SÉNEVÉ'}));await waitFor(()=>expect(a).toHaveAttribute('src','blob:copie-locale'));a.currentTime=0;fireEvent.loadedMetadata(a);
  expect(a.currentTime).toBe(37);expect(view.container.querySelector('audio')).toBe(a);
- Object.defineProperty(navigator,'onLine',{configurable:true,value:false});const nombre=vi.mocked(fetch).mock.calls.length;await act(async()=>{fireEvent.ended(a);});await waitFor(()=>expect(view.container.querySelector('.la-titre')).toHaveTextContent('Préface'));expect(fetch).toHaveBeenCalledTimes(nombre);
+ Object.defineProperty(navigator,'onLine',{configurable:true,value:false});const nombre=vi.mocked(fetch).mock.calls.length;await act(async()=>{fireEvent.ended(a);});await waitFor(()=>expect(view.container.querySelector('.la-chapitre')).toHaveTextContent('Préface'));expect(fetch).toHaveBeenCalledTimes(nombre);
 });
 
 it('Annuler interrompt aussi la préparation de l’application sans attendre son délai',async()=>{
