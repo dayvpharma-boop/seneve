@@ -28,7 +28,7 @@ export async function demanderCodeWhatsApp(phone: string, creation: boolean, pre
   return supabase.auth.signInWithOtp({
     phone,
     options: { channel: 'sms', shouldCreateUser: creation,
-      ...(creation ? { data: { prenom: prenom.trim(), langue } } : {}) },
+      ...(creation ? { data: { prenom: prenom.trim(), langue, accueil_whatsapp: 'compte_v1' } } : {}) },
   });
 }
 

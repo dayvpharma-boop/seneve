@@ -1,5 +1,6 @@
+import {EmailCompte} from './EmailCompte';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { supabase, siteUrl } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { maskPhone } from '@/lib/liaison';
 import { lienDemandeCode, normaliserTelephone } from '@/lib/connexion-whatsapp';
 import { LogoWhatsApp } from './LogoWhatsApp';
@@ -60,8 +61,6 @@ export function ConnexionWhatsAppCompte({ langue, enLigne = true, onResume }: {
   const T = TEXTES[en ? 'en' : 'fr'];
   const [actuel, setActuel] = useState<string | null | undefined>(undefined);
   const [emailVerifie, setEmailVerifie] = useState(false);
-  const [email, setEmail] = useState('');
-  const [emailEnvoye, setEmailEnvoye] = useState(false);
   const [modifier, setModifier] = useState(false);
   const [retirer, setRetirer] = useState(false);
   const [confirmation, setConfirmation] = useState('');
@@ -131,27 +130,6 @@ export function ConnexionWhatsAppCompte({ langue, enLigne = true, onResume }: {
     finally {verrou.current=false;setOccupe(false);}
   }
 
-  async function ajouterEmail(e:FormEvent) {
-    e.preventDefault(); if(!enLigne||verrou.current)return;
-    verrou.current=true;setOccupe(true);setErreur('');
-    try {
-      const r=await supabase.auth.updateUser({email:email.trim()}, {emailRedirectTo:siteUrl('reglages#connexion-whatsapp')});
-      if(r.error) {setErreur(en?'The email could not be added. Try again or contact Help.':'L’e-mail n’a pas pu être ajouté. Réessaie ou contacte Aide.');return;}
-      setEmailEnvoye(true);
-    }catch{setErreur(T.reseau);}finally{verrou.current=false;setOccupe(false);}
-  }
-
-  async function verifierEmail() {
-    if(!enLigne||verrou.current)return;
-    verrou.current=true;setOccupe(true);setErreur('');
-    try {
-      const r=await supabase.auth.getUser();
-      const ok=!r.error&&!!r.data.user?.email&&!!r.data.user?.email_confirmed_at&&!r.data.user?.new_email;
-      setEmailVerifie(ok);
-      if(!ok)setErreur(en?'Your email is not verified yet. Open the link in the email, then check again.':'Ton e-mail n’est pas encore vérifié. Ouvre le lien reçu par e-mail, puis vérifie à nouveau.');
-    }catch{setErreur(T.reseau);}finally{verrou.current=false;setOccupe(false);}
-  }
-
   if (actuel === undefined) return null;
 
   const etape = destination ? 2 : 1;
@@ -169,9 +147,7 @@ export function ConnexionWhatsAppCompte({ langue, enLigne = true, onResume }: {
       {retirer && <div role="group" aria-label={en?'Remove number':'Retrait du numéro'}>
         {!emailVerifie ? <>
           <p>{en?'Add and verify an email before removing your only sign-in number. Your account stays the same.':'Ajoute et vérifie un e-mail avant de retirer ton seul numéro de connexion. Tu gardes le même compte.'}</p>
-          <form className="wa-formulaire" onSubmit={ajouterEmail}><label className="wa-champ">{en?'Your email':'Ton e-mail'}<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={occupe}/></label><button className="wa-principal" disabled={occupe||!enLigne}>{en?'Send verification email':'Envoyer l’e-mail de vérification'}</button></form>
-          {emailEnvoye&&<p role="status">{en?'Open the confirmation link in your email, then come back here.':'Ouvre le lien de confirmation reçu par e-mail, puis reviens ici.'}</p>}
-          <button className="link" type="button" disabled={occupe||!enLigne} onClick={()=>void verifierEmail()}>{en?'Check my email verification':'Vérifier la confirmation de mon e-mail'}</button>
+          <EmailCompte langue={langue} enLigne={enLigne} onVerifie={()=>setEmailVerifie(true)}/>
         </> : <>
           <p>{en?'You will sign in with your email. Your purchases and progress stay. The WhatsApp link and pending reminders will be removed.':'Tu te connecteras avec ton e-mail. Tes achats et ta progression restent. La liaison WhatsApp et les rappels en attente seront retirés.'}</p>
           <label className="wa-champ">{en?'Retype your full WhatsApp number':'Retape ton numéro WhatsApp complet'}<input type="tel" autoComplete="off" value={confirmation} onChange={e=>setConfirmation(e.target.value)} disabled={occupe}/></label>
