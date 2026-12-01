@@ -67,7 +67,7 @@ const avecNumero=(verifie=true)=>{
 it('ne retire pas le seul moyen de connexion et propose un e-mail',async()=>{
  avecNumero(false);render(<ConnexionWhatsAppCompte langue="fr"/>);
  fireEvent.click(await screen.findByRole('button',{name:'Retirer mon numéro WhatsApp'}));
- expect(screen.getByLabelText('Ton e-mail')).toBeInTheDocument();
+ expect(await screen.findByLabelText('Ton e-mail')).toBeInTheDocument();
  expect(screen.queryByRole('button',{name:'Confirmer le retrait'})).toBeNull();
  expect(api.rpc).not.toHaveBeenCalled();
 });
@@ -110,8 +110,8 @@ it('hors connexion aucun changement ou retrait n’est proposé',async()=>{
 it('ajoute un e-mail au même compte sans créer de nouveau compte',async()=>{
  avecNumero(false);api.updateUser.mockResolvedValue({error:null});render(<ConnexionWhatsAppCompte langue="fr"/>);
  fireEvent.click(await screen.findByRole('button',{name:'Retirer mon numéro WhatsApp'}));
- fireEvent.change(screen.getByLabelText('Ton e-mail'),{target:{value:'essai@example.invalid'}});
+ fireEvent.change(await screen.findByLabelText('Ton e-mail'),{target:{value:'essai@example.invalid'}});
  fireEvent.click(screen.getByRole('button',{name:'Envoyer l’e-mail de vérification'}));
  expect(await screen.findByText(/Ouvre le lien de confirmation/)).toBeInTheDocument();
- expect(api.updateUser).toHaveBeenCalledWith({email:'essai@example.invalid'},{emailRedirectTo:'https://example.invalid/reglages#connexion-whatsapp'});
+ expect(api.updateUser).toHaveBeenCalledWith({email:'essai@example.invalid'},{emailRedirectTo:'https://example.invalid/reglages?rubrique=email-achats'});
 });

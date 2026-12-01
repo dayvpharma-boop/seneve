@@ -38,7 +38,7 @@ describe('Connexion WhatsApp', () => {
     await screen.findByLabelText('Ton code à 6 chiffres');
     expect(api.send).toHaveBeenCalledWith({
       phone: '+243812345678',
-      options: { channel: 'sms', shouldCreateUser: true, data: { prenom: 'Marie', langue: 'fr' } },
+      options: { channel: 'sms', shouldCreateUser: true, data: { prenom: 'Marie', langue: 'fr', accueil_whatsapp: 'compte_v1' } },
     });
     expect(suite).not.toHaveBeenCalled();
     expect(api.verify).not.toHaveBeenCalled();

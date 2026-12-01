@@ -138,6 +138,6 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion }: {
         <button type="button" className="link" disabled={occupe} onClick={() => { setDestination(null); setCode(''); setErreur(''); }}>{T.changer}</button>
       </div>
     </>}
-    <p className="wa-note">{T.note}{!creation && <> {T.noteEmail}</>}</p>
+    <p className="wa-note">{creation ? (en ? 'After your code is verified, you will receive one WhatsApp welcome message with your account guide. This does not subscribe you to programme reminders.' : 'Après validation du code, tu recevras un seul message WhatsApp de bienvenue avec le guide de ton compte. Cela ne t’inscrit à aucun rappel de programme.') : T.note}{!creation && <> {T.noteEmail}</>}</p>
   </section>;
 }

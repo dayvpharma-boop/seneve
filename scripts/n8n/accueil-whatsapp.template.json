@@ -1,0 +1,231 @@
+{
+  "name": "SÉNEVÉ — Accueil WhatsApp du compte",
+  "active": false,
+  "nodes": [
+    {
+      "id": "welcome-manual",
+      "name": "Vérification manuelle",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "welcome-schedule",
+      "name": "Chaque minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "welcome-claim",
+      "name": "Réserver les accueils",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        100
+      ],
+      "retryOnFail": false,
+      "parameters": {
+        "method": "POST",
+        "url": "https://lclquncbhrmpwxgsthhk.supabase.co/rest/v1/rpc/claim_welcome_whatsapp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Profile",
+              "value": "seneve"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({p_limite:10}) }}",
+        "options": {}
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "__SUPABASE_CREDENTIAL_ID__",
+          "name": "__SUPABASE_CREDENTIAL_NAME__"
+        }
+      }
+    },
+    {
+      "id": "welcome-prepare",
+      "name": "Préparer l’accueil",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        100
+      ],
+      "retryOnFail": false,
+      "parameters": {
+        "method": "POST",
+        "url": "https://lclquncbhrmpwxgsthhk.supabase.co/rest/v1/rpc/prepare_welcome_whatsapp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Profile",
+              "value": "seneve"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({p_job_id:$json.job_id}) }}",
+        "options": {}
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "__SUPABASE_CREDENTIAL_ID__",
+          "name": "__SUPABASE_CREDENTIAL_NAME__"
+        }
+      }
+    },
+    {
+      "id": "welcome-send",
+      "name": "Envoyer l’accueil unique",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        100
+      ],
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1298539150015277",
+        "recipientPhoneNumber": "={{ $json.telephone }}",
+        "textBody": "={{ $json.texte }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "whatsAppApi": {
+          "id": "__WHATSAPP_CREDENTIAL_ID__",
+          "name": "__WHATSAPP_CREDENTIAL_NAME__"
+        }
+      }
+    },
+    {
+      "id": "welcome-finish",
+      "name": "Noter le résultat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        100
+      ],
+      "retryOnFail": false,
+      "parameters": {
+        "method": "POST",
+        "url": "https://lclquncbhrmpwxgsthhk.supabase.co/rest/v1/rpc/finish_welcome_whatsapp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Profile",
+              "value": "seneve"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({p_job_id:$('Préparer l’accueil').item.json.job_id,p_message_id:$json.messages?.[0]?.id || null}) }}",
+        "options": {}
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "__SUPABASE_CREDENTIAL_ID__",
+          "name": "__SUPABASE_CREDENTIAL_NAME__"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Vérification manuelle": {
+      "main": [
+        [
+          {
+            "node": "Réserver les accueils",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chaque minute": {
+      "main": [
+        [
+          {
+            "node": "Réserver les accueils",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réserver les accueils": {
+      "main": [
+        [
+          {
+            "node": "Préparer l’accueil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l’accueil": {
+      "main": [
+        [
+          {
+            "node": "Envoyer l’accueil unique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer l’accueil unique": {
+      "main": [
+        [
+          {
+            "node": "Noter le résultat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Kinshasa"
+  }
+}

@@ -34,6 +34,7 @@ export function ComptePrive({ enfants }: { enfants: (userId: string) => ReactNod
   if (erreur) return <main className="wrap" lang={en ? 'en' : 'fr'}><p role="alert">{en ? 'Unable to check your connection.' : 'Impossible de vérifier ta connexion.'}</p><button className="btn" onClick={() => { setErreur(false); setEssai(n => n + 1); }}>{en ? 'Try again' : 'Réessayer'}</button></main>;
   if (compte === undefined) return <main className="wrap" lang={en ? 'en' : 'fr'}><p role="status">{en ? 'Loading…' : 'Chargement…'}</p></main>;
   // Une page privée ouverte en anglais (?lang=en) mène à la page de connexion anglaise.
-  if (!compte) return <Navigate to={en ? '/connexion?lang=en' : '/connexion'} replace state={location.pathname === '/journal' ? { retourJournal: location.pathname + location.search, citationBiblique: location.state?.citationBiblique } : null} />;
+  const retourEmail=location.pathname==='/reglages'&&(location.hash==='#email-achats'||new URLSearchParams(location.search).get('rubrique')==='email-achats');
+  if (!compte) return <Navigate to={retourEmail?(en?'/connexion?mode=signin&lang=en':'/connexion?mode=signin'):(en ? '/connexion?lang=en' : '/connexion')} replace state={retourEmail?{retour:en?'/reglages?lang=en#email-achats':'/reglages#email-achats'}:location.pathname === '/journal' ? { retourJournal: location.pathname + location.search, citationBiblique: location.state?.citationBiblique } : null} />;
   return <div key={compte} style={{ display: 'contents' }}>{enfants(compte)}</div>;
 }

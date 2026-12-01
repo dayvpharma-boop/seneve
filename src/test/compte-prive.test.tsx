@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
@@ -57,4 +57,13 @@ it.each(['fr', 'en'])('chargement, erreur et nouvelle tentative en %s sans ouvri
   expect(screen.queryByText('Compte A')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: langue === 'en' ? 'Try again' : 'Réessayer' }));
   expect(await screen.findByText('Compte A')).toBeInTheDocument();
+});
+
+function RetourEmail(){const l=useLocation();return <p>{l.search} {l.state?.retour}</p>;}
+it.each(['fr','en'])('le lien e-mail reprend le même compte après connexion en %s',async langue=>{
+ m.session.mockResolvedValue({data:{session:null},error:null});
+ render(<MemoryRouter initialEntries={['/reglages?lang='+langue+'#email-achats']}><Routes>
+ <Route path="/reglages" element={<ComptePrive enfants={()=> <p>Privé</p>}/>}/>
+ <Route path="/connexion" element={<RetourEmail/>}/></Routes></MemoryRouter>);
+ expect(await screen.findByText(langue==='en'?'?mode=signin&lang=en /reglages?lang=en#email-achats':'?mode=signin /reglages#email-achats')).toBeInTheDocument();
 });

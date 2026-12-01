@@ -66,3 +66,7 @@
 .admin-recherche-compte input { min-width:0; max-width:100%; box-sizing:border-box; }
 .admin-recherche-compte button { min-height:44px; }
 .admin-recherche-compte article { overflow-wrap:anywhere; margin-top:16px; }
+
+.wa-email-compte {display:grid;gap:12px;min-width:0;overflow-wrap:anywhere;}
+.wa-email-compte button,.wa-email-compte a {min-height:44px;white-space:normal;}
+.wa-email-compte input {min-width:0;max-width:100%;box-sizing:border-box;}
