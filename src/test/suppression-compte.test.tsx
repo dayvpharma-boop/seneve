@@ -43,3 +43,12 @@ it('« Annuler » ne supprime rien ; un refus de la base est affiché', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('fait partie de l’équipe');
 });
+
+it('supprime un compte sans e-mail par son ID après confirmation du numéro',async()=>{
+ const fait=vi.fn(async()=>{});render(<SuppressionCompte email="" telephone="+243812345678" userId="user-phone" onSupprime={fait}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Supprimer ce compte'}));
+ fireEvent.change(screen.getByLabelText(/tape le numéro WhatsApp/),{target:{value:'+243 812 345 678'}});
+ fireEvent.click(screen.getByRole('button',{name:'Supprimer définitivement'}));
+ await waitFor(()=>expect(fait).toHaveBeenCalled());
+ expect(m.appels[0]).toEqual({name:'staff_supprimer_compte_identite',args:{p_user:'user-phone',p_confirmation:'+243 812 345 678'}});
+});

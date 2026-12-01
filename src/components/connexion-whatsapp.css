@@ -57,3 +57,12 @@
 :root[data-apparence="sombre"] .wa-panneau{box-shadow:none}
 :root[data-apparence="sombre"] .wa-bulle{background:#005c4b;color:#e9edef}
 :root[data-apparence="sombre"] .wa-progression li.actuelle,:root[data-apparence="sombre"] .wa-progression li.fait{color:#5fe399}
+
+.wa-gestion { display:grid; gap:12px; min-width:0; }
+.wa-gestion [role="group"] { display:grid; gap:12px; }
+.wa-gestion button { min-height:44px; white-space:normal; }
+.wa-gestion input { min-width:0; max-width:100%; box-sizing:border-box; }
+.admin-recherche-compte { margin-block:16px; }
+.admin-recherche-compte input { min-width:0; max-width:100%; box-sizing:border-box; }
+.admin-recherche-compte button { min-height:44px; }
+.admin-recherche-compte article { overflow-wrap:anywhere; margin-top:16px; }

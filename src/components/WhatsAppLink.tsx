@@ -52,7 +52,7 @@ export function WhatsAppLink({maquette=false,langue,onResume}:{maquette?:boolean
     if (error) { setError(T.erreurVerif); setLink(null); return; }
     setLink((data as Link | null) ?? null);
   }, [T]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); const refresh=()=>void load(); window.addEventListener('seneve-whatsapp-change',refresh); return ()=>window.removeEventListener('seneve-whatsapp-change',refresh); }, [load]);
   // Résumé pour la ligne « WhatsApp » du profil.
   useEffect(() => { onResume?.(link === undefined ? null : link ? (en ? 'Linked' : 'Relié') : (en ? 'Not linked' : 'Non relié')); }, [link, en, onResume]);
 
