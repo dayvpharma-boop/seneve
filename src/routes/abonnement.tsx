@@ -58,14 +58,14 @@ const repere=(texte:string):[Pictogramme,string]=>{const r=REPERES.find(([re])=>
 const decouper=(texte:string):[string,string|null]=>{const i=texte.indexOf(' : ')>=0?texte.indexOf(' : '):texte.indexOf(': ');if(i<0)return [texte,null];const reste=texte.slice(i).replace(/^\s?:\s/,'');return [texte.slice(0,i),reste.charAt(0).toUpperCase()+reste.slice(1)];};
 const Atout=({texte}:{texte:string})=>{const [nom,teinte]=repere(texte),[titre,detail]=decouper(texte);return <li><Tuile nom={nom} teinte={teinte}/><span><b>{titre}</b>{detail&&<small>{detail}</small>}</span></li>;};
 
-/** Comparatif par durée : l’annuel standard inclut le PDF, pas l’audio. */
+/** Comparatif par durée : l’annuel standard inclut le PDF et l’audio. */
 type Case='oui'|'non'|[string,string];
 const COMPARER:{nom:[string,string];sous?:[string,string];cases:Case[];casesAn?:Case[]}[]=[
  {nom:['Habitudes & Défis','Habits & Challenges'],sous:['Parcours de 6 mois, un mois à la fois','6-month journey, one month at a time'],cases:[['Mois 1','Month 1'],['Mois 1 à 6','Months 1–6'],['Mois 1 à 6','Months 1–6'],['Mois 1 à 6','Months 1–6']]},
  {nom:['SÉNEVÉ Finance','SÉNEVÉ Finance'],cases:[['Mois 1','Month 1'],'oui','oui','oui']},
  {nom:['Coach et bilans','Coach and reviews'],cases:['non','oui','oui','oui']},
  {nom:['Livre PDF','PDF book'],cases:['non','non','oui','oui'],casesAn:['non','oui','oui','oui']},
- {nom:['Livre audio','Audiobook'],cases:['non','non','oui','oui']},
+ {nom:['Livre audio','Audiobook'],cases:['non','non','oui','oui'],casesAn:['non','oui','oui','oui']},
  {nom:['Formations','Trainings'],sous:['30 jours au mois ; 30 et 90 jours à l’année','30 days with monthly plans; 30 and 90 days with yearly plans'],cases:['non','non','oui','oui']},
  {nom:['Recommandations','Recommendations'],cases:['non','non','oui','oui']},
  {nom:['Accompagnateur','Mentor'],cases:['non','non','non','oui']},
@@ -134,9 +134,9 @@ export function Abonnement(){
      ['/coach','bulles','Mon coach','My coach'],
      ...(seneveAnnuelActif||actuelle==='plus'||actuelle==='accompagnement'?[
       ['/livre/pdf','livre','Lire mon livre PDF','Read my PDF book'],
+      ['/livre/audio','casque','Écouter mon livre audio','Listen to my audiobook'],
      ]:[]),
      ...(['plus','accompagnement'].includes(actuelle)?[
-      ['/livre/audio','casque','Écouter mon livre audio','Listen to my audiobook'],
       ['/acces','diplome',formationMensuelleActive?'Mes formations incluses':'Mes formations incluses · 30 et 90 jours',formationMensuelleActive?'My included training':'My included training · 30 and 90 days'],
      ]:[]),
      ...(actuelle==='accompagnement'?[
@@ -192,7 +192,7 @@ export function Abonnement(){
    {COMPARER.map(r=><div key={r.nom[0]} className="ab-ligne" role="row"><span className="ab-lib" role="rowheader">{l(...r.nom)}{r.sous&&<small>{l(...r.sous)}</small>}</span>
     {(periode==='an'&&r.casesAn?r.casesAn:r.cases).map((c,i)=><span key={i} className="ab-col" role="cell">{c==='oui'?<span className="ab-oui" aria-label={l('Inclus','Included')}><Picto nom="coche" taille={11}/></span>:c==='non'?<span className="ab-non" aria-label={l('Non inclus','Not included')}/>:<span className="ab-mois">{(([a,...b])=><>{a}<br/>{b.join(' ')}</>)(l(...c).split(' '))}</span>}</span>)}</div>)}
   </div>
-  <p className="ab-pied">{l('Habitudes & Défis est un parcours de 6 mois. Avec Graine, tu vis le mois 1. Avec une formule payante, tu avances un mois à la fois : chaque mois payé ouvre le mois suivant, jusqu’au mois 6. Pour vivre les 6 mois, il faut donc 6 mois d’abonnement, ou l’année.','Habits & Challenges is a 6-month journey. With Seed, you live month 1. With a paid plan, you move forward one month at a time: each paid month opens the next one, up to month 6. To live all 6 months, you need 6 months of subscription, or the year.')}</p><p className="ab-pied">{l('À l’année, Sénevé Plus et Accompagnement offrent 2 mois et des avantages en plus. Sénevé coûte 1 $ par mois ou 50 $ par an et inclut le PDF à l’année, mais pas l’audio.','Yearly, Sénevé Plus and Mentoring give 2 months free and extra benefits. Sénevé costs $1 a month or $50 a year. The yearly plan includes the PDF, not the audiobook.')}</p>
+  <p className="ab-pied">{l('Habitudes & Défis est un parcours de 6 mois. Avec Graine, tu vis le mois 1. Avec une formule payante, tu avances un mois à la fois : chaque mois payé ouvre le mois suivant, jusqu’au mois 6. Pour vivre les 6 mois, il faut donc 6 mois d’abonnement, ou l’année.','Habits & Challenges is a 6-month journey. With Seed, you live month 1. With a paid plan, you move forward one month at a time: each paid month opens the next one, up to month 6. To live all 6 months, you need 6 months of subscription, or the year.')}</p><p className="ab-pied">{l('À l’année, Sénevé Plus et Accompagnement offrent 2 mois et des avantages en plus. Sénevé coûte 1 $ par mois ou 50 $ par an et inclut le PDF et l’audio à l’année.','Yearly, Sénevé Plus and Mentoring give 2 months free and extra benefits. Sénevé costs $1 a month or $50 a year. The yearly plan includes both the PDF and the audiobook.')}</p>
 
   {/* 4. Offrir */}
   <h2 className="ab-section">{l('Faire un cadeau','Give a gift')}</h2>

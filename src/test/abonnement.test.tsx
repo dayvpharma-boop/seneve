@@ -116,12 +116,12 @@ it.each(['fr','en'])('Plus mensuel : 30 jours uniquement, sans changer le Plus a
  expect(screen.getByText(en?'90-day training included':'Formation 90 jours incluse')).toBeInTheDocument();
 });
 
-it.each(['fr','en'])('Le PDF standard est visible seulement dans le comparatif annuel (%s)', async(langue)=>{
+it.each(['fr','en'])('Le PDF et l’audio standard sont inclus dans le comparatif annuel (%s)', async(langue)=>{
  const en=langue==='en';
  m.rpc.mockResolvedValue({data:{formule:'senev',periode:'an',debut:iso(-5),fin:iso(360),achats:[],liens:{}},error:null});
  afficher('/reglages/abonnement?lang='+langue);
  expect(await screen.findByRole('link',{name:en?'Read my PDF book':'Lire mon livre PDF'})).toHaveAttribute('href',en?'/livre/pdf?lang=en':'/livre/pdf');
- expect(screen.queryByRole('link',{name:en?'Listen to my audiobook':'Écouter mon livre audio'})).not.toBeInTheDocument();
+ expect(screen.getByRole('link',{name:en?'Listen to my audiobook':'Écouter mon livre audio'})).toHaveAttribute('href',en?'/livre/audio?lang=en':'/livre/audio');
  const lire=(an:boolean,titre:string)=>{
   const table=screen.getByRole('table',{name:en?(an?'Compare yearly plans':'Compare monthly plans'):(an?'Comparatif des formules annuelles':'Comparatif des formules mensuelles')});
   const ligne=within(table).getAllByRole('row').find(row=>within(row).queryByRole('rowheader',{name:titre}))!;
@@ -134,7 +134,8 @@ it.each(['fr','en'])('Le PDF standard est visible seulement dans le comparatif a
  expect(lire(false,audio).getByLabelText(non)).toBeInTheDocument();
  fireEvent.click(screen.getByRole('radio',{name:en?/Yearly benefits/:/Avantages annuels/}));
  expect(lire(true,pdf).getByLabelText(en?'Included':'Inclus')).toBeInTheDocument();
- expect(lire(true,audio).getByLabelText(non)).toBeInTheDocument();
+ expect(lire(true,audio).getByLabelText(en?'Included':'Inclus')).toBeInTheDocument();
  expect(screen.getByText(en?'Extra benefits with yearly Sénevé':'En plus avec Sénevé à l’année')).toBeInTheDocument();
  expect(screen.getByText(en?'The PDF book to read in the app':'Le livre PDF à lire dans l’application')).toBeInTheDocument();
+ expect(screen.getByText(en?'The audiobook to listen to in the app':'Le livre audio à écouter dans l’application')).toBeInTheDocument();
 });
