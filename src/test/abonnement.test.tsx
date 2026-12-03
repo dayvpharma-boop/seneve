@@ -125,7 +125,9 @@ it.each(['fr','en'])('Le PDF standard est visible seulement dans le comparatif a
  const lire=(an:boolean,titre:string)=>{
   const table=screen.getByRole('table',{name:en?(an?'Compare yearly plans':'Compare monthly plans'):(an?'Comparatif des formules annuelles':'Comparatif des formules mensuelles')});
   const ligne=within(table).getAllByRole('row').find(row=>within(row).queryByRole('rowheader',{name:titre}))!;
-  return within(within(ligne).getAllByRole('cell')[1]);
+  const cellule=within(ligne).getAllByRole('cell')[1];
+  if(!cellule)throw new Error('Colonne Sénevé standard introuvable');
+  return within(cellule);
  };
  const pdf=en?'PDF book':'Livre PDF', audio=en?'Audiobook':'Livre audio', non=en?'Not included':'Non inclus';
  expect(lire(false,pdf).getByLabelText(non)).toBeInTheDocument();
