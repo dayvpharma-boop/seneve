@@ -138,7 +138,9 @@ export function Abonnement(){
      ]:[]),
     ] as [string,Pictogramme,string,string][]).map(([chemin,icone,fr,english])=><Link key={chemin} className="ab-l" to={chemin+(en?(chemin.includes('?')?'&lang=en':'?lang=en'):'')}><Tuile nom={icone} teinte="vert"/><span><b>{l(fr,english)}</b></span><span className="ab-chev"><Picto nom="chevron" taille={14}/></span></Link>)}
    </div>
-   <p className="ab-pied">{l('Ces services sont compris pendant la période active de ta formule. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. No additional purchase is required.')}</p>
+   <p className="ab-pied">{l('Ces services sont compris pendant la période active de ta formule. Les parcours se suivent progressivement : le parcours en cours continue, puis les formations de 30 et 90 jours démarrent à leur tour. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. Journeys run progressively: your current journey continues, then the 30-day and 90-day training start in turn. No additional purchase is required.')}</p>
+   {!!donnees.parcours_planifies?.length&&<><h2 className="ab-section">{l('Mes prochains parcours','My upcoming journeys')}</h2><div className="ab-groupe ab-liste">{donnees.parcours_planifies.map(p=><div key={p.programme_id+p.debut} className="ab-l"><Tuile nom="calendrier" teinte="violet"/><span><b>{p.nom}</b><small>{l('En attente · début prévu le ','Waiting · expected start on ')}{format(new Date(p.debut+'T12:00:00Z'))}</small></span></div>)}</div><p className="ab-pied">{l('Les dates peuvent être repoussées si le parcours précédent est prolongé ou mis en pause.','Dates may move back if the previous journey is extended or paused.')}</p></>}
+   {!!donnees.hd_mois_programmes&&<p className="ab-pied">{l(`Habitudes & Défis : ${donnees.hd_mois_programmes} mois programmés, un mois à la fois. Mois en cours : ${donnees.hd_mois_actuel??1}.`,`Habits & Challenges: ${donnees.hd_mois_programmes} months scheduled, one month at a time. Current month: ${donnees.hd_mois_actuel??1}.`)}</p>}
   </section>}
 
   {/* 2. Choisir une formule */}

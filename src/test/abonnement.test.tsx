@@ -26,6 +26,15 @@ it('un abonnement expiré ne présente pas les services comme inclus',async()=>{
  expect(screen.queryByRole('heading',{name:'Mes services inclus'})).toBeNull();
 });
 
+it('affiche la file 30 puis 90 jours et la continuité des six mois HD',async()=>{
+ m.rpc.mockResolvedValue({data:{formule:'accompagnement',periode:'an',debut:iso(-1),fin:iso(364),achats:[],liens:{},parcours_planifies:[{programme_id:'FORMATION30',nom:'Formation 30 jours',debut:'2026-12-31',fin:'2027-01-29'},{programme_id:'FORMATION90',nom:'Formation 90 jours',debut:'2027-01-30',fin:'2027-04-29'}],hd_mois_programmes:6,hd_mois_actuel:1},error:null});
+ afficher();
+ expect(await screen.findByRole('heading',{name:'Mes prochains parcours'})).toBeInTheDocument();
+ expect(screen.getByText('En attente · début prévu le 31 décembre 2026')).toBeInTheDocument();
+ expect(screen.getByText('En attente · début prévu le 30 janvier 2027')).toBeInTheDocument();
+ expect(screen.getByText('Habitudes & Défis : 6 mois programmés, un mois à la fois. Mois en cours : 1.')).toBeInTheDocument();
+});
+
 // Maquette « Mon abonnement » validée par Dr Justin le 04/11/2026, reliée à seneve.mon_abonnement() (seneve_063).
 it('offres Chariow : nom stable par formule, durée et langue',()=>{
  expect(offreAbonnement('plus','an','fr')).toBe('ABONNEMENT_PLUS_AN_FR');

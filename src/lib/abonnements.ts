@@ -30,7 +30,8 @@ export const prixAnnuelMensualise=(f:Formule)=>f.an?Math.round(f.an/12*100)/100:
 /** Ce que renvoie seneve.mon_abonnement() (seneve_063) : formule en cours ou la dernière, période payée
  * (ou le mois gratuit), achats hors abonnement, et liens Chariow déjà créés par Dr Justin. */
 export type AchatAbonnement={offre_id:string;produit:string;type_offre:string;le:string};
-export type MonAbonnement={formule:IdFormule;periode:'mois'|'an'|null;debut:string|null;fin:string|null;achats:AchatAbonnement[];liens:Record<string,string>};
+export type ParcoursPlanifie={programme_id:string;nom:string;debut:string;fin:string};
+export type MonAbonnement={formule:IdFormule;periode:'mois'|'an'|null;debut:string|null;fin:string|null;achats:AchatAbonnement[];liens:Record<string,string>;parcours_planifies?:ParcoursPlanifie[];hd_mois_programmes?:number;hd_mois_actuel?:number};
 const CODES:Record<Exclude<IdFormule,'graine'>,string>={senev:'SENEVE',plus:'PLUS',accompagnement:'ACCOMP'};
 /** Offre Chariow d'une formule : ABONNEMENT_PLUS_AN_FR… */
 export const offreAbonnement=(f:Exclude<IdFormule,'graine'>,periode:'mois'|'an',langue:'fr'|'en')=>`ABONNEMENT_${CODES[f]}_${periode==='an'?'AN':'MOIS'}_${langue.toUpperCase()}`;
@@ -40,7 +41,8 @@ export function lireMonAbonnement(d:unknown):MonAbonnement{
  const texte=(v:unknown)=>typeof v==='string'&&v?v:null;
  const achats=Array.isArray(o.achats)?o.achats.filter((a):a is AchatAbonnement=>!!a&&typeof a.offre_id==='string'&&typeof a.produit==='string'):[];
  const liens=o.liens&&typeof o.liens==='object'?Object.fromEntries(Object.entries(o.liens as Record<string,unknown>).filter((e):e is [string,string]=>typeof e[1]==='string'&&/^https:\/\//.test(e[1]))):{};
- return {formule,periode:o.periode==='an'||o.periode==='mois'?o.periode:null,debut:texte(o.debut),fin:texte(o.fin),achats,liens};
+ const parcours=Array.isArray(o.parcours_planifies)?o.parcours_planifies.filter((v):v is ParcoursPlanifie=>!!v&&typeof v.programme_id==='string'&&typeof v.nom==='string'&&typeof v.debut==='string'&&typeof v.fin==='string'&&Number.isFinite(Date.parse(v.debut))&&Number.isFinite(Date.parse(v.fin))):undefined;
+ return {formule,periode:o.periode==='an'||o.periode==='mois'?o.periode:null,debut:texte(o.debut),fin:texte(o.fin),achats,liens,...(parcours?{parcours_planifies:parcours}:{}),...(typeof o.hd_mois_programmes==='number'?{hd_mois_programmes:o.hd_mois_programmes}:{}),...(typeof o.hd_mois_actuel==='number'?{hd_mois_actuel:o.hd_mois_actuel}:{})};
 }
 export async function chargerMonAbonnement():Promise<MonAbonnement>{
  const r=await supabase.rpc('mon_abonnement');
