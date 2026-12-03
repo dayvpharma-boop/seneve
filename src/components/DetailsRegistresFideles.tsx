@@ -1,3 +1,5 @@
+import {useEffect,useRef,useState} from 'react';
+import {supabase} from '@/lib/supabase';
 import type {Dashboard} from './PilotageAdmin';
 import {lienWhatsApp,type StaffRequest} from '@/lib/admin';
 import {formatDateHeure} from '@/lib/journal';
@@ -26,7 +28,59 @@ export function FicheAchatFidele({a,aide}:{a:Dashboard['achats'][number];aide:(i
  <section className="fa-compte"><header><span>Statut du compte lié</span><b>Non fourni</b></header><div><b className="fp-avatar"><M nom="person_off"/></b><div><strong>Acheteur non renseigné</strong><p>E-mail non fourni par ce registre</p></div><small>Inscription : —</small></div></section>
  <section className="fa-produit"><h3>Produit souscrit</h3><strong>{a.offre_id||'Offre à identifier'}</strong><p>Accès au parcours SÉNEVÉ</p></section><div className="fa-montants"><div><span>Montant</span><strong>—</strong><small>Non fourni</small></div><div><span>Mode de règlement</span><strong>Non fourni</strong><small>Signature vérifiée</small></div></div>
  <p className="fa-motif"><M nom="info" taille={18}/><span>{a.statut_traitement==='en_attente_compte'?'En attente de rattachement à un compte.':'Achat vérifié sans accès ouvert, à examiner.'} Le motif détaillé n’est pas fourni par ce registre.</span></p>
- <div className="fa-commandes"><details><summary><I nom="key" taille={18}/>Ouvrir l’accès</summary><div className="fa-confirmation"><h3>Confirmer l’ouverture des droits</h3><p>Commande {a.id_evenement} · {a.offre_id||'Offre à identifier'}</p><p>La délivrance manuelle n’est pas encore connectée. Aucun droit ne sera modifié ici.</p><button disabled><C nom="check" taille={18}/>Délivrer les droits</button></div></details><details className="fa-revoquer"><summary><M nom="block" taille={18}/>Révoquer l’accès</summary><div className="fa-confirmation"><h3><M nom="warning" taille={18}/>Confirmation de révocation</h3><p>Cette action nécessite un service de gestion des accès qui reste à connecter.</p><label>Motif obligatoire de révocation<select defaultValue=""><option value="" disabled>Sélectionner un motif formel…</option><option>Remboursement demandé</option><option>Erreur de doublon de commande</option><option>Signalement bancaire</option><option>Demande explicite du participant</option></select></label><label>Commentaire d’archive interne (facultatif)<textarea rows={3}/></label><button disabled><M nom="gavel" taille={18}/>Confirmer la révocation</button><p>Aucun accès révoqué. Formulaire de présentation uniquement.</p></div></details></div>
+ <div className="fa-commandes"><details><summary><I nom="key" taille={18}/>Ouvrir l’accès</summary><div className="fa-confirmation"><h3>Confirmer l’ouverture des droits</h3><p>Commande {a.id_evenement} · {a.offre_id||'Offre à identifier'}</p><OuvertureManuelleLivre key={a.payment_event_id} paiementId={a.payment_event_id}/></div></details><details className="fa-revoquer"><summary><M nom="block" taille={18}/>Révoquer l’accès</summary><div className="fa-confirmation"><h3><M nom="warning" taille={18}/>Confirmation de révocation</h3><p>Cette action nécessite un service de gestion des accès qui reste à connecter.</p><label>Motif obligatoire de révocation<select defaultValue=""><option value="" disabled>Sélectionner un motif formel…</option><option>Remboursement demandé</option><option>Erreur de doublon de commande</option><option>Signalement bancaire</option><option>Demande explicite du participant</option></select></label><label>Commentaire d’archive interne (facultatif)<textarea rows={3}/></label><button disabled><M nom="gavel" taille={18}/>Confirmer la révocation</button><p>Aucun accès révoqué. Formulaire de présentation uniquement.</p></div></details></div>
  <button className="fa-aide" onClick={()=>aide()}><I nom="support_agent" taille={18}/>Traiter une demande d’accès</button>
  <section className="fa-cloisonnement"><h3><R nom="menu_book" taille={18}/>Rappel de confidentialité</h3><p>Les transactions et les droits d’accès restent séparés du journal personnel.</p></section><section className="fa-evenements"><h3>Journal des événements {a.id_evenement}</h3><ul><li>Réception : {formatDateHeure(a.recu_le,'fr-FR')}</li><li>Signature : vérifiée selon les critères du registre</li><li>Traitement : {a.statut_traitement}</li></ul><p>Les événements techniques détaillés ne sont pas fournis.</p></section>
  </div>;}
+
+type ApercuAccesLivre={email:string|null;montant:number|null;devise:string|null;prix:number|null;devise_prix:string|null;controle:string|null;statut:string;eligible:boolean;offre:string};
+function OuvertureManuelleLivre({paiementId}:{paiementId:string}){
+ const [apercu,setApercu]=useState<ApercuAccesLivre|null>(null);
+ const [motif,setMotif]=useState('');
+ const [confirme,setConfirme]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [erreur,setErreur]=useState('');
+ const [succes,setSucces]=useState('');
+ const verrou=useRef(false);
+ const [tentative,setTentative]=useState(0);
+ useEffect(()=>{
+  let actif=true;
+  setErreur('');
+  void supabase.rpc('staff_livre_acces_manuel',{p_payment_event_id:paiementId}).then(({data,error})=>{
+   if(!actif)return;
+   if(error){setErreur(error.message);return;}
+   setApercu(data as ApercuAccesLivre);
+  });
+  return()=>{actif=false;};
+ },[paiementId,tentative]);
+ async function ouvrir(){
+  if(verrou.current||!apercu?.eligible||!confirme||motif.trim().length<5)return;
+  verrou.current=true;setBusy(true);setErreur('');
+  try{
+   const {data,error}=await supabase.rpc('staff_livre_acces_manuel',{
+    p_payment_event_id:paiementId,p_motif:motif.trim(),p_email_cible:apercu.email,p_confirmer:true
+   });
+   if(error)throw error;
+   if(data?.resultat!=='acces_ouvert'&&data?.resultat!=='deja_ouvert')throw new Error('Ouverture non confirmée.');
+   setSucces('Accès ouvert. La personne peut recharger son application pour écouter le livre.');
+   setApercu({...apercu,eligible:false,statut:'acces_ouvert'});
+  }catch(e){setErreur(e instanceof Error?e.message:(e as {message?:string})?.message||'Ouverture impossible. Réessayez.');}
+  finally{verrou.current=false;setBusy(false);}
+ }
+ if(succes)return <p role="status" className="success">{succes}</p>;
+ return <div>
+  {!apercu&&!erreur&&<p role="status">Vérification de la commande…</p>}
+  {apercu&&<>
+   <p><strong>Compte bénéficiaire :</strong> {apercu.email||'Aucun compte confirmé correspondant.'}</p>
+   <p><strong>Montant reçu :</strong> {apercu.montant??'Non fourni'} {apercu.devise} · <strong>Prix attendu :</strong> {apercu.prix??'Non fourni'} {apercu.devise_prix}</p>
+   <p><strong>Contrôle :</strong> {apercu.controle==='montant_different'?'Montant différent du prix prévu':apercu.controle||'À vérifier'}</p>
+   {apercu.statut==='acces_ouvert'?<p role="status">L’accès est déjà ouvert.</p>:apercu.eligible?<>
+    <p>Cette autorisation exceptionnelle ouvre uniquement ce livre au compte indiqué. Le montant reçu reste enregistré tel quel.</p>
+    <label className="field"><span>Motif obligatoire</span><textarea value={motif} maxLength={500} rows={3} onChange={e=>{setMotif(e.target.value);setConfirme(false);}} placeholder="Exemple : exemplaire offert pour essai"/></label>
+    <label><input type="checkbox" checked={confirme} onChange={e=>setConfirme(e.target.checked)} disabled={busy}/> Je confirme l’ouverture de cet accès pour {apercu.email}.</label>
+    <button type="button" onClick={()=>void ouvrir()} disabled={busy||!confirme||motif.trim().length<5}><C nom="check" taille={18}/>{busy?'Ouverture…':'Délivrer les droits'}</button>
+   </>:<p>Cette ouverture manuelle concerne les livres PDF et audio avec une commande vérifiée et un compte confirmé. Vérifiez le compte et l’offre.</p>}
+  </>}
+  {erreur&&<><p role="alert" className="error">{erreur}</p>{!apercu&&<button type="button" onClick={()=>setTentative(x=>x+1)}>Réessayer la vérification</button>}</>}
+ </div>;
+}
