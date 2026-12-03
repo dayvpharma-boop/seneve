@@ -4,7 +4,7 @@ import {fuseauHabitudes} from './habitudes-calendrier';
 import type { Offre } from './suite';
 export type OffreCatalogue=Offre&{actif:boolean;duree_acces_jours:number|null};
 export type ProgrammeCatalogue={programme_id:string;nom:string;description:string|null;duree_jours:number|null};
-export type DroitAcces={entitlement_id:string;offre_id:string;etat:string;debut:string;fin:string|null};
+export type DroitAcces={entitlement_id:string;offre_id:string;etat:string;debut:string;fin:string|null;origine?:string};
 export type InscriptionAcces={enrollment_id:string;entitlement_id:string|null;programme_id:string;date_debut:string;etat:string};
 /** Périodes d'accès Habitudes & Défis : mois 1 gratuit, mois 2 à 6 ouverts par l'abonnement Continuité. */
 export type PeriodeGratuiteHabitudes={enrollment_id:string;entitlement_id:string;debut:string;fin_exclue:string;mois?:number};
@@ -26,7 +26,7 @@ export async function chargerCatalogueAcces(langue:string):Promise<CatalogueAcce
   supabase.from('offers').select('offre_id, produit, type_offre, langue, programme_id, prix, devise, lien_achat, duree_acces_jours, actif').eq('actif',true).eq('langue',langue).order('prix'),
   supabase.from('programmes').select('programme_id, nom, description, duree_jours').eq('langue',langue),
   supabase.from('programme_versions').select('programme_id').eq('etat','publiee'),
-  supabase.from('entitlements').select('entitlement_id, offre_id, etat, debut, fin').order('cree_le',{ascending:false}),
+  supabase.from('entitlements').select('entitlement_id, offre_id, etat, debut, fin, origine').order('cree_le',{ascending:false}),
   supabase.from('enrollments').select('enrollment_id, entitlement_id, programme_id, date_debut, etat').neq('etat','annulee'),
   habitudesActivees()?supabase.from('hd_access_periods').select('enrollment_id, entitlement_id, debut, fin_exclue, mois'):Promise.resolve({data:[],error:null}),
   habitudesActivees()?supabase.from('participants').select('participant_id, fuseau, preferences'):Promise.resolve({data:[],error:null}),

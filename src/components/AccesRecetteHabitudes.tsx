@@ -70,7 +70,10 @@ export function AccesRecetteHabitudes({reel=false}:{reel?:boolean}={}){
   const mois=payant?.mois??1;
   const d=p?data.droits.find(d=>d.entitlement_id===p.entitlement_id):undefined;
   let fin:string|null=null;
-  const coherent=p&&d&&Date.parse(p.fin_exclue)-Date.parse(p.debut)===720*3600000&&p.debut===d.debut&&p.fin_exclue===d.fin;
+  const coherent=p&&d&&Date.parse(p.fin_exclue)-Date.parse(p.debut)===720*3600000&&(
+   d.offre_id.startsWith('ABONNEMENT_')
+    ?Date.parse(p.debut)>=Date.parse(d.debut)&&d.fin!==null&&Date.parse(p.debut)<Date.parse(d.fin)
+    :p.debut===d.debut&&p.fin_exclue===d.fin);
   try{if(coherent&&data.fuseauHabitudes)fin=new Intl.DateTimeFormat(en?'en-GB':'fr-FR',{timeZone:data.fuseauHabitudes,dateStyle:'long',timeStyle:'short'}).format(new Date(p.fin_exclue));}catch{/* Ne pas annoncer de date trompeuse. */}
   let dateLocale:string|null=null;
   try{if(data.fuseauHabitudes)dateLocale=calendrierHabitudes('2000-01-01',1,data.fuseauHabitudes,new Date(maintenant)).date_locale;}catch{/* Planning fermé si le fuseau est invalide. */}

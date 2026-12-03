@@ -11,6 +11,21 @@ beforeEach(()=>{m.rpc.mockReset();m.session.mockReset();m.session.mockResolvedVa
 afterEach(cleanup);
 const afficher=(chemin='/reglages/abonnement')=>render(<MemoryRouter initialEntries={[chemin]}><Abonnement/></MemoryRouter>);
 
+it.each(['fr','en'])('Accompagnement actif : accès direct aux services inclus (%s)',async(langue)=>{
+ m.rpc.mockResolvedValue({data:{formule:'accompagnement',periode:'an',debut:iso(-1),fin:iso(364),achats:[],liens:{}},error:null});
+ afficher('/reglages/abonnement?lang='+langue);
+ expect(await screen.findByRole('heading',{name:langue==='fr'?'Mes services inclus':'My included services'})).toBeInTheDocument();
+ const suffixe=langue==='en'?'?lang=en':'';
+ expect(screen.getByRole('link',{name:langue==='fr'?'Mon coach':'My coach'})).toHaveAttribute('href','/coach'+suffixe);
+ expect(screen.getByRole('link',{name:/30 (et|and) 90/})).toHaveAttribute('href','/acces'+suffixe);
+ expect(screen.getByRole('link',{name:langue==='fr'?'Organiser mon accompagnement personnel':'Arrange my personal mentoring'})).toHaveAttribute('href','/aide?motif=suivi_abonnement'+(langue==='en'?'&lang=en':''));
+});
+it('un abonnement expiré ne présente pas les services comme inclus',async()=>{
+ m.rpc.mockResolvedValue({data:{formule:'accompagnement',periode:'an',debut:iso(-370),fin:iso(-5),achats:[],liens:{}},error:null});
+ afficher();await screen.findByText('Terminée');
+ expect(screen.queryByRole('heading',{name:'Mes services inclus'})).toBeNull();
+});
+
 // Maquette « Mon abonnement » validée par Dr Justin le 04/11/2026, reliée à seneve.mon_abonnement() (seneve_063).
 it('offres Chariow : nom stable par formule, durée et langue',()=>{
  expect(offreAbonnement('plus','an','fr')).toBe('ABONNEMENT_PLUS_AN_FR');

@@ -119,6 +119,28 @@ export function Abonnement(){
    {(termine||bientot)&&<div className="ab-action"><a className="ab-cta" href="#formules">{actuelle==='graine'?l('Choisir une formule','Choose a plan'):l('Renouveler','Renew')}</a></div>}
   </section>
 
+  {!termine&&actuelle!=='graine'&&<section aria-labelledby="mes-avantages">
+   <h2 className="ab-section" id="mes-avantages">{l('Mes services inclus','My included services')}</h2>
+   <div className="ab-groupe ab-liste">
+    {([
+     ['/habitudes/aujourdhui','calendrier','Habitudes & Défis','Habits & Challenges'],
+     ['/habitudes/repartition','pieces','SÉNEVÉ Finance','SÉNEVÉ Finance'],
+     ['/habitudes/compteurs','compte','SÉNEVÉ Compte','SÉNEVÉ Account'],
+     ['/habitudes/rapport','graphe','Mes bilans','My reviews'],
+     ['/coach','bulles','Mon coach','My coach'],
+     ...(['plus','accompagnement'].includes(actuelle)?[
+      ['/livre/pdf','livre','Lire mon livre PDF','Read my PDF book'],
+      ['/livre/audio','casque','Écouter mon livre audio','Listen to my audiobook'],
+      ['/acces','diplome','Mes formations incluses · 30 et 90 jours','My included training · 30 and 90 days'],
+     ]:[]),
+     ...(actuelle==='accompagnement'?[
+      ['/aide?motif=suivi_abonnement','personne','Organiser mon accompagnement personnel','Arrange my personal mentoring'],
+     ]:[]),
+    ] as [string,Pictogramme,string,string][]).map(([chemin,icone,fr,english])=><Link key={chemin} className="ab-l" to={chemin+(en?(chemin.includes('?')?'&lang=en':'?lang=en'):'')}><Tuile nom={icone} teinte="vert"/><span><b>{l(fr,english)}</b></span><span className="ab-chev"><Picto nom="chevron" taille={14}/></span></Link>)}
+   </div>
+   <p className="ab-pied">{l('Ces services sont compris pendant la période active de ta formule. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. No additional purchase is required.')}</p>
+  </section>}
+
   {/* 2. Choisir une formule */}
   <h2 className="ab-section" id="formules">{l('Choisir une formule','Choose a plan')}</h2>
   <div className={`ab-periode ab-periode-${periode}`} role="radiogroup" aria-label={l('Durée','Duration')}><span className="ab-curseur" aria-hidden="true"/>
