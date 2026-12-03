@@ -114,9 +114,9 @@ it('Effacer un seul jour au calendrier, compte Google : EFFACER exigé ; refus c
  const feuille=await screen.findByRole('dialog',{name:'Effacer des jours'});
  const champ=await within(feuille).findByLabelText('Confirmation');
  expect(within(feuille).queryByLabelText('Mot de passe')).toBeNull();
- const jourVeille=within(feuille).queryByRole('button',{name:new RegExp(new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric'}).format(new Date(Date.now()-86400000)))});
+ const jourVeille=within(feuille).queryByRole('button',{name:new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(Date.now()-86400000))});
  if(!jourVeille)fireEvent.click(within(feuille).getByRole('button',{name:'Mois précédent'}));
- const veilleBtn=within(feuille).getByRole('button',{name:new RegExp(new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric'}).format(new Date(Date.now()-86400000)))});
+ const veilleBtn=within(feuille).getByRole('button',{name:new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(Date.now()-86400000))});
  fireEvent.click(veilleBtn);fireEvent.click(veilleBtn);
  fireEvent.change(champ,{target:{value:'oui'}});
  fireEvent.click(within(feuille).getByRole('button',{name:'Effacer ce jour'}));
