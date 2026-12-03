@@ -50,7 +50,7 @@ const REPERES:[RegExp,Pictogramme,string][]=[
  [/Coach/,'bulles','cyan'],[/Bilans|bilan mensuel|reviews|monthly review/i,'graphe','bleu'],[/SÉNEVÉ Finance/,'pieces','vert'],[/SÉNEVÉ Compte|SÉNEVÉ Account/,'compte','menthe'],
  [/audio/i,'casque','rose'],[/livre|book/i,'livre','orange'],[/Formation|training/i,'diplome','bleu'],[/recommandés|Recommended/,'etoile','mauve'],
  [/accompagnateur attitré|dedicated mentor/,'personne','or'],[/plan de croissance|growth plan/,'plan','vert'],[/appel|call/i,'appel','vert'],[/WhatsApp/,'message','vert'],
- [/prioritaires|Priority/,'eclair','orange'],[/Prière|Prayer/,'coeur','rose'],[/Encouragements|encouragement/,'coeur','rouge'],[/Tout Sénevé Plus|Everything in Sénevé Plus/,'tige','indigo'],
+ [/prioritaires|Priority/,'eclair','orange'],[/Prière|Prayer/,'coeur','rose'],[/Encouragements|encouragement/,'coeur','rouge'],[/avantages de Sénevé Plus|Sénevé Plus benefits/,'tige','indigo'],
  [/Nouveaux contenus|New content/,'etoile','mauve'],[/progression|progress/,'graphe','menthe'],[/7 Racines|7 Roots/,'graine','vert'],[/offrir|give|offert|free/i,'cadeau','orange'],[/Prix garanti|Price locked/,'cadenas','gris'],
 ];
 const repere=(texte:string):[Pictogramme,string]=>{const r=REPERES.find(([re])=>re.test(texte));return r?[r[1],r[2]]:['coche','gris'];};
@@ -65,7 +65,7 @@ const COMPARER:{nom:[string,string];sous?:[string,string];cases:Case[]}[]=[
  {nom:['SÉNEVÉ Finance','SÉNEVÉ Finance'],cases:[['Mois 1','Month 1'],'oui','oui','oui']},
  {nom:['Coach et bilans','Coach and reviews'],cases:['non','oui','oui','oui']},
  {nom:['Livre PDF et audio','PDF and audio book'],cases:['non','non','oui','oui']},
- {nom:['Formations','Trainings'],cases:['non','non','oui','oui']},
+ {nom:['Formations','Trainings'],sous:['30 jours au mois ; 30 et 90 jours à l’année','30 days with monthly plans; 30 and 90 days with yearly plans'],cases:['non','non','oui','oui']},
  {nom:['Recommandations','Recommendations'],cases:['non','non','oui','oui']},
  {nom:['Accompagnateur','Mentor'],cases:['non','non','non','oui']},
 ];
@@ -100,7 +100,7 @@ export function Abonnement(){
  const annuel=periode==='an'&&d.an!==null,lien=d.id==='graine'?null:donnees.liens[offreAbonnement(d.id,periode,langue)];
  const avantagesDisponibles=avantagesFormule(d,annuel);
  const avantages=tout?avantagesDisponibles:avantagesDisponibles.slice(0,NB_VISIBLES);
- const plusMensuelActif=actuelle==='plus'&&donnees.periode==='mois';
+ const formationMensuelleActive=(actuelle==='plus'||actuelle==='accompagnement')&&donnees.periode==='mois';
  // Visuel Chariow de la formule (12/11/2026), le même que sur la page de paiement : Sénevé et Sénevé Plus seulement.
  const visuel=d.id!=='graine'?imageOffre(offreAbonnement(d.id,periode,langue),langue):null;
  const nomFormule=(id:IdFormule)=>l(...FORMULES.find(x=>x.id===id)!.nom);
@@ -133,14 +133,14 @@ export function Abonnement(){
      ...(['plus','accompagnement'].includes(actuelle)?[
       ['/livre/pdf','livre','Lire mon livre PDF','Read my PDF book'],
       ['/livre/audio','casque','Écouter mon livre audio','Listen to my audiobook'],
-      ['/acces','diplome',plusMensuelActif?'Mes formations incluses':'Mes formations incluses · 30 et 90 jours',plusMensuelActif?'My included training':'My included training · 30 and 90 days'],
+      ['/acces','diplome',formationMensuelleActive?'Mes formations incluses':'Mes formations incluses · 30 et 90 jours',formationMensuelleActive?'My included training':'My included training · 30 and 90 days'],
      ]:[]),
      ...(actuelle==='accompagnement'?[
       ['/aide?motif=suivi_abonnement','personne','Organiser mon accompagnement personnel','Arrange my personal mentoring'],
      ]:[]),
     ] as [string,Pictogramme,string,string][]).map(([chemin,icone,fr,english])=><Link key={chemin} className="ab-l" to={chemin+(en?(chemin.includes('?')?'&lang=en':'?lang=en'):'')}><Tuile nom={icone} teinte="vert"/><span><b>{l(fr,english)}</b></span><span className="ab-chev"><Picto nom="chevron" taille={14}/></span></Link>)}
    </div>
-   <p className="ab-pied">{plusMensuelActif?l('Consulte tes droits et les dates de tes parcours dans Mes formations incluses. Les nouveaux achats mensuels incluent la formation de 30 jours pendant la période active.', 'See your access rights and journey dates in My included training. New monthly purchases include the 30-day training while the subscription is active.'):l('Ces services sont compris pendant la période active de ta formule. Les parcours se suivent progressivement : le parcours en cours continue, puis les formations de 30 et 90 jours démarrent à leur tour. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. Journeys run progressively: your current journey continues, then the 30-day and 90-day training start in turn. No additional purchase is required.')}</p>
+   <p className="ab-pied">{formationMensuelleActive?l('La formation de 30 jours démarre à son tour. Retrouve tes accès déjà accordés et tes dates dans Mes formations incluses.', 'Your 30-day training starts when it is your turn. Find previously granted access and your dates in My included training.'):l('Ces services sont compris pendant la période active de ta formule. Les parcours se suivent progressivement : le parcours en cours continue, puis les formations de 30 et 90 jours démarrent à leur tour. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. Journeys run progressively: your current journey continues, then the 30-day and 90-day training start in turn. No additional purchase is required.')}</p>
    {!!donnees.parcours_planifies?.length&&<><h2 className="ab-section">{l('Mes prochains parcours','My upcoming journeys')}</h2><div className="ab-groupe ab-liste">{donnees.parcours_planifies.map(p=><div key={p.programme_id+p.debut} className="ab-l"><Tuile nom="calendrier" teinte="violet"/><span><b>{p.nom}</b><small>{l('En attente · début prévu le ','Waiting · expected start on ')}{format(new Date(p.debut+'T12:00:00Z'))}</small></span></div>)}</div><p className="ab-pied">{l('Les dates peuvent être repoussées si le parcours précédent est prolongé ou mis en pause.','Dates may move back if the previous journey is extended or paused.')}</p></>}
    {!!donnees.hd_mois_programmes&&<p className="ab-pied">{l(`Habitudes & Défis : ${donnees.hd_mois_programmes} mois programmés, un mois à la fois. Mois en cours : ${donnees.hd_mois_actuel??1}.`,`Habits & Challenges: ${donnees.hd_mois_programmes} months scheduled, one month at a time. Current month: ${donnees.hd_mois_actuel??1}.`)}</p>}
   </section>}
