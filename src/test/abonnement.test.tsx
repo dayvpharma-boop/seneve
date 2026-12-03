@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MemoryRouter} from 'react-router-dom';
 const m=vi.hoisted(()=>({rpc:vi.fn(),session:vi.fn()}));
@@ -114,4 +114,25 @@ it.each(['fr','en'])('Plus mensuel : 30 jours uniquement, sans changer le Plus a
  expect(screen.queryByText(en?'90-day training included':'Formation 90 jours incluse')).toBeNull();
  fireEvent.click(screen.getByRole('radio',{name:en?/Yearly benefits/:/Avantages annuels/}));
  expect(screen.getByText(en?'90-day training included':'Formation 90 jours incluse')).toBeInTheDocument();
+});
+
+it.each(['fr','en'])('Le PDF standard est visible seulement dans le comparatif annuel (%s)', async(langue)=>{
+ const en=langue==='en';
+ m.rpc.mockResolvedValue({data:{formule:'senev',periode:'an',debut:iso(-5),fin:iso(360),achats:[],liens:{}},error:null});
+ afficher('/reglages/abonnement?lang='+langue);
+ expect(await screen.findByRole('link',{name:en?'Read my PDF book':'Lire mon livre PDF'})).toHaveAttribute('href',en?'/livre/pdf?lang=en':'/livre/pdf');
+ expect(screen.queryByRole('link',{name:en?'Listen to my audiobook':'Écouter mon livre audio'})).not.toBeInTheDocument();
+ const lire=(an:boolean,titre:string)=>{
+  const table=screen.getByRole('table',{name:en?(an?'Compare yearly plans':'Compare monthly plans'):(an?'Comparatif des formules annuelles':'Comparatif des formules mensuelles')});
+  const ligne=within(table).getAllByRole('row').find(row=>within(row).queryByRole('rowheader',{name:titre}))!;
+  return within(within(ligne).getAllByRole('cell')[1]);
+ };
+ const pdf=en?'PDF book':'Livre PDF', audio=en?'Audiobook':'Livre audio', non=en?'Not included':'Non inclus';
+ expect(lire(false,pdf).getByLabelText(non)).toBeInTheDocument();
+ expect(lire(false,audio).getByLabelText(non)).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('radio',{name:en?/Yearly benefits/:/Avantages annuels/}));
+ expect(lire(true,pdf).getByLabelText(en?'Included':'Inclus')).toBeInTheDocument();
+ expect(lire(true,audio).getByLabelText(non)).toBeInTheDocument();
+ expect(screen.getByText(en?'Extra benefits with yearly Sénevé':'En plus avec Sénevé à l’année')).toBeInTheDocument();
+ expect(screen.getByText(en?'The PDF book to read in the app':'Le livre PDF à lire dans l’application')).toBeInTheDocument();
 });

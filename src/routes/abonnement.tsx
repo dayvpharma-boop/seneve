@@ -58,13 +58,14 @@ const repere=(texte:string):[Pictogramme,string]=>{const r=REPERES.find(([re])=>
 const decouper=(texte:string):[string,string|null]=>{const i=texte.indexOf(' : ')>=0?texte.indexOf(' : '):texte.indexOf(': ');if(i<0)return [texte,null];const reste=texte.slice(i).replace(/^\s?:\s/,'');return [texte.slice(0,i),reste.charAt(0).toUpperCase()+reste.slice(1)];};
 const Atout=({texte}:{texte:string})=>{const [nom,teinte]=repere(texte),[titre,detail]=decouper(texte);return <li><Tuile nom={nom} teinte={teinte}/><span><b>{titre}</b>{detail&&<small>{detail}</small>}</span></li>;};
 
-/** Tableau comparatif : uniquement ce que FORMULES contient déjà. */
+/** Comparatif par durée : l’annuel standard inclut le PDF, pas l’audio. */
 type Case='oui'|'non'|[string,string];
-const COMPARER:{nom:[string,string];sous?:[string,string];cases:Case[]}[]=[
+const COMPARER:{nom:[string,string];sous?:[string,string];cases:Case[];casesAn?:Case[]}[]=[
  {nom:['Habitudes & Défis','Habits & Challenges'],sous:['Parcours de 6 mois, un mois à la fois','6-month journey, one month at a time'],cases:[['Mois 1','Month 1'],['Mois 1 à 6','Months 1–6'],['Mois 1 à 6','Months 1–6'],['Mois 1 à 6','Months 1–6']]},
  {nom:['SÉNEVÉ Finance','SÉNEVÉ Finance'],cases:[['Mois 1','Month 1'],'oui','oui','oui']},
  {nom:['Coach et bilans','Coach and reviews'],cases:['non','oui','oui','oui']},
- {nom:['Livre PDF et audio','PDF and audio book'],cases:['non','non','oui','oui']},
+ {nom:['Livre PDF','PDF book'],cases:['non','non','oui','oui'],casesAn:['non','oui','oui','oui']},
+ {nom:['Livre audio','Audiobook'],cases:['non','non','oui','oui']},
  {nom:['Formations','Trainings'],sous:['30 jours au mois ; 30 et 90 jours à l’année','30 days with monthly plans; 30 and 90 days with yearly plans'],cases:['non','non','oui','oui']},
  {nom:['Recommandations','Recommendations'],cases:['non','non','oui','oui']},
  {nom:['Accompagnateur','Mentor'],cases:['non','non','non','oui']},
@@ -100,6 +101,7 @@ export function Abonnement(){
  const annuel=periode==='an'&&d.an!==null,lien=d.id==='graine'?null:donnees.liens[offreAbonnement(d.id,periode,langue)];
  const avantagesDisponibles=avantagesFormule(d,annuel);
  const avantages=tout?avantagesDisponibles:avantagesDisponibles.slice(0,NB_VISIBLES);
+ const seneveAnnuelActif=actuelle==='senev'&&donnees.periode==='an';
  const formationMensuelleActive=(actuelle==='plus'||actuelle==='accompagnement')&&donnees.periode==='mois';
  // Visuel Chariow de la formule (12/11/2026), le même que sur la page de paiement : Sénevé et Sénevé Plus seulement.
  const visuel=d.id!=='graine'?imageOffre(offreAbonnement(d.id,periode,langue),langue):null;
@@ -130,8 +132,10 @@ export function Abonnement(){
      ['/habitudes/compteurs','compte','SÉNEVÉ Compte','SÉNEVÉ Account'],
      ['/habitudes/rapport','graphe','Mes bilans','My reviews'],
      ['/coach','bulles','Mon coach','My coach'],
-     ...(['plus','accompagnement'].includes(actuelle)?[
+     ...(seneveAnnuelActif||actuelle==='plus'||actuelle==='accompagnement'?[
       ['/livre/pdf','livre','Lire mon livre PDF','Read my PDF book'],
+     ]:[]),
+     ...(['plus','accompagnement'].includes(actuelle)?[
       ['/livre/audio','casque','Écouter mon livre audio','Listen to my audiobook'],
       ['/acces','diplome',formationMensuelleActive?'Mes formations incluses':'Mes formations incluses · 30 et 90 jours',formationMensuelleActive?'My included training':'My included training · 30 and 90 days'],
      ]:[]),
@@ -140,7 +144,7 @@ export function Abonnement(){
      ]:[]),
     ] as [string,Pictogramme,string,string][]).map(([chemin,icone,fr,english])=><Link key={chemin} className="ab-l" to={chemin+(en?(chemin.includes('?')?'&lang=en':'?lang=en'):'')}><Tuile nom={icone} teinte="vert"/><span><b>{l(fr,english)}</b></span><span className="ab-chev"><Picto nom="chevron" taille={14}/></span></Link>)}
    </div>
-   <p className="ab-pied">{formationMensuelleActive?l('La formation de 30 jours démarre à son tour. Retrouve tes accès déjà accordés et tes dates dans Mes formations incluses.', 'Your 30-day training starts when it is your turn. Find previously granted access and your dates in My included training.'):l('Ces services sont compris pendant la période active de ta formule. Les parcours se suivent progressivement : le parcours en cours continue, puis les formations de 30 et 90 jours démarrent à leur tour. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. Journeys run progressively: your current journey continues, then the 30-day and 90-day training start in turn. No additional purchase is required.')}</p>
+   <p className="ab-pied">{actuelle==='senev'?l('Ces services sont compris pendant la période active de ta formule.','These services are included while your plan is active.'):formationMensuelleActive?l('La formation de 30 jours démarre à son tour. Retrouve tes accès déjà accordés et tes dates dans Mes formations incluses.', 'Your 30-day training starts when it is your turn. Find previously granted access and your dates in My included training.'):l('Ces services sont compris pendant la période active de ta formule. Les parcours se suivent progressivement : le parcours en cours continue, puis les formations de 30 et 90 jours démarrent à leur tour. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. Journeys run progressively: your current journey continues, then the 30-day and 90-day training start in turn. No additional purchase is required.')}</p>
    {!!donnees.parcours_planifies?.length&&<><h2 className="ab-section">{l('Mes prochains parcours','My upcoming journeys')}</h2><div className="ab-groupe ab-liste">{donnees.parcours_planifies.map(p=><div key={p.programme_id+p.debut} className="ab-l"><Tuile nom="calendrier" teinte="violet"/><span><b>{p.nom}</b><small>{l('En attente · début prévu le ','Waiting · expected start on ')}{format(new Date(p.debut+'T12:00:00Z'))}</small></span></div>)}</div><p className="ab-pied">{l('Les dates peuvent être repoussées si le parcours précédent est prolongé ou mis en pause.','Dates may move back if the previous journey is extended or paused.')}</p></>}
    {!!donnees.hd_mois_programmes&&<p className="ab-pied">{l(`Habitudes & Défis : ${donnees.hd_mois_programmes} mois programmés, un mois à la fois. Mois en cours : ${donnees.hd_mois_actuel??1}.`,`Habits & Challenges: ${donnees.hd_mois_programmes} months scheduled, one month at a time. Current month: ${donnees.hd_mois_actuel??1}.`)}</p>}
   </section>}
@@ -167,9 +171,10 @@ export function Abonnement(){
    {d.mois>0&&<p className="ab-montant"><b>{prix(annuel?d.an!:d.mois)}</b><span>{annuel?l('par an','a year'):l('par mois','a month')}</span>{annuel&&<small>{l(`soit ${prix(prixAnnuelMensualise(d)!)} par mois`,`i.e. ${prix(prixAnnuelMensualise(d)!)} a month`)}</small>}</p>}
    {annuel&&economieAn(d)>0&&<p className="ab-economie">{l(`Tu économises ${prix(economieAn(d))} par an`,`You save ${prix(economieAn(d))} a year`)}</p>}
    {d.id==='plus'&&<p className="ab-valeur">{l('Ces contenus vaudraient ','This content would cost ')}<b>{prix(Math.round(annuel?VALEUR_SEPAREE_PLUS:VALEUR_SEPAREE_PLUS_MENSUEL))}</b>{l(' achetés séparément.',' bought separately.')}</p>}
+   {annuel&&d.id==='senev'&&d.bonusAn&&<><p className="ab-sous-titre">{l('En plus avec Sénevé à l’année','Extra benefits with yearly Sénevé')}</p><ul className="ab-atouts">{d.bonusAn.map(b=><Atout key={b[0]} texte={l(...b)}/>)}</ul></>}
    <ul className="ab-atouts">{avantages.map(a=><Atout key={a[0]} texte={l(...a)}/>)}</ul>
    {avantagesDisponibles.length>NB_VISIBLES&&<button type="button" className="ab-tout" onClick={()=>setTout(!tout)} aria-expanded={tout}>{tout?l('Voir moins','Show less'):l(`Voir les ${avantagesDisponibles.length} avantages`,`See all ${avantagesDisponibles.length} benefits`)}<Picto nom="chevron" taille={14}/></button>}
-   {annuel&&d.bonusAn&&<><p className="ab-sous-titre">{l('Inclus avec l’année','Included with the year')}</p><ul className="ab-atouts">{d.bonusAn.map(b=><Atout key={b[0]} texte={l(...b)}/>)}</ul></>}
+   {annuel&&d.id!=='senev'&&d.bonusAn&&<><p className="ab-sous-titre">{l('Inclus avec l’année','Included with the year')}</p><ul className="ab-atouts">{d.bonusAn.map(b=><Atout key={b[0]} texte={l(...b)}/>)}</ul></>}
    <div className="ab-action">
     {d.id==='graine'?(actuelle==='graine'&&!termine?<span className="ab-cta ab-desactive">{l('Ta formule actuelle','Your current plan')}</span>:null)
      :d.id==='accompagnement'&&!lien?<Link className="ab-cta" to={`/aide?motif=accompagnement${en?'&lang=en':''}`}>{l('Demander une place','Ask for a place')}</Link>
@@ -181,12 +186,13 @@ export function Abonnement(){
 
   {/* 3. Comparer */}
   <h2 className="ab-section">{l('Comparer les formules','Compare plans')}</h2>
-  <div className="ab-groupe ab-compare" role="table" aria-label={l('Ce que comprend chaque formule','What each plan includes')}>
+  <p className="ab-pied">{periode==='an'?l('Avantages des formules à l’année.','Benefits of yearly plans.'):l('Avantages des formules au mois.','Benefits of monthly plans.')}</p>
+   <div className="ab-groupe ab-compare" role="table" aria-label={periode==='an'?l('Comparatif des formules annuelles','Compare yearly plans'):l('Comparatif des formules mensuelles','Compare monthly plans')}>
    <div className="ab-ligne ab-ligne-tete" role="row"><span className="ab-lib" role="columnheader">{l('Inclus','Included')}</span>{FORMULES.map(x=><span key={x.id} className="ab-col" role="columnheader"><Embleme id={x.id} petite/>{x.id==='plus'?'Plus':x.id==='accompagnement'?l('Accomp.','Mentor'):l(...x.nom)}</span>)}</div>
    {COMPARER.map(r=><div key={r.nom[0]} className="ab-ligne" role="row"><span className="ab-lib" role="rowheader">{l(...r.nom)}{r.sous&&<small>{l(...r.sous)}</small>}</span>
-    {r.cases.map((c,i)=><span key={i} className="ab-col" role="cell">{c==='oui'?<span className="ab-oui" aria-label={l('Inclus','Included')}><Picto nom="coche" taille={11}/></span>:c==='non'?<span className="ab-non" aria-label={l('Non inclus','Not included')}/>:<span className="ab-mois">{(([a,...b])=><>{a}<br/>{b.join(' ')}</>)(l(...c).split(' '))}</span>}</span>)}</div>)}
+    {(periode==='an'&&r.casesAn?r.casesAn:r.cases).map((c,i)=><span key={i} className="ab-col" role="cell">{c==='oui'?<span className="ab-oui" aria-label={l('Inclus','Included')}><Picto nom="coche" taille={11}/></span>:c==='non'?<span className="ab-non" aria-label={l('Non inclus','Not included')}/>:<span className="ab-mois">{(([a,...b])=><>{a}<br/>{b.join(' ')}</>)(l(...c).split(' '))}</span>}</span>)}</div>)}
   </div>
-  <p className="ab-pied">{l('Habitudes & Défis est un parcours de 6 mois. Avec Graine, tu vis le mois 1. Avec une formule payante, tu avances un mois à la fois : chaque mois payé ouvre le mois suivant, jusqu’au mois 6. Pour vivre les 6 mois, il faut donc 6 mois d’abonnement, ou l’année.','Habits & Challenges is a 6-month journey. With Seed, you live month 1. With a paid plan, you move forward one month at a time: each paid month opens the next one, up to month 6. To live all 6 months, you need 6 months of subscription, or the year.')}</p><p className="ab-pied">{l('À l’année, Sénevé Plus et Accompagnement offrent 2 mois et des avantages en plus. Sénevé coûte 1 $ par mois ou 50 $ par an avec ses avantages annuels.','Yearly, Sénevé Plus and Mentoring give 2 months free and extra benefits. Sénevé costs $1 a month or $50 a year with its yearly benefits.')}</p>
+  <p className="ab-pied">{l('Habitudes & Défis est un parcours de 6 mois. Avec Graine, tu vis le mois 1. Avec une formule payante, tu avances un mois à la fois : chaque mois payé ouvre le mois suivant, jusqu’au mois 6. Pour vivre les 6 mois, il faut donc 6 mois d’abonnement, ou l’année.','Habits & Challenges is a 6-month journey. With Seed, you live month 1. With a paid plan, you move forward one month at a time: each paid month opens the next one, up to month 6. To live all 6 months, you need 6 months of subscription, or the year.')}</p><p className="ab-pied">{l('À l’année, Sénevé Plus et Accompagnement offrent 2 mois et des avantages en plus. Sénevé coûte 1 $ par mois ou 50 $ par an et inclut le PDF à l’année, mais pas l’audio.','Yearly, Sénevé Plus and Mentoring give 2 months free and extra benefits. Sénevé costs $1 a month or $50 a year. The yearly plan includes the PDF, not the audiobook.')}</p>
 
   {/* 4. Offrir */}
   <h2 className="ab-section">{l('Faire un cadeau','Give a gift')}</h2>
