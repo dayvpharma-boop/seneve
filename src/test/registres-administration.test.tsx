@@ -84,12 +84,12 @@ it('conserve la commande fermée et affiche une erreur si le serveur refuse',asy
 });
 
 it('sur mobile, demande une sélection explicite et permet de revenir à une autre commande',async()=>{
- const data={...achatLivre,achats:[...achatLivre.achats,{...achatLivre.achats[0],payment_event_id:'A2',id_evenement:'V2'}]};
+ const data={...achatLivre,achats:[...achatLivre.achats,{...achatLivre.achats[0]!,payment_event_id:'A2',id_evenement:'V2'}]};
  rpc.mockResolvedValue({data:apercuLivre,error:null});
  render(<RegistresAdministration {...base} page="achats" mobile data={data}/>);
  expect(screen.queryByText('Fiche achat V1')).not.toBeInTheDocument();
  expect(rpc).not.toHaveBeenCalled();
- fireEvent.click(screen.getAllByRole('button',{name:'Choisir cette commande'})[1]);
+ fireEvent.click(screen.getAllByRole('button',{name:'Choisir cette commande'})[1]!);
  expect(screen.getByText('Fiche achat V2')).toBeInTheDocument();
  expect(screen.queryByText('Fiche achat V1')).not.toBeInTheDocument();
  await screen.findByRole('button',{name:'Délivrer les droits'});
