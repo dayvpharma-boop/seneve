@@ -16,6 +16,9 @@ begin
  for o in select f.* from seneve.offers f join seneve.offers source on source.offre_id=a.offre_id
  where f.offre_id in ('FORMATION_30J_FR','FORMATION_90J_FR','FORMATION_30J_EN','FORMATION_90J_EN')
  and f.langue=source.langue and f.actif
+ -- Préserver les anciens achats et toutes les autres formules : exception Plus mensuel FR/EN uniquement.
+ and not (a.formule='plus' and a.periode='mois' and f.offre_id in ('FORMATION_90J_FR','FORMATION_90J_EN')
+ and coalesce((select coalesce(pe.date_paiement,pe.recu_le) from seneve.payment_events pe where pe.payment_event_id=a.payment_event_id),a.cree_le)>=timestamptz '2026-12-03 22:10:00+00')
  order by (select duree_jours from seneve.programmes where programme_id=f.programme_id),f.offre_id
  loop
  select max(version) into version_publiee from seneve.programme_versions

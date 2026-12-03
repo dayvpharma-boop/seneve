@@ -103,3 +103,15 @@ it('chaque formule payante présente SÉNEVÉ Finance et SÉNEVÉ Compte ; Grain
  // L'anglais suit
  expect(FORMULES.find(f=>f.id==='plus')!.avantages.map(a=>a[1]).join(' ')).toMatch(/SÉNEVÉ Finance: your savings goals/);
 });
+
+it.each(['fr','en'])('Plus mensuel : 30 jours uniquement, sans changer le Plus annuel (%s)',async(langue)=>{
+ const en=langue==='en';
+ m.rpc.mockResolvedValue({data:{formule:'plus',periode:'mois',debut:iso(-1),fin:iso(29),achats:[],liens:{}},error:null});
+ afficher('/reglages/abonnement?lang='+langue);
+ expect(await screen.findByRole('link',{name:en?'My included training':'Mes formations incluses'})).toHaveAttribute('href',en?'/acces?lang=en':'/acces');
+ fireEvent.click(screen.getByRole('button',{name:en?'See all 10 benefits':'Voir les 10 avantages'}));
+ expect(screen.getByText(en?'30-day training included':'Formation 30 jours incluse')).toBeInTheDocument();
+ expect(screen.queryByText(en?'90-day training included':'Formation 90 jours incluse')).toBeNull();
+ fireEvent.click(screen.getByRole('radio',{name:en?/Yearly benefits/:/Avantages annuels/}));
+ expect(screen.getByText(en?'90-day training included':'Formation 90 jours incluse')).toBeInTheDocument();
+});

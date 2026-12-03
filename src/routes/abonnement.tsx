@@ -5,7 +5,7 @@ import {supabase} from '@/lib/supabase';
 import {IconeTrait as T} from '@/components/IconeTrait';
 import {BarreNav} from '@/components/BarreNav';
 import {imageOffre} from '@/lib/offres-images';
-import {FORMULES,VALEUR_SEPAREE_PLUS,chargerMonAbonnement,economieAn,offreAbonnement,prixAnnuelMensualise,type IdFormule,type MonAbonnement} from '@/lib/abonnements';
+import {FORMULES,VALEUR_SEPAREE_PLUS,VALEUR_SEPAREE_PLUS_MENSUEL,avantagesFormule,chargerMonAbonnement,economieAn,offreAbonnement,prixAnnuelMensualise,type IdFormule,type MonAbonnement} from '@/lib/abonnements';
 import './profil-v2.css';
 import './abonnement.css';
 
@@ -98,7 +98,9 @@ export function Abonnement(){
  const termine=restants===0,bientot=!termine&&restants!==null&&restants<=7;
  const selection=choix??(actuelle==='graine'?'plus':actuelle),d=FORMULES.find(x=>x.id===selection)!;
  const annuel=periode==='an'&&d.an!==null,lien=d.id==='graine'?null:donnees.liens[offreAbonnement(d.id,periode,langue)];
- const avantages=tout?d.avantages:d.avantages.slice(0,NB_VISIBLES);
+ const avantagesDisponibles=avantagesFormule(d,annuel);
+ const avantages=tout?avantagesDisponibles:avantagesDisponibles.slice(0,NB_VISIBLES);
+ const plusMensuelActif=actuelle==='plus'&&donnees.periode==='mois';
  // Visuel Chariow de la formule (12/11/2026), le même que sur la page de paiement : Sénevé et Sénevé Plus seulement.
  const visuel=d.id!=='graine'?imageOffre(offreAbonnement(d.id,periode,langue),langue):null;
  const nomFormule=(id:IdFormule)=>l(...FORMULES.find(x=>x.id===id)!.nom);
@@ -131,14 +133,14 @@ export function Abonnement(){
      ...(['plus','accompagnement'].includes(actuelle)?[
       ['/livre/pdf','livre','Lire mon livre PDF','Read my PDF book'],
       ['/livre/audio','casque','Écouter mon livre audio','Listen to my audiobook'],
-      ['/acces','diplome','Mes formations incluses · 30 et 90 jours','My included training · 30 and 90 days'],
+      ['/acces','diplome',plusMensuelActif?'Mes formations incluses':'Mes formations incluses · 30 et 90 jours',plusMensuelActif?'My included training':'My included training · 30 and 90 days'],
      ]:[]),
      ...(actuelle==='accompagnement'?[
       ['/aide?motif=suivi_abonnement','personne','Organiser mon accompagnement personnel','Arrange my personal mentoring'],
      ]:[]),
     ] as [string,Pictogramme,string,string][]).map(([chemin,icone,fr,english])=><Link key={chemin} className="ab-l" to={chemin+(en?(chemin.includes('?')?'&lang=en':'?lang=en'):'')}><Tuile nom={icone} teinte="vert"/><span><b>{l(fr,english)}</b></span><span className="ab-chev"><Picto nom="chevron" taille={14}/></span></Link>)}
    </div>
-   <p className="ab-pied">{l('Ces services sont compris pendant la période active de ta formule. Les parcours se suivent progressivement : le parcours en cours continue, puis les formations de 30 et 90 jours démarrent à leur tour. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. Journeys run progressively: your current journey continues, then the 30-day and 90-day training start in turn. No additional purchase is required.')}</p>
+   <p className="ab-pied">{plusMensuelActif?l('Consulte tes droits et les dates de tes parcours dans Mes formations incluses. Les nouveaux achats mensuels incluent la formation de 30 jours pendant la période active.', 'See your access rights and journey dates in My included training. New monthly purchases include the 30-day training while the subscription is active.'):l('Ces services sont compris pendant la période active de ta formule. Les parcours se suivent progressivement : le parcours en cours continue, puis les formations de 30 et 90 jours démarrent à leur tour. Aucun achat supplémentaire n’est nécessaire.','These services are included while your plan is active. Journeys run progressively: your current journey continues, then the 30-day and 90-day training start in turn. No additional purchase is required.')}</p>
    {!!donnees.parcours_planifies?.length&&<><h2 className="ab-section">{l('Mes prochains parcours','My upcoming journeys')}</h2><div className="ab-groupe ab-liste">{donnees.parcours_planifies.map(p=><div key={p.programme_id+p.debut} className="ab-l"><Tuile nom="calendrier" teinte="violet"/><span><b>{p.nom}</b><small>{l('En attente · début prévu le ','Waiting · expected start on ')}{format(new Date(p.debut+'T12:00:00Z'))}</small></span></div>)}</div><p className="ab-pied">{l('Les dates peuvent être repoussées si le parcours précédent est prolongé ou mis en pause.','Dates may move back if the previous journey is extended or paused.')}</p></>}
    {!!donnees.hd_mois_programmes&&<p className="ab-pied">{l(`Habitudes & Défis : ${donnees.hd_mois_programmes} mois programmés, un mois à la fois. Mois en cours : ${donnees.hd_mois_actuel??1}.`,`Habits & Challenges: ${donnees.hd_mois_programmes} months scheduled, one month at a time. Current month: ${donnees.hd_mois_actuel??1}.`)}</p>}
   </section>}
@@ -164,9 +166,9 @@ export function Abonnement(){
    {visuel&&<img className="ab-visuel" src={visuel.src} width={visuel.largeur} height={visuel.hauteur} loading="lazy" alt={l(`Visuel ${d.nom[0]}, ${annuel?'1 an':'1 mois'}`,`${d.nom[1]} visual, ${annuel?'1 year':'1 month'}`)}/>}
    {d.mois>0&&<p className="ab-montant"><b>{prix(annuel?d.an!:d.mois)}</b><span>{annuel?l('par an','a year'):l('par mois','a month')}</span>{annuel&&<small>{l(`soit ${prix(prixAnnuelMensualise(d)!)} par mois`,`i.e. ${prix(prixAnnuelMensualise(d)!)} a month`)}</small>}</p>}
    {annuel&&economieAn(d)>0&&<p className="ab-economie">{l(`Tu économises ${prix(economieAn(d))} par an`,`You save ${prix(economieAn(d))} a year`)}</p>}
-   {d.id==='plus'&&<p className="ab-valeur">{l('Ces contenus vaudraient ','This content would cost ')}<b>{prix(Math.round(VALEUR_SEPAREE_PLUS))}</b>{l(' achetés séparément.',' bought separately.')}</p>}
+   {d.id==='plus'&&<p className="ab-valeur">{l('Ces contenus vaudraient ','This content would cost ')}<b>{prix(Math.round(annuel?VALEUR_SEPAREE_PLUS:VALEUR_SEPAREE_PLUS_MENSUEL))}</b>{l(' achetés séparément.',' bought separately.')}</p>}
    <ul className="ab-atouts">{avantages.map(a=><Atout key={a[0]} texte={l(...a)}/>)}</ul>
-   {d.avantages.length>NB_VISIBLES&&<button type="button" className="ab-tout" onClick={()=>setTout(!tout)} aria-expanded={tout}>{tout?l('Voir moins','Show less'):l(`Voir les ${d.avantages.length} avantages`,`See all ${d.avantages.length} benefits`)}<Picto nom="chevron" taille={14}/></button>}
+   {avantagesDisponibles.length>NB_VISIBLES&&<button type="button" className="ab-tout" onClick={()=>setTout(!tout)} aria-expanded={tout}>{tout?l('Voir moins','Show less'):l(`Voir les ${avantagesDisponibles.length} avantages`,`See all ${avantagesDisponibles.length} benefits`)}<Picto nom="chevron" taille={14}/></button>}
    {annuel&&d.bonusAn&&<><p className="ab-sous-titre">{l('Inclus avec l’année','Included with the year')}</p><ul className="ab-atouts">{d.bonusAn.map(b=><Atout key={b[0]} texte={l(...b)}/>)}</ul></>}
    <div className="ab-action">
     {d.id==='graine'?(actuelle==='graine'&&!termine?<span className="ab-cta ab-desactive">{l('Ta formule actuelle','Your current plan')}</span>:null)
