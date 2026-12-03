@@ -45,12 +45,12 @@ function RegistreContenu({page,mobile,admin,authId,requests,data:d,erreur,busy,r
 
    <div className="achats-simples">
    {achat?<section className="achat-selectionnee">
-    <button type="button" className="achat-retour" onClick={()=>{setSelection('');refresh();}}><I nom="arrow_back" taille={20}/>Revenir aux commandes</button>
+    <button type="button" className="achat-retour" onClick={()=>{setSelection('');refresh();}}>Revenir aux commandes</button>
     <FicheAchatFidele key={achat.payment_event_id} a={achat} aide={ouvrirDemandes}/>
    </section>:<>
     <div className="achat-guide"><h2>1. Choisissez une commande</h2><p>Ouvrez une commande ci-dessous pour vérifier le bénéficiaire, puis autoriser son livre. Les commandes déjà activées quittent cette liste après actualisation.</p></div>
     <div className="achat-recherche">{recherche('Rechercher un numéro de commande ou un livre…')}<button type="button" onClick={refresh} disabled={busy}><I nom="refresh" taille={20}/>{busy?'Actualisation…':'Actualiser le registre'}</button></div>
-    <div className="achat-filtres" role="tablist" aria-label="Achats en attente">{[['tous','Toutes les commandes en attente'],['a_examiner','À examiner'],['en_attente_compte','En attente de compte']].map(([id,t])=><button type="button" key={id} role="tab" aria-selected={achatEtat===id} onClick={()=>{setAchatEtat(id);setPageListe(1);setSelection('');}}>{t} <b>{d?.achats.filter(a=>id==='tous'||a.statut_traitement===id).length??'—'}</b></button>)}</div>
+    <div className="achat-filtres" role="tablist" aria-label="Achats en attente">{[['tous','Toutes les commandes en attente'],['a_examiner','À examiner'],['en_attente_compte','En attente de compte']].map(([id,t])=><button type="button" key={id} role="tab" aria-selected={achatEtat===id} onClick={()=>{setAchatEtat(id!);setPageListe(1);setSelection('');}}>{t} <b>{d?.achats.filter(a=>id==='tous'||a.statut_traitement===id).length??'—'}</b></button>)}</div>
     <section className="achat-liste" aria-label="Commandes à traiter">
     {!d?<p role="status">Registre indisponible pour le moment.</p>:!achats.length?<p>Aucun achat selon ces filtres.</p>:pageRegistre(achats,pageListe).rows.map(a=><article key={a.payment_event_id} className="achat-carte-simple">
      <span className="achat-etat">{a.statut_traitement==='en_attente_compte'?'En attente de compte':'À examiner'}</span>
