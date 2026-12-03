@@ -41,3 +41,35 @@
 .admin-echanges{display:grid;gap:8px;margin:12px 0}.admin-echanges-titre{margin:0;font:500 11px/16px Outfit,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#4a463f}.admin-echange{padding:12px;border-radius:4px;background:#fff9ea;border-left:2px solid #ccc6bd}.admin-echange-participant{border-left-color:#c9a84c;background:#fdf6e3}.admin-echange-qui{margin:0 0 4px;font:600 12px/18px Outfit,sans-serif;color:#1d1c13}.admin-echange-texte{margin:0;font:400 15px/24px Literata,serif;white-space:pre-wrap;overflow-wrap:anywhere}
 /* Suppression d'un compte par un administrateur (23/10/2026). */
 .admin-suppression-ouvrir{color:#ba1a1a;min-height:48px}.admin-suppression{display:grid;gap:10px;margin:12px 0;padding:16px;border-radius:8px;background:#fff4f2;border:1px solid #f2c9c3}.admin-suppression p{margin:0;font:400 15px/24px Literata,serif}.admin-suppression .admin-suppression-titre{font:600 16px/24px Outfit,sans-serif;color:#93000a}.admin-suppression input{width:100%;min-height:48px;padding:10px 12px;border:1px solid #ccc6bd;border-radius:4px;font:400 16px/24px Outfit,sans-serif}.admin-suppression .admin-suppression-confirmer{width:100%;min-height:48px;background:#ba1a1a;color:#fff;border:0;border-radius:4px}.admin-suppression .admin-suppression-confirmer:disabled{opacity:.45}
+
+/* Achats : une commande et un formulaire à la fois, sur mobile comme sur ordinateur. */
+.achats-simples{display:grid;gap:20px;width:100%;min-width:0}
+.achat-guide h2{font-size:20px;margin:0 0 8px}.achat-guide p{line-height:1.6;max-width:65ch}
+.achat-recherche{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.achat-recherche .ar-recherche{flex:1;min-width:220px}
+.achat-recherche button,.achat-retour{min-height:48px;padding:12px 16px;border-radius:10px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.achat-filtres{display:flex;flex-wrap:wrap;gap:10px}
+.achat-filtres [role=tab]{min-height:48px;padding:12px 16px;border-radius:10px;background:#f3edde;font-size:14px;white-space:normal}
+.achat-filtres [aria-selected=true]{background:#1d1c13;color:white}
+.achat-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.achat-carte-simple{padding:20px;border:1px solid #d6d0c1;border-radius:14px;background:#fcfaf5;display:grid;gap:12px;min-width:0}
+.achat-carte-simple h3{margin:0;font-size:17px;overflow-wrap:anywhere}.achat-carte-simple p{margin:0;font-size:15px}
+.achat-etat{justify-self:start;padding:6px 10px;border-radius:8px;background:#fff0c2;color:#584400;font-size:13px}
+.achat-date{color:#5f5a50}.achat-carte-simple button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;background:#1d1c13;color:white;border-radius:10px;padding:14px 16px;font-size:16px}
+.achat-selectionnee{display:grid;gap:18px;max-width:760px;width:100%;margin:auto}
+.achat-selectionnee .achat-retour{justify-self:start;background:#f3edde;color:#1d1c13}
+.achat-formulaire{display:grid!important;gap:20px!important;width:100%;min-width:0;padding:24px!important;background:#fcfaf5;border:1px solid #d6d0c1;border-radius:14px}
+.achat-formulaire>header{display:flex;justify-content:space-between;gap:14px;align-items:start}
+.achat-formulaire h2{font-size:20px!important;overflow-wrap:anywhere}.achat-formulaire h3{font-size:19px;margin:0}
+.achat-formulaire>header b.achat-ouvert{background:#d8eddf;color:#16582d}
+.achat-formulaire p{font-size:16px!important;line-height:1.6!important;overflow-wrap:anywhere}
+.achat-formulaire .fa-confirmation{padding:20px;background:#f3edde;margin:0}
+.achat-ouverture{display:grid;gap:18px}.achat-ouverture p{margin:0}
+.achat-ouverture label.field{display:grid;gap:10px;font-size:16px}
+.achat-ouverture textarea{font-size:16px!important;line-height:1.5!important;min-height:110px!important;padding:14px!important;border:1px solid #bdb6a7!important;border-radius:8px!important}
+.achat-ouverture label.achat-confirmation-case{display:flex;flex-direction:row;align-items:flex-start;gap:12px;font-size:16px;line-height:1.5;cursor:pointer;padding:14px 0}
+.achat-confirmation-case input{flex:0 0 22px;margin-top:2px!important;width:22px!important;height:22px!important}
+.achat-ouverture button.achat-activer{width:100%;min-height:56px;background:#1d1c13;color:white;border-radius:10px;font-size:16px;text-transform:none;letter-spacing:0;padding:14px}
+.achat-ouverture .achat-instruction{font-size:14px!important}
+.achat-formulaire .success{padding:18px;background:#d8eddf;color:#16582d;border-radius:10px}
+@media(max-width:600px){.achat-recherche .ar-recherche,.achat-recherche>button{width:100%;min-width:0;flex:auto}.achat-formulaire{padding:16px!important}.achat-formulaire>header{flex-direction:column}.achat-formulaire .fa-confirmation{padding:16px}.achat-filtres [role=tab]{flex:1 1 140px}.achat-selectionnee .achat-retour{width:100%;justify-self:stretch}}

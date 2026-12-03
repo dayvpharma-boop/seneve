@@ -23,18 +23,19 @@ export function FicheParticipantFidele({r,requests,communications,aide}:{r:Parco
  <p className="fp-note">La pause, le renvoi du lien et l’audio restent à connecter. Aucun envoi ou changement d’accès n’est simulé.</p>
  </div>;
 }
-export function FicheAchatFidele({a,aide}:{a:Dashboard['achats'][number];aide:(id?:string)=>void}){return <div className="fa-fiche">
- <p className="fa-surtitre">Détail transactionnel</p><header><div><h2>Fiche achat {a.id_evenement}</h2><p>Effectué le {formatDateHeure(a.recu_le,'fr-FR')}</p></div><b>{a.statut_traitement==='en_attente_compte'?'En attente de compte':'À examiner'}</b></header>
- <section className="fa-compte"><header><span>Statut du compte lié</span><b>Non fourni</b></header><div><b className="fp-avatar"><M nom="person_off"/></b><div><strong>Acheteur non renseigné</strong><p>E-mail non fourni par ce registre</p></div><small>Inscription : —</small></div></section>
- <section className="fa-produit"><h3>Produit souscrit</h3><strong>{a.offre_id||'Offre à identifier'}</strong><p>Accès au parcours SÉNEVÉ</p></section><div className="fa-montants"><div><span>Montant</span><strong>—</strong><small>Non fourni</small></div><div><span>Mode de règlement</span><strong>Non fourni</strong><small>Signature vérifiée</small></div></div>
- <p className="fa-motif"><M nom="info" taille={18}/><span>{a.statut_traitement==='en_attente_compte'?'En attente de rattachement à un compte.':'Achat vérifié sans accès ouvert, à examiner.'} Le motif détaillé n’est pas fourni par ce registre.</span></p>
- <div className="fa-commandes"><details><summary><I nom="key" taille={18}/>Ouvrir l’accès</summary><div className="fa-confirmation"><h3>Confirmer l’ouverture des droits</h3><p>Commande {a.id_evenement} · {a.offre_id||'Offre à identifier'}</p><OuvertureManuelleLivre key={a.payment_event_id} paiementId={a.payment_event_id}/></div></details><details className="fa-revoquer"><summary><M nom="block" taille={18}/>Révoquer l’accès</summary><div className="fa-confirmation"><h3><M nom="warning" taille={18}/>Confirmation de révocation</h3><p>Cette action nécessite un service de gestion des accès qui reste à connecter.</p><label>Motif obligatoire de révocation<select defaultValue=""><option value="" disabled>Sélectionner un motif formel…</option><option>Remboursement demandé</option><option>Erreur de doublon de commande</option><option>Signalement bancaire</option><option>Demande explicite du participant</option></select></label><label>Commentaire d’archive interne (facultatif)<textarea rows={3}/></label><button disabled><M nom="gavel" taille={18}/>Confirmer la révocation</button><p>Aucun accès révoqué. Formulaire de présentation uniquement.</p></div></details></div>
- <button className="fa-aide" onClick={()=>aide()}><I nom="support_agent" taille={18}/>Traiter une demande d’accès</button>
- <section className="fa-cloisonnement"><h3><R nom="menu_book" taille={18}/>Rappel de confidentialité</h3><p>Les transactions et les droits d’accès restent séparés du journal personnel.</p></section><section className="fa-evenements"><h3>Journal des événements {a.id_evenement}</h3><ul><li>Réception : {formatDateHeure(a.recu_le,'fr-FR')}</li><li>Signature : vérifiée selon les critères du registre</li><li>Traitement : {a.statut_traitement}</li></ul><p>Les événements techniques détaillés ne sont pas fournis.</p></section>
- </div>;}
+export function FicheAchatFidele({a,aide}:{a:Dashboard['achats'][number];aide:(id?:string)=>void}){
+ const [ouvert,setOuvert]=useState(a.statut_traitement==='acces_ouvert');
+ return <section className="fa-fiche achat-formulaire">
+  <header><div><p className="fa-surtitre">Commande sélectionnée</p><h2>Fiche achat {a.id_evenement}</h2><p>{formatDateHeure(a.recu_le,'fr-FR')}</p></div><b className={ouvert?'achat-ouvert':''}>{ouvert?'Accès ouvert':a.statut_traitement==='en_attente_compte'?'En attente de compte':'À examiner'}</b></header>
+  <h3>2. Vérifiez et ouvrez l’accès</h3>
+  <p>Vérifiez l’adresse et le livre avant de confirmer. Cette action concerne uniquement la commande sélectionnée.</p>
+  <div className="fa-confirmation"><OuvertureManuelleLivre key={a.payment_event_id} paiementId={a.payment_event_id} onOpened={()=>setOuvert(true)}/></div>
+  <button type="button" className="fa-aide" onClick={()=>aide()}><I nom="support_agent" taille={18}/>Traiter une demande d’accès</button>
+ </section>;
+}
 
 type ApercuAccesLivre={email:string|null;montant:number|null;devise:string|null;prix:number|null;devise_prix:string|null;controle:string|null;statut:string;eligible:boolean;offre:string};
-function OuvertureManuelleLivre({paiementId}:{paiementId:string}){
+function OuvertureManuelleLivre({paiementId,onOpened}:{paiementId:string;onOpened:()=>void}){
  const [apercu,setApercu]=useState<ApercuAccesLivre|null>(null);
  const [motif,setMotif]=useState('');
  const [confirme,setConfirme]=useState(false);
@@ -62,23 +63,26 @@ function OuvertureManuelleLivre({paiementId}:{paiementId:string}){
    });
    if(error)throw error;
    if(data?.resultat!=='acces_ouvert'&&data?.resultat!=='deja_ouvert')throw new Error('Ouverture non confirmée.');
-   setSucces('Accès ouvert. La personne peut recharger son application pour écouter le livre.');
+   setSucces('Accès ouvert. La personne peut recharger son application pour accéder au livre.');
+   onOpened();
    setApercu({...apercu,eligible:false,statut:'acces_ouvert'});
   }catch(e){setErreur(e instanceof Error?e.message:(e as {message?:string})?.message||'Ouverture impossible. Réessayez.');}
   finally{verrou.current=false;setBusy(false);}
  }
  if(succes)return <p role="status" className="success">{succes}</p>;
- return <div>
+ return <div className="achat-ouverture">
   {!apercu&&!erreur&&<p role="status">Vérification de la commande…</p>}
   {apercu&&<>
+   <p><strong>Livre :</strong> {apercu.offre==='LIVRE_AUDIO_EN'?'Audio · Anglais':apercu.offre==='LIVRE_AUDIO_FR'?'Audio · Français':apercu.offre==='LIVRE_PDF_EN'?'PDF · Anglais':apercu.offre==='LIVRE_PDF_FR'?'PDF · Français':apercu.offre}</p>
    <p><strong>Compte bénéficiaire :</strong> {apercu.email||'Aucun compte confirmé correspondant.'}</p>
    <p><strong>Montant reçu :</strong> {apercu.montant??'Non fourni'} {apercu.devise} · <strong>Prix attendu :</strong> {apercu.prix??'Non fourni'} {apercu.devise_prix}</p>
    <p><strong>Contrôle :</strong> {apercu.controle==='montant_different'?'Montant différent du prix prévu':apercu.controle||'À vérifier'}</p>
    {apercu.statut==='acces_ouvert'?<p role="status">L’accès est déjà ouvert.</p>:apercu.eligible?<>
-    <p>Cette autorisation exceptionnelle ouvre uniquement ce livre au compte indiqué. Le montant reçu reste enregistré tel quel.</p>
+    <p>L’accès sera immédiat. L’e-mail de confirmation est pris en charge toutes les 5 minutes.</p>
     <label className="field"><span>Motif obligatoire</span><textarea value={motif} maxLength={500} rows={3} onChange={e=>{setMotif(e.target.value);setConfirme(false);}} placeholder="Exemple : exemplaire offert pour essai"/></label>
-    <label><input type="checkbox" checked={confirme} onChange={e=>setConfirme(e.target.checked)} disabled={busy}/> Je confirme l’ouverture de cet accès pour {apercu.email}.</label>
-    <button type="button" onClick={()=>void ouvrir()} disabled={busy||!confirme||motif.trim().length<5}><C nom="check" taille={18}/>{busy?'Ouverture…':'Délivrer les droits'}</button>
+    <label className="achat-confirmation-case"><input type="checkbox" checked={confirme} onChange={e=>setConfirme(e.target.checked)} disabled={busy}/> Je confirme l’ouverture de cet accès pour {apercu.email}.</label>
+    {(!confirme||motif.trim().length<5)&&<p className="achat-instruction">Pour activer le bouton, écrivez un motif d’au moins 5 caractères puis cochez la confirmation.</p>}
+    <button className="achat-activer" type="button" onClick={()=>void ouvrir()} disabled={busy||!confirme||motif.trim().length<5}><C nom="check" taille={18}/>{busy?'Ouverture…':'Délivrer les droits'}</button>
    </>:<p>Cette ouverture manuelle concerne les livres PDF et audio avec une commande vérifiée et un compte confirmé. Vérifiez le compte et l’offre.</p>}
   </>}
   {erreur&&<><p role="alert" className="error">{erreur}</p>{!apercu&&<button type="button" onClick={()=>setTentative(x=>x+1)}>Réessayer la vérification</button>}</>}

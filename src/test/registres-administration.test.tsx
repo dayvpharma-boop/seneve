@@ -23,8 +23,8 @@ it('le registre participants annonce sa portée et filtre les parcours réelleme
 });
 it('les achats sans compte confirmé refusent la délivrance et conservent le traitement existant',async()=>{
  const ouvrir=vi.fn();const data:Dashboard={...vide,relances:[],achats:[{payment_event_id:'A1',id_evenement:'V1',offre_id:'OFFRE',statut_traitement:'en_attente_compte',recu_le:'2026-10-16T08:00:00Z'}]};
- render(<RegistresAdministration {...base} page="achats" data={data} ouvrirDemandes={ouvrir}/>);await screen.findByText(/Cette ouverture manuelle concerne/);expect(screen.queryByRole('button',{name:'Délivrer les droits'})).not.toBeInTheDocument();expect(screen.getByRole('button',{name:'Confirmer la révocation'})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'Traiter une demande d’accès'}));expect(ouvrir).toHaveBeenCalledOnce();
- fireEvent.click(screen.getByRole('tab',{name:/À examiner/}));expect(screen.getByText('Aucun achat selon ces filtres.')).toBeInTheDocument();expect(screen.queryByText('Fiche achat V1')).not.toBeInTheDocument();
+ render(<RegistresAdministration {...base} page="achats" data={data} ouvrirDemandes={ouvrir}/>);fireEvent.click(screen.getByRole('button',{name:'Choisir cette commande'}));await screen.findByText(/Cette ouverture manuelle concerne/);expect(screen.queryByRole('button',{name:'Délivrer les droits'})).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:'Confirmer la révocation'})).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Traiter une demande d’accès'}));expect(ouvrir).toHaveBeenCalledOnce();
+ fireEvent.click(screen.getByRole('button',{name:'Revenir aux commandes'}));fireEvent.click(screen.getByRole('tab',{name:/À examiner/}));expect(screen.getByText('Aucun achat selon ces filtres.')).toBeInTheDocument();expect(screen.queryByText('Fiche achat V1')).not.toBeInTheDocument();
 });
 import {csvRegistre,pageRegistre} from '@/lib/registres';
 it('exporte seulement les champs opérationnels et neutralise les formules CSV',()=>{
@@ -57,6 +57,7 @@ const apercuLivre={email:'lecteur@example.invalid',montant:0,devise:'USD',prix:1
 it('ouvre le livre seulement après motif et confirmation et affiche le résultat du serveur',async()=>{
  rpc.mockResolvedValueOnce({data:apercuLivre,error:null}).mockResolvedValueOnce({data:{resultat:'acces_ouvert'},error:null});
  render(<RegistresAdministration {...base} page="achats" data={achatLivre}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Choisir cette commande'}));
  const bouton=await screen.findByRole('button',{name:'Délivrer les droits'});
  expect(bouton).toBeDisabled();
  fireEvent.change(screen.getByLabelText('Motif obligatoire'),{target:{value:'Exemplaire offert pour essai'}});
@@ -72,6 +73,7 @@ it('ouvre le livre seulement après motif et confirmation et affiche le résulta
 it('conserve la commande fermée et affiche une erreur si le serveur refuse',async()=>{
  rpc.mockResolvedValueOnce({data:apercuLivre,error:null}).mockResolvedValueOnce({data:null,error:{message:'Ouverture refusée par le serveur.'}});
  render(<RegistresAdministration {...base} page="achats" data={achatLivre}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Choisir cette commande'}));
  const bouton=await screen.findByRole('button',{name:'Délivrer les droits'});
  fireEvent.change(screen.getByLabelText('Motif obligatoire'),{target:{value:'Exemplaire offert'}});
  fireEvent.click(screen.getByRole('checkbox',{name:/Je confirme l’ouverture/}));
@@ -79,4 +81,20 @@ it('conserve la commande fermée et affiche une erreur si le serveur refuse',asy
  expect(await screen.findByRole('alert')).toHaveTextContent('Ouverture refusée par le serveur.');
  expect(screen.queryByText(/Accès ouvert. La personne peut recharger/)).not.toBeInTheDocument();
  await waitFor(()=>expect(bouton).toBeEnabled());
+});
+
+it('sur mobile, demande une sélection explicite et permet de revenir à une autre commande',async()=>{
+ const data={...achatLivre,achats:[...achatLivre.achats,{...achatLivre.achats[0],payment_event_id:'A2',id_evenement:'V2'}]};
+ rpc.mockResolvedValue({data:apercuLivre,error:null});
+ render(<RegistresAdministration {...base} page="achats" mobile data={data}/>);
+ expect(screen.queryByText('Fiche achat V1')).not.toBeInTheDocument();
+ expect(rpc).not.toHaveBeenCalled();
+ fireEvent.click(screen.getAllByRole('button',{name:'Choisir cette commande'})[1]);
+ expect(screen.getByText('Fiche achat V2')).toBeInTheDocument();
+ expect(screen.queryByText('Fiche achat V1')).not.toBeInTheDocument();
+ await screen.findByRole('button',{name:'Délivrer les droits'});
+ expect(rpc).toHaveBeenCalledWith('staff_livre_acces_manuel',{p_payment_event_id:'A2'});
+ fireEvent.click(screen.getByRole('button',{name:'Revenir aux commandes'}));
+ expect(screen.getAllByRole('button',{name:'Choisir cette commande'})).toHaveLength(2);
+ expect(screen.queryByText('Fiche achat V2')).not.toBeInTheDocument();
 });
