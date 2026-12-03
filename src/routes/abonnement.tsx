@@ -50,7 +50,7 @@ const REPERES:[RegExp,Pictogramme,string][]=[
  [/Coach/,'bulles','cyan'],[/Bilans|bilan mensuel|reviews|monthly review/i,'graphe','bleu'],[/SÉNEVÉ Finance/,'pieces','vert'],[/SÉNEVÉ Compte|SÉNEVÉ Account/,'compte','menthe'],
  [/audio/i,'casque','rose'],[/livre|book/i,'livre','orange'],[/Formation|training/i,'diplome','bleu'],[/recommandés|Recommended/,'etoile','mauve'],
  [/accompagnateur attitré|dedicated mentor/,'personne','or'],[/plan de croissance|growth plan/,'plan','vert'],[/appel|call/i,'appel','vert'],[/WhatsApp/,'message','vert'],
- [/prioritaires|Priority/,'eclair','orange'],[/Prière|Prayer/,'coeur','rose'],[/Encouragements|encouragement/,'coeur','rouge'],[/avantages de Sénevé Plus|Sénevé Plus benefits/,'tige','indigo'],
+ [/prioritaires|Priority/,'eclair','orange'],[/Prière|Prayer/,'coeur','rose'],[/Encouragements|encouragement/,'coeur','rouge'],[/Tout Sénevé Plus|Everything in Sénevé Plus/,'tige','indigo'],
  [/Nouveaux contenus|New content/,'etoile','mauve'],[/progression|progress/,'graphe','menthe'],[/7 Racines|7 Roots/,'graine','vert'],[/offrir|give|offert|free/i,'cadeau','orange'],[/Prix garanti|Price locked/,'cadenas','gris'],
 ];
 const repere=(texte:string):[Pictogramme,string]=>{const r=REPERES.find(([re])=>re.test(texte));return r?[r[1],r[2]]:['coche','gris'];};
