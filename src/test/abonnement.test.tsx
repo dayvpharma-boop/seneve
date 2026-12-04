@@ -168,3 +168,13 @@ it.each(['fr','en'])('affiche la durée du mois HD et distingue les autres droit
  fireEvent.click(screen.getByRole('radio',{name:langue==='en'?/Yearly benefits/:/Avantages annuels/}));
  expect(screen.queryByText(note)).not.toBeInTheDocument();
 });
+
+it.each(['fr','en'])('Les cadeaux ouvrent une demande, sans activation immédiate (%s)',async(langue)=>{
+ const en=langue==='en';
+ m.rpc.mockResolvedValue({data:{formule:'graine',liens:{},achats:[]},error:null});
+ afficher('/reglages/abonnement?lang='+langue);
+ expect(await screen.findByRole('link',{name:en?'Ask about giving access':'Demander à offrir un accès'}))
+  .toHaveAttribute('href','/aide?motif=offrir'+(en?'&lang=en':''));
+ expect(screen.getByText(en?/No access is activated at this step/:/Aucun accès n’est activé à cette étape/)).toBeInTheDocument();
+ expect(screen.queryByText(en?/receive a code and start right away/:/reçoit un code et commence aussitôt/)).toBeNull();
+});

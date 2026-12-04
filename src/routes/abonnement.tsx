@@ -203,8 +203,8 @@ export function Abonnement(){
   <h2 className="ab-section">{l('Faire un cadeau','Give a gift')}</h2>
   <section className="ab-carte ab-offrir" aria-label={l('Offrir un abonnement','Give a subscription')}>
    <Tuile nom="cadeau" teinte="orange" grande/>
-   <div><h3>{l('Offrir un mois de Sénevé','Give a month of Sénevé')}</h3><p>{l('À un proche, à ton église ou à quelqu’un qui ne peut pas payer. Il reçoit un code et commence aussitôt.','To someone close, your church or someone who cannot pay. They receive a code and start right away.')}</p>
-    <Link className="ab-bouton-s" to={`/aide?motif=offrir${en?'&lang=en':''}`}>{l('Offrir','Give')}</Link></div>
+   <div><h3>{l('Offrir un mois de Sénevé','Give a month of Sénevé')}</h3><p>{l('Tu veux offrir un accès à un proche ou soutenir quelqu’un qui ne peut pas payer ? Envoie une demande à l’équipe. Elle te précisera les modalités. Aucun accès n’est activé à cette étape.','Want to give someone access or support someone who cannot pay? Send a request to the team for details. No access is activated at this step.')}</p>
+    <Link className="ab-bouton-s" to={`/aide?motif=offrir${en?'&lang=en':''}`}>{l('Demander à offrir un accès','Ask about giving access')}</Link></div>
   </section>
 
   {/* 5. Paiement et achats */}
