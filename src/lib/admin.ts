@@ -1,11 +1,25 @@
 /** Interface administrateur : règles d'affichage partagées (page /admin). */
 
+export type SuiviAvantageAide = { request_id:string; echeance:string|null; premiere_reponse:string|null; bilan_annuel:boolean };
+
+export function statutSuiviAide(r:StaffRequest, maintenant=Date.now()):string|null {
+ const s=r.suivi;
+ if(!s?.echeance)return null;
+ const limite=Date.parse(s.echeance);
+ if(!Number.isFinite(limite))return null;
+ if(s.premiere_reponse){const t=Date.parse(s.premiere_reponse);if(Number.isFinite(t))return t<=limite?'Répondu dans les 24 h':'Répondu après 24 h';}
+ if(r.etat==='annulee')return 'Annulée sans réponse enregistrée';
+ if(r.etat==='resolue')return 'Clôturée sans réponse enregistrée';
+ return maintenant>=limite?'Réponse en retard':'Première réponse attendue';
+}
+
 export type StaffRequest = {
   request_id: string; cree_le: string; modifie_le: string; etat: string; motif: string;
   extraits_partages: string | null; reponse: string | null; affecte_a: string | null; affecte_email: string | null;
   prenom: string | null; langue: string; programme_id: string | null; email: string | null; whatsapp: string | null;
   /** Échange daté : réponses enregistrées de l'équipe et réponses du participant (migration 042). */
   messages?: EchangeAide[] | null;
+  suivi?: SuiviAvantageAide;
 };
 export type EchangeAide = { auteur: 'participant' | 'equipe'; texte: string; cree_le: string };
 export type TeamMember = { auth_user_id: string; email: string; prenom: string | null; roles: string[] };

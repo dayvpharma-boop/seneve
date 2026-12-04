@@ -142,6 +142,9 @@ export function Abonnement(){
      ...(['plus','accompagnement'].includes(actuelle)?[
       ['/acces','diplome',formationMensuelleActive?'Mes formations incluses':'Mes formations incluses · 30 et 90 jours',formationMensuelleActive?'My included training':'My included training · 30 and 90 days'],
      ]:[]),
+     ...(donnees.periode==='an'&&(actuelle==='plus'||actuelle==='accompagnement')?[
+      ['/aide?motif=bilan_annuel','graphe','Demander mon bilan annuel','Request my yearly review'],
+     ]:[]),
      ...(actuelle==='accompagnement'?[
       ['/aide?motif=suivi_abonnement','personne','Organiser mon accompagnement personnel','Arrange my personal mentoring'],
      ]:[]),

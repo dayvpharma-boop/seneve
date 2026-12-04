@@ -24,9 +24,10 @@ import {IconePilotage} from '@/components/IconePilotage';
 import { IconeConfidentialite } from '@/components/IconeConfidentialite';
 import { PilotageAdmin } from '@/components/PilotageAdmin';
 import { EchangesDemande } from '@/components/EchangesDemande';
+import { SuiviDemandeAide } from '@/components/SuiviDemandeAide';
 import { SuppressionCompte } from '@/components/SuppressionCompte';
 import { formatDateHeure } from '@/lib/journal';
-import { ETATS_EQUIPE, ETAT_LIBELLE, REPONSE_MAX, erreurAdmin, filtrer, lienWhatsApp, type Filtre, type StaffRequest, type TeamMember } from '@/lib/admin';
+import { ETATS_EQUIPE, ETAT_LIBELLE, REPONSE_MAX, erreurAdmin, filtrer, lienWhatsApp, type Filtre, type StaffRequest, type SuiviAvantageAide, type TeamMember } from '@/lib/admin';
 
 type Me = { roles: string[]; admin: boolean };
 type Loaded = { authId:string; prenom:string; me: Me; requests: StaffRequest[]; team: TeamMember[] };
@@ -38,13 +39,20 @@ async function load(): Promise<Loaded | 'no-session' | 'no-access'> {
   if (me.error) throw me.error;
   const m = (me.data ?? { roles: [], admin: false }) as Me;
   if (!m.admin && !m.roles?.length) return 'no-access';
-  const [r, t] = await Promise.all([
+  const [r, t, suivi] = await Promise.all([
     supabase.rpc('staff_list_help_requests'),
     m.admin ? supabase.rpc('staff_list_team') : Promise.resolve({ data: [], error: null }),
+    Promise.resolve(supabase.rpc('staff_suivi_avantages_aide')).catch(()=>({data:null,error:true})),
   ]);
   if (r.error) throw r.error;
   if (t.error) throw t.error;
-  return { authId:s.session.user?.id??'', prenom: typeof s.session.user?.user_metadata?.prenom==='string'?s.session.user.user_metadata.prenom:'Équipe SÉNEVÉ', me: m, requests: (r.data ?? []) as StaffRequest[], team: (t.data ?? []) as TeamMember[] };
+  return { authId:s.session.user?.id??'', prenom: typeof s.session.user?.user_metadata?.prenom==='string'?s.session.user.user_metadata.prenom:'Équipe SÉNEVÉ', me: m, requests: rattacherSuivi((r.data ?? []) as StaffRequest[],suivi.error?null:suivi.data), team: (t.data ?? []) as TeamMember[] };
+}
+
+function rattacherSuivi(rows:StaffRequest[], suivi:unknown):StaffRequest[]{
+ if(!Array.isArray(suivi))return rows;
+ const index=new Map<string,SuiviAvantageAide>((suivi as SuiviAvantageAide[]).map(s=>[s.request_id,s]));
+ return rows.map(row=>({...row,suivi:index.get(row.request_id)}));
 }
 
 export function Admin() {
@@ -130,6 +138,7 @@ function RequestAdmin({ request, admin, team, onSaved,maquette=false }: { maquet
     <p className="tag">{ETAT_LIBELLE[request.etat] ?? request.etat}</p>
     <p className="muted">{formatDateHeure(request.cree_le, 'fr-FR')} · {request.prenom || 'Sans prénom'} · {request.langue === 'en' ? 'anglais' : 'français'}{request.programme_id ? ` · ${request.programme_id}` : ''}</p>
     <p className="day-text">{request.motif}</p>
+    <SuiviDemandeAide demande={request}/>
     <EchangesDemande messages={request.messages} />
     {request.extraits_partages && <details><summary className="muted">Notes jointes par le participant</summary><p className="day-text">{request.extraits_partages}</p></details>}
     <p className="muted">

@@ -60,8 +60,8 @@ function apercu(texte: string): string {
   return t.length > 90 ? `${t.slice(0, 90)}…` : t;
 }
 
-const SUJETS={fr:['Mon parcours','Mon compte','Mon achat','Autre'],en:['My journey','My account','My purchase','Other']} as const;
-const CLE_SUJETS=['parcours','compte','achat','autre'];
+const SUJETS={fr:['Mon parcours','Mon compte','Mon achat','Autre','Bilan annuel'],en:['My journey','My account','My purchase','Other','Yearly review']} as const;
+const CLE_SUJETS=['parcours','compte','achat','autre','bilan_annuel'];
 const MODELES: Record<'fr' | 'en', Record<string, string>> = {
   fr: {
     'suppression-compte': 'Je souhaite demander la suppression de mon compte SÉNEVÉ.',
@@ -69,6 +69,7 @@ const MODELES: Record<'fr' | 'en', Record<string, string>> = {
     'export-donnees': 'Je souhaite recevoir une copie de toutes mes données personnelles.',
     accompagnement: 'Je souhaite demander une place dans la formule Accompagnement.',
     suivi_abonnement: 'Mon abonnement Accompagnement est actif. Je souhaite organiser mon suivi : accompagnateur, plan personnel, appel mensuel et contact WhatsApp.',
+    bilan_annuel: 'Je souhaite demander mon bilan annuel personnalisé. Voici les points que je voudrais aborder :',
     offrir: 'Je souhaite offrir un mois de Sénevé à quelqu’un.',
     paiement: 'J’ai une question sur un paiement.',
   },
@@ -78,6 +79,7 @@ const MODELES: Record<'fr' | 'en', Record<string, string>> = {
     'export-donnees': 'I would like to receive a copy of all my personal data.',
     accompagnement: 'I would like to ask for a place in the Mentoring plan.',
     suivi_abonnement: 'My Mentoring subscription is active. I would like to arrange my support: dedicated mentor, personal plan, monthly call and WhatsApp contact.',
+    bilan_annuel: 'I would like to request my personal yearly review. Here are the points I would like to discuss:',
     offrir: 'I would like to give a month of Sénevé to someone.',
     paiement: 'I have a question about a payment.',
   },
@@ -95,7 +97,7 @@ function AideDuCompte({ userId }: { userId: string }) {
   const [motif, setMotif] = useState(() => draft.read('aide', userId));
   const motifPersonnalise = useRef(Boolean(motif));
   const [parcours, setParcours] = useState(params.get('inscription') ?? '');
-  const [sujet,setSujet]=useState(()=>{const v=draft.read('aide:sujet', userId);return CLE_SUJETS.includes(v)?v:params.has('motif')?'compte':'parcours';});
+  const [sujet,setSujet]=useState(()=>{const v=draft.read('aide:sujet', userId);return params.get('motif')==='bilan_annuel'?'bilan_annuel':CLE_SUJETS.includes(v)?v:params.has('motif')?'compte':'parcours';});
   const [notes, setNotes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

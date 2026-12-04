@@ -194,3 +194,11 @@ it.each(['fr','en'])('Le prix annuel couvre les 12 mois payés, pas le renouvell
  expect(screen.getByText(info)).toBeInTheDocument();
  expect(screen.queryByText(en?/Price locked/:/Prix garanti/)).not.toBeInTheDocument();
 });
+
+it.each(['fr','en'])('Bilan personnalisé : raccourci réservé au forfait annuel actif (%s)',async(langue)=>{
+ const en=langue==='en';
+ m.rpc.mockResolvedValue({data:{formule:'plus',periode:'an',debut:iso(-3),fin:iso(340),liens:{}},error:null});
+ afficher('/reglages/abonnement?lang='+langue);
+ expect(await screen.findByRole('link',{name:en?'Request my yearly review':'Demander mon bilan annuel'}))
+  .toHaveAttribute('href','/aide?motif=bilan_annuel'+(en?'&lang=en':''));
+});

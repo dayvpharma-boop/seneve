@@ -160,3 +160,21 @@ describe('Administration sans connexion', () => {
     expect(screen.queryByText('Session expirée')).not.toBeInTheDocument();
   });
 });
+
+it('Filtre les demandes Accompagnement et affiche la trame du bilan sans envoyer de réponse',async()=>{
+ results['staff_me']={data:{roles:['administrateur'],admin:true},error:null};
+ results['staff_list_team']={data:[],error:null};
+ results['staff_dashboard']={data:dashboard,error:null};
+ results['staff_list_help_requests']={data:[req({motif:'Demande prioritaire'}),req({request_id:'B1',prenom:'Belinda',motif:'Demande de bilan'}),req({request_id:'N1',prenom:'Patrick',motif:'Demande ordinaire'})],error:null};
+ results['staff_suivi_avantages_aide']={data:[{request_id:'R1',echeance:'2026-10-14T13:42:00Z',premiere_reponse:'2026-10-14T14:00:00Z',bilan_annuel:false},{request_id:'B1',echeance:null,premiere_reponse:null,bilan_annuel:true}],error:null};
+ page('/admin?vue=demandes');
+ const filtre=await screen.findByRole('combobox',{name:'Filtrer par suivi'});
+ expect(screen.getAllByText(/Répondu après 24 h/).length).toBeGreaterThan(0);
+ fireEvent.change(filtre,{target:{value:'prioritaires'}});
+ expect(screen.queryByText('Patrick')).not.toBeInTheDocument();
+ expect(screen.queryByText('Belinda')).not.toBeInTheDocument();
+ fireEvent.change(filtre,{target:{value:'bilans'}});
+ expect(screen.getByText('Trame du bilan annuel personnalisé')).toBeInTheDocument();
+ expect(screen.queryByText('Marie')).not.toBeInTheDocument();
+ expect(calls.some(c=>c.name==='staff_update_help_request')).toBe(false);
+});
