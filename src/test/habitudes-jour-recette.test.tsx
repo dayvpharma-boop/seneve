@@ -1,3 +1,4 @@
+import {effacerMemoire,garderEnMemoire,lireEnMemoire} from '@/lib/memoire-pages';
 import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 const mocks=vi.hoisted(()=>({charger:vi.fn(),rpc:vi.fn()}));
@@ -8,7 +9,7 @@ const utilisateur='10000000-0000-4000-8000-000000000001',enrollment='20000000-00
 const occurrence={occurrence_id:activite,enrollment_id:enrollment,version:1,date_locale:'2026-10-26',requise:true};
 const jour={userId:utilisateur,date:'2026-10-26',jour:1,activites:[{occurrence,consigne:'Gratitude du matin',critere:'Déclaration volontaire',heure:'05:50'}]};
 function ouvrir(){return render(<ActivitesJourRecette enrollmentId={enrollment} participantId="P1" dateLocale="2026-10-26" langue="fr"/>);}
-beforeEach(()=>{sessionStorage.clear();mocks.charger.mockReset().mockResolvedValue(jour);mocks.rpc.mockReset();});afterEach(cleanup);
+beforeEach(()=>{effacerMemoire();sessionStorage.clear();mocks.charger.mockReset().mockResolvedValue(jour);mocks.rpc.mockReset();});afterEach(cleanup);
 it('ne compte rien au chargement et ne propose aucune aide ou coach',async()=>{
  ouvrir();await screen.findByRole('heading',{name:'Gratitude du matin'});expect(screen.getByRole('progressbar')).toHaveAttribute('value','0');expect(screen.getByRole('heading',{name:'Commencer avec ce qui est possible'})).toBeVisible();expect(mocks.rpc).not.toHaveBeenCalled();expect(screen.queryByRole('button',{name:/aide|coach/i})).toBeNull();
 });
@@ -85,6 +86,10 @@ it('montre un agenda en lecture seule au retour puis efface l’aperçu si la v�
  const premier=render(<ActivitesJourRecette {...props}/>);
  await screen.findByRole('button',{name:'J’ai réalisé cette activité'});
  premier.unmount();
+ const cle='habitudes:lecture:'+enrollment+':P1:2026-10-26';
+ const originale=lireEnMemoire(cle,utilisateur);
+ expect(originale).not.toBeNull();
+ garderEnMemoire(cle,utilisateur,originale!.donnees,Date.now()-50000);
  let refuser!:(erreur:Error)=>void;
  mocks.charger.mockReturnValueOnce(new Promise((_resolve,reject)=>{refuser=reject;}));
  render(<ActivitesJourRecette {...props}/>);
@@ -106,4 +111,32 @@ it('remplace un chargement bloqué par un bouton Réessayer',()=>{
   expect(screen.getByRole('alert')).toHaveTextContent('Les activités ne peuvent pas être vérifiées');
   expect(screen.getByRole('button',{name:'Actualiser les activités'})).toBeVisible();
  }finally{cleanup();vi.useRealTimers();}
+});
+
+it('un retour immédiat réutilise uniquement la journée déjà confirmée du même compte',async()=>{
+ const props={compteId:utilisateur,enrollmentId:enrollment,participantId:'P1',dateLocale:'2026-10-26',langue:'fr',finExclue:new Date(Date.now()+60000).toISOString()};
+ const premier=render(<ActivitesJourRecette {...props}/>);
+ await screen.findByRole('button',{name:'J’ai réalisé cette activité'});
+ expect(mocks.charger).toHaveBeenCalledTimes(1);
+ premier.unmount();
+ const retour=render(<ActivitesJourRecette {...props}/>);
+ expect(screen.getByRole('button',{name:'J’ai réalisé cette activité'})).toBeVisible();
+ expect(screen.queryByText('Vérification des activités…')).not.toBeInTheDocument();
+ expect(mocks.charger).toHaveBeenCalledTimes(1);
+ retour.unmount();
+ mocks.charger.mockReturnValueOnce(new Promise(()=>{}));
+ render(<ActivitesJourRecette {...props} compteId="autre"/>);
+ expect(screen.queryByText(/Gratitude du matin/)).not.toBeInTheDocument();
+ expect(mocks.charger).toHaveBeenCalledTimes(2);
+});
+
+it('n’utilise pas une journée gardée si la période vient de se terminer',async()=>{
+ const props={compteId:utilisateur,enrollmentId:enrollment,participantId:'P1',dateLocale:'2026-10-26',langue:'fr',finExclue:new Date(Date.now()+60000).toISOString()};
+ const premier=render(<ActivitesJourRecette {...props}/>);
+ await screen.findByRole('button',{name:'J’ai réalisé cette activité'});
+ premier.unmount();
+ mocks.charger.mockReturnValueOnce(new Promise(()=>{}));
+ render(<ActivitesJourRecette {...props} finExclue={new Date(Date.now()-1000).toISOString()}/>);
+ expect(screen.queryByText(/Gratitude du matin/)).not.toBeInTheDocument();
+ expect(mocks.charger).toHaveBeenCalledTimes(2);
 });

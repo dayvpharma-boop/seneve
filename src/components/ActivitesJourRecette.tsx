@@ -1,4 +1,4 @@
-import {garderEnMemoire,lireEnMemoire,invaliderEnMemoire} from '@/lib/memoire-pages';
+import {garderEnMemoire,lireEnMemoire,invaliderEnMemoire,modifierEnMemoire} from '@/lib/memoire-pages';
 import {EN_PAUSE_LE_DIMANCHE,estDimanche} from '@/lib/habitudes-dimanche';
 import {RepereDureeHabitudes,aRepereDuree} from './RepereDureeHabitudes';
 import {CultesSemaineHabitudes} from './CultesSemaineHabitudes';
@@ -53,6 +53,8 @@ export function grouperJournee<T extends {etat?:{etat?:string}|null}>(journee:T[
   :{faites:groupes.slice(0,i).flat(),enCours:groupes[i]!,suivantes:groupes.slice(i+1).flat()};
 }
 
+const RETOUR_RECENT_MS=45000;
+
 export function ActivitesJourRecette({enrollmentId,participantId,dateLocale,langue,fuseau='Africa/Kinshasa',finExclue=null,copie,avantDefis,compteId}:{compteId?:string;enrollmentId:string;participantId:string;dateLocale:string;langue:string;fuseau?:string;finExclue?:string|null;
  /** Sans réseau : journée gardée sur l'appareil (décision du 29/10/2026). Aucun appel serveur pour l'afficher. */
  copie?:CopieJourHd;
@@ -60,24 +62,33 @@ export function ActivitesJourRecette({enrollmentId,participantId,dateLocale,lang
  avantDefis?:ReactNode}){
  const horsLigne=Boolean(copie);
  const en=langue==='en',l=(fr:string,english:string)=>en?english:fr;
- const [lecture,setLecture]=useState<{cle:string;data:JourRecette}|null>(null),[erreur,setErreur]=useState(false),[tour,setTour]=useState(0);
+ const cle=`${enrollmentId}:${participantId}:${dateLocale}`;
+ const cleApercu='habitudes:agenda:'+cle;
+ const cleLecture='habitudes:lecture:'+cle;
+ const fin=finExclue?Date.parse(finExclue):null;
+ const autoriseReprise=!!compteId&&!copie&&fin!==null&&fin>Date.now();
+ const relireRecente=()=>{
+  if(!autoriseReprise||!compteId)return null;
+  const e=lireEnMemoire<JourRecette>(cleLecture,compteId);
+  return e&&e.donnees.userId===compteId&&e.donnees.date===dateLocale&&Date.now()-e.le<RETOUR_RECENT_MS?e.donnees:null;
+ };
+ const [lecture,setLecture]=useState<{cle:string;data:JourRecette}|null>(()=>{const d=relireRecente();return d?{cle,data:d}:null;});
+ const [erreur,setErreur]=useState(false),[tour,setTour]=useState(0);
  const [revision,setRevision]=useState(0),[maintenant,setMaintenant]=useState(Date.now);
  const [moment,setMoment]=useState<string|null>(null);
  const [priereId,setPriereId]=useState<string|null>(null),[lecturesOuvertes,setLecturesOuvertes]=useState(false),[lectureInitialeId,setLectureInitialeId]=useState<string|null>(null);
- const cle=`${enrollmentId}:${participantId}:${dateLocale}`;
- const cleApercu='habitudes:agenda:'+cle;
- // Aperçu en mémoire uniquement : aucun bouton ou contenu de lecture n'est réutilisé avant la vérification.
- const dernier=compteId&&!copie&&finExclue&&Date.parse(finExclue)>maintenant
-  ?lireEnMemoire<{heure:string;consigne:string}[]>(cleApercu,compteId):null;
+ const dernier=autoriseReprise&&compteId?lireEnMemoire<{heure:string;consigne:string}[]>(cleApercu,compteId):null;
  const apercu=dernier&&maintenant-dernier.le<5*60000?dernier.donnees:null;
  useEffect(()=>{setLecturesOuvertes(false);setLectureInitialeId(null);},[cle]);
  useEffect(()=>{
   if(copie){setLecture({cle,data:copie.data});setErreur(false);return;}
+  const recente=tour===0?relireRecente():null;
+  if(recente){setLecture({cle,data:recente});setErreur(false);return;}
   let vivant=true;
   setLecture(null);setErreur(false);
   const echec=()=>{
    if(!vivant)return;
-   if(compteId)invaliderEnMemoire(cleApercu,compteId);
+   if(compteId){invaliderEnMemoire(cleApercu,compteId);invaliderEnMemoire(cleLecture,compteId);}
    setLecture(null);setErreur(true);
   };
   const delai=window.setTimeout(echec,12000);
@@ -86,14 +97,15 @@ export function ActivitesJourRecette({enrollmentId,participantId,dateLocale,lang
    if(compteId&&data.userId!==compteId){echec();return;}
    if(compteId)garderEnMemoire(cleApercu,compteId,[...data.activites].sort((a,b)=>a.heure.localeCompare(b.heure))
     .slice(0,3).map(a=>({heure:a.heure,consigne:a.consigne})));
+   if(compteId&&fin!==null&&fin>Date.now())garderEnMemoire(cleLecture,compteId,data);
    setLecture({cle,data});setErreur(false);
   }).catch(echec).finally(()=>window.clearTimeout(delai));
   return()=>{vivant=false;window.clearTimeout(delai);};
- },[cle,cleApercu,tour,copie,compteId]);
+ },[cle,cleApercu,cleLecture,tour,copie,compteId,fin]);
  // Copie de la journée pour la consultation hors connexion : réécrite à chaque lecture et à chaque déclaration confirmée.
- useEffect(()=>{if(copie||lecture?.cle!==cle)return;enregistrerCopieJourHd(lecture.data.userId,{enrollmentId,participantId,dateLocale,fuseau,finExclue,data:lecture.data});},[lecture,copie,cle,enrollmentId,participantId,dateLocale,fuseau,finExclue]);
+ useEffect(()=>{if(copie||lecture?.cle!==cle)return;if(compteId===lecture.data.userId)modifierEnMemoire<JourRecette>(cleLecture,compteId,()=>lecture.data);enregistrerCopieJourHd(lecture.data.userId,{enrollmentId,participantId,dateLocale,fuseau,finExclue,data:lecture.data});},[lecture,copie,cle,cleLecture,compteId,enrollmentId,participantId,dateLocale,fuseau,finExclue]);
  useEffect(()=>{const t=window.setInterval(()=>setMaintenant(Date.now()),60000);return()=>window.clearInterval(t);},[]);
- const data=lecture?.cle===cle?lecture.data:null;
+ const data=lecture?.cle===cle&&(!compteId||lecture.data.userId===compteId)?lecture.data:null;
  // Demande de Dr Justin (03/11/2026) : un rappel touché (#hd-activite-<id>) ouvre directement son activité :
  // la prière dans son lecteur, la Bible dans la lecture du jour, sinon la carte de l'activité, mise en évidence.
  const cibleOuverte=useRef<string|null>(null);
