@@ -457,6 +457,7 @@ function EspaceDuCompte({ userId }: { userId: string }) {
     const en=enr.langue==='en';
     const repereHabitudes=<p className="today-parcours today-hd-repere">{enr.nom} · {T.jourSur(current,total)} · {en?'Week':'Semaine'} {Math.ceil(current/7)}</p>;
     const periodesEnr=data.periodesHabitudes?.[enr.enrollment_id];
+    const periodeCourante=periodesEnr?.find(p=>Date.parse(p.debut)<=Date.now()&&Date.now()<Date.parse(p.fin_exclue));
     const date_locale=periodesEnr?.length?dateDuJourHabitudes(enr.date_debut,calendrierPeriodes(enr.date_debut,periodesEnr,data.fuseauHabitudes??'Africa/Kinshasa',enr.duree).debuts,current)
       :new Date(Date.UTC(Number(enr.date_debut.slice(0,4)),Number(enr.date_debut.slice(5,7))-1,Number(enr.date_debut.slice(8,10))+current-1)).toISOString().slice(0,10);
     const duJour=contents.filter(c=>c.jour===current&&c.langue===enr.langue).sort((a,b)=>a.numero_message-b.numero_message);
@@ -468,7 +469,7 @@ function EspaceDuCompte({ userId }: { userId: string }) {
       // Style iPhone validé le 04/11/2026 : la carte photo générique et le repère texte laissent place aux anneaux et à la carte du jour.
       return page(enr.langue,<>{header()}{tabs}<div className="hd-stitch bg-hd-background rounded-2xl overflow-hidden">
         {rappelsHabitudesActifs()&&<div className="px-hd-margin pt-hd-space-md"><FuseauVoyage langue={enr.langue}/></div>}
-        <ActivitesJourRecette key={`${enr.enrollment_id}:${date_locale}`} enrollmentId={enr.enrollment_id} participantId={data.participantId} dateLocale={date_locale} langue={enr.langue} fuseau={data.fuseauHabitudes??'Africa/Kinshasa'} avantDefis={<RaccourcisHabitudes titre={en?'My habits':'Mes habitudes'} liens={raccourcisHabitudes(en, enr.enrollment_id, compteurFideliteActif())}/>}/>
+        <ActivitesJourRecette key={`${enr.enrollment_id}:${date_locale}`} enrollmentId={enr.enrollment_id} participantId={data.participantId} compteId={userId} finExclue={periodeCourante?.fin_exclue} dateLocale={date_locale} langue={enr.langue} fuseau={data.fuseauHabitudes??'Africa/Kinshasa'} avantDefis={<RaccourcisHabitudes titre={en?'My habits':'Mes habitudes'} liens={raccourcisHabitudes(en, enr.enrollment_id, compteurFideliteActif())}/>}/>
       </div>{footer(enr.langue)}</>,'journee-nouvelle ios');
     // Sans réseau (décision du 29/10/2026) : la journée HD gardée sur cet appareil, relue et notée comme en ligne.
     const copieHd=horsLigne&&!paused&&!cloture&&!habitudesTerminees&&estProgrammeHdReel(enr.programme_id)&&current===day&&enr.etat==='active'?copiesJourHdValides(userId).find(c=>c.enrollmentId===enr.enrollment_id):undefined;

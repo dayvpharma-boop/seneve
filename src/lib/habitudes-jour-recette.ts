@@ -35,11 +35,13 @@ export async function chargerJourRecette(enrollmentId:string,participantId:strin
  if(horaires.date_locale!==dateLocale)throw Error('Journée à actualiser');
  // Jour du parcours d'après les périodes d'accès : identique au jour civil sans coupure, reprise après un retard.
  const debuts=await debutsDe(periodes,enr.date_debut,horaires.fuseau);
- const finance=enr.version>=2?await lireHabitudesFinancieres(enrollmentId,dateLocale):null;
  const jourCivil=jourHabitudes(enr.date_debut,debuts,dateLocale);
  const moisEnCours=[...debuts].sort((a,b)=>b.mois-a.mois).find(x=>x.debut<=dateLocale)?.mois;
  if(!Number.isInteger(jourCivil)||jourCivil<1||jourCivil>JOURS_MAX)throw Error('Jour hors parcours');
- const c=await supabase.from('contents').select('content_id').eq('programme_id',enr.programme_id).eq('version',enr.version).eq('langue',enr.langue).eq('jour',jourCivil);
+ const [c,finance]=await Promise.all([
+  supabase.from('contents').select('content_id').eq('programme_id',enr.programme_id).eq('version',enr.version).eq('langue',enr.langue).eq('jour',jourCivil),
+  enr.version>=2?lireHabitudesFinancieres(enrollmentId,dateLocale):null,
+ ]);
  if(c.error||c.data?.length!==1)throw Error('Journée non publiée');
  const a=await supabase.from('activities').select('activity_id,consigne,critere_realisation,note_source,obligatoire').eq('content_id',c.data[0]!.content_id).eq('type_activite','action');
  if(a.error)throw Error('Lecture indisponible');

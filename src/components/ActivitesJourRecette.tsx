@@ -1,3 +1,4 @@
+import {garderEnMemoire,lireEnMemoire,invaliderEnMemoire} from '@/lib/memoire-pages';
 import {EN_PAUSE_LE_DIMANCHE,estDimanche} from '@/lib/habitudes-dimanche';
 import {RepereDureeHabitudes,aRepereDuree} from './RepereDureeHabitudes';
 import {CultesSemaineHabitudes} from './CultesSemaineHabitudes';
@@ -52,7 +53,7 @@ export function grouperJournee<T extends {etat?:{etat?:string}|null}>(journee:T[
   :{faites:groupes.slice(0,i).flat(),enCours:groupes[i]!,suivantes:groupes.slice(i+1).flat()};
 }
 
-export function ActivitesJourRecette({enrollmentId,participantId,dateLocale,langue,fuseau='Africa/Kinshasa',finExclue=null,copie,avantDefis}:{enrollmentId:string;participantId:string;dateLocale:string;langue:string;fuseau?:string;finExclue?:string|null;
+export function ActivitesJourRecette({enrollmentId,participantId,dateLocale,langue,fuseau='Africa/Kinshasa',finExclue=null,copie,avantDefis,compteId}:{compteId?:string;enrollmentId:string;participantId:string;dateLocale:string;langue:string;fuseau?:string;finExclue?:string|null;
  /** Sans réseau : journée gardée sur l'appareil (décision du 29/10/2026). Aucun appel serveur pour l'afficher. */
  copie?:CopieJourHd;
  /** Raccourcis « Mes habitudes », placés juste avant « Suivre mes défis facultatifs » (demande du 08/11/2026). */
@@ -64,8 +65,31 @@ export function ActivitesJourRecette({enrollmentId,participantId,dateLocale,lang
  const [moment,setMoment]=useState<string|null>(null);
  const [priereId,setPriereId]=useState<string|null>(null),[lecturesOuvertes,setLecturesOuvertes]=useState(false),[lectureInitialeId,setLectureInitialeId]=useState<string|null>(null);
  const cle=`${enrollmentId}:${participantId}:${dateLocale}`;
+ const cleApercu='habitudes:agenda:'+cle;
+ // Aperçu en mémoire uniquement : aucun bouton ou contenu de lecture n'est réutilisé avant la vérification.
+ const dernier=compteId&&!copie&&finExclue&&Date.parse(finExclue)>maintenant
+  ?lireEnMemoire<{heure:string;consigne:string}[]>(cleApercu,compteId):null;
+ const apercu=dernier&&maintenant-dernier.le<5*60000?dernier.donnees:null;
  useEffect(()=>{setLecturesOuvertes(false);setLectureInitialeId(null);},[cle]);
- useEffect(()=>{if(copie){setLecture({cle,data:copie.data});setErreur(false);return;}let vivant=true;setLecture(null);setErreur(false);void chargerJourRecette(enrollmentId,participantId,dateLocale).then(data=>{if(vivant)setLecture({cle,data});}).catch(()=>{if(vivant)setErreur(true);});return()=>{vivant=false;};},[cle,tour,copie]);
+ useEffect(()=>{
+  if(copie){setLecture({cle,data:copie.data});setErreur(false);return;}
+  let vivant=true;
+  setLecture(null);setErreur(false);
+  const echec=()=>{
+   if(!vivant)return;
+   if(compteId)invaliderEnMemoire(cleApercu,compteId);
+   setLecture(null);setErreur(true);
+  };
+  const delai=window.setTimeout(echec,12000);
+  void chargerJourRecette(enrollmentId,participantId,dateLocale).then(data=>{
+   if(!vivant)return;
+   if(compteId&&data.userId!==compteId){echec();return;}
+   if(compteId)garderEnMemoire(cleApercu,compteId,[...data.activites].sort((a,b)=>a.heure.localeCompare(b.heure))
+    .slice(0,3).map(a=>({heure:a.heure,consigne:a.consigne})));
+   setLecture({cle,data});setErreur(false);
+  }).catch(echec).finally(()=>window.clearTimeout(delai));
+  return()=>{vivant=false;window.clearTimeout(delai);};
+ },[cle,cleApercu,tour,copie,compteId]);
  // Copie de la journée pour la consultation hors connexion : réécrite à chaque lecture et à chaque déclaration confirmée.
  useEffect(()=>{if(copie||lecture?.cle!==cle)return;enregistrerCopieJourHd(lecture.data.userId,{enrollmentId,participantId,dateLocale,fuseau,finExclue,data:lecture.data});},[lecture,copie,cle,enrollmentId,participantId,dateLocale,fuseau,finExclue]);
  useEffect(()=>{const t=window.setInterval(()=>setMaintenant(Date.now()),60000);return()=>window.clearInterval(t);},[]);
@@ -110,6 +134,13 @@ export function ActivitesJourRecette({enrollmentId,participantId,dateLocale,lang
   <div className="bg-hd-surface-container-lowest rounded-2xl p-hd-space-md shadow-[0_2px_10px_rgba(29,28,19,0.04)] flex flex-col gap-hd-space-sm">
    <div className="flex items-center gap-2 text-hd-on-surface"><IconeHD nom="cloud_off" className="text-[20px] text-hd-secondary"/><p role="alert" className="font-hd-body-md text-hd-body-md">{l('Les activités ne peuvent pas être vérifiées. Actualise avant de déclarer une action.','Activities cannot be verified. Refresh before recording an action.')}</p></div>
    <button type="button" className="min-h-[48px] bg-hd-secondary text-hd-on-secondary font-hd-label-lg text-hd-label-lg font-medium rounded-xl flex items-center justify-center gap-2" onClick={()=>setTour(t=>t+1)}><IconeHD nom="refresh" className="text-[20px]"/>{l('Actualiser les activités','Refresh activities')}</button>
+  </div>
+ </section>;
+ if(!data&&apercu?.length)return <section className="px-hd-margin py-hd-space-md" aria-labelledby="hd-apercu">
+  <div className="rounded-2xl bg-hd-surface-container-lowest p-hd-space-md">
+   <h2 id="hd-apercu" className="font-hd-headline-sm">{l('Mes activités du jour','My activities today')}</h2>
+   <ul>{apercu.map((a,i)=><li key={i} className="py-2"><time>{a.heure}</time> · {a.consigne}</li>)}</ul>
+   <p role="status" className="text-hd-on-surface-variant">{l('Vérification des activités…','Checking activities…')}</p>
   </div>
  </section>;
  if(!data)return <p role="status" className="px-hd-margin py-hd-space-md font-hd-body-md text-hd-body-md text-hd-on-surface-variant">{l('Chargement des activités…','Loading activities…')}</p>;

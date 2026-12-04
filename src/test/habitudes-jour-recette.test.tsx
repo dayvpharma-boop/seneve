@@ -79,3 +79,31 @@ it('affiche le défi approuvé de la semaine, et le même défi au mois 2 avec l
  expect(await screen.findByRole('heading',{name:'Choisir la suite avec clarté'})).toBeVisible();
  expect(screen.getByText('De quelle aide as-tu encore besoin ?')).toBeInTheDocument();
 });
+
+it('montre un agenda en lecture seule au retour puis efface l’aperçu si la vérification échoue',async()=>{
+ const props={compteId:utilisateur,enrollmentId:enrollment,participantId:'P1',dateLocale:'2026-10-26',langue:'fr',finExclue:new Date(Date.now()+60000).toISOString()};
+ const premier=render(<ActivitesJourRecette {...props}/>);
+ await screen.findByRole('button',{name:'J’ai réalisé cette activité'});
+ premier.unmount();
+ let refuser!:(erreur:Error)=>void;
+ mocks.charger.mockReturnValueOnce(new Promise((_resolve,reject)=>{refuser=reject;}));
+ render(<ActivitesJourRecette {...props}/>);
+ expect(screen.getByText(/Gratitude du matin/)).toBeVisible();
+ expect(screen.queryByText('Chargement des activités…')).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'J’ai réalisé cette activité'})).not.toBeInTheDocument();
+ await act(async()=>refuser(new Error('accès non vérifié')));
+ expect(screen.getByRole('alert')).toBeVisible();
+ expect(screen.queryByText(/Gratitude du matin/)).not.toBeInTheDocument();
+});
+
+it('remplace un chargement bloqué par un bouton Réessayer',()=>{
+ vi.useFakeTimers();
+ try{
+  mocks.charger.mockReturnValueOnce(new Promise(()=>{}));
+  ouvrir();
+  expect(screen.getByRole('status')).toHaveTextContent('Chargement des activités…');
+  act(()=>vi.advanceTimersByTime(12000));
+  expect(screen.getByRole('alert')).toHaveTextContent('Les activités ne peuvent pas être vérifiées');
+  expect(screen.getByRole('button',{name:'Actualiser les activités'})).toBeVisible();
+ }finally{cleanup();vi.useRealTimers();}
+});
