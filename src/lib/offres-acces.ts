@@ -18,6 +18,12 @@ export function etatDroit(d:DroitAcces,now=Date.now()):'actif'|'expire'|'ferme'|
  if(d.fin!==null){const fin=Date.parse(d.fin);if(!Number.isFinite(fin))return 'attente';if(fin<=now)return 'expire';}
  return 'actif';
 }
+/** Seulement un abonnement acheté, vérifié et déjà inscrit dans la file du compte. */
+export function abonnementProgramme(d:DroitAcces,now=Date.now()):boolean{
+ const debut=Date.parse(d.debut),fin=d.fin===null?NaN:Date.parse(d.fin);
+ return d.origine==='achat'&&d.etat==='actif'&&/^ABONNEMENT_(SENEVE|PLUS|ACCOMP)_(MOIS|AN)_(FR|EN)$/.test(d.offre_id)
+  &&Number.isFinite(debut)&&debut>now&&Number.isFinite(fin)&&fin>debut;
+}
 /** Les RLS existantes limitent les droits et inscriptions au participant connecté. Aucun paiement brut n’est lu. */
 export async function chargerCatalogueAcces(langue:string):Promise<CatalogueAcces>{
  const s=await supabase.auth.getSession();if(s.error)throw s.error;
