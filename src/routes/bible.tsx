@@ -7,7 +7,7 @@ import { IconeBible as I } from '@/components/IconeBible';
 import { texts } from '@/lib/test-texts';
 import {
   COULEURS, GENRES, LIVRES, PASSAGES_RACINES, REGLAGES_DEFAUT, TAILLES, VERSIONS, analyserReference, annoter, chapitresLus,
-  chargerLivre, cleVerset, ecrireReglages, livreParCode, livresTelecharges, lireAnnotations, lireDerniereLecture, lireReglages,
+  chargerLivre, livreEnMemoire, cleVerset, ecrireReglages, livreParCode, livresTelecharges, lireAnnotations, lireDerniereLecture, lireReglages,
   morceauxSurlignes, motsRecherche, nomLivre, nomReference, noterLecture, rechercher, telechargerBible,
   type Annotation, type Couleur, type Livre, type Reglages, type Resultat, type Testament, type Version,
 } from '@/lib/bible';
@@ -109,14 +109,16 @@ function useToast() {
 
 /** Premier verset d'un passage, lu dans le fichier de la version choisie. */
 function useVerset(version: Version, livre: Livre | undefined, chapitre: number, verset: number) {
-  const [texte, setTexte] = useState<string | null>(null);
+  const cle = livre ? `${version}/${livre.code}/${chapitre}/${verset}` : '';
+  const [lu, setLu] = useState<{cle:string;texte:string|null}|null>(null);
+  const memoire = livre ? livreEnMemoire(version,livre.code) : undefined;
   useEffect(() => {
+    if (!livre || memoire) return;
     let actif = true;
-    setTexte(null);
-    if (livre) chargerLivre(version, livre.code).then(c => { if (actif) setTexte(c[chapitre - 1]?.[verset - 1] ?? null); }).catch(() => undefined);
+    chargerLivre(version, livre.code).then(c => { if (actif) setLu({cle,texte:c[chapitre - 1]?.[verset - 1] ?? null}); }).catch(() => undefined);
     return () => { actif = false; };
-  }, [version, livre, chapitre, verset]);
-  return texte;
+  }, [cle,version,livre,chapitre,verset,memoire]);
+  return memoire ? memoire[chapitre - 1]?.[verset - 1] ?? null : lu?.cle===cle ? lu.texte : null;
 }
 
 function MenuVersion({ reglages, changer }: { reglages: Reglages; changer: (r: Reglages) => void }) {
@@ -283,7 +285,10 @@ export function BibleLivres() {
   const demande = livreParCode(params.get('livre')) ?? livreParCode(derniere?.livre);
   const testament: Testament = params.get('t') === 'at' || params.get('t') === 'nt' ? params.get('t') as Testament : demande?.testament ?? 'nt';
   const [ouvert, setOuvert] = useState<string | null>(demande?.code ?? null);
-  const [filtre, setFiltre] = useState('');
+  const filtre=params.get('filtre')??'';
+  const setFiltre=(valeur:string)=>setParams(p=>{
+    const n=new URLSearchParams(p);if(valeur)n.set('filtre',valeur);else n.delete('filtre');return n;
+  },{replace:true});
   const lus = useMemo(() => chapitresLus(), []);
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
   const liste = LIVRES.filter(l => l.testament === testament && (!filtre || nomLivre(l, langue).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(filtre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))));
@@ -360,7 +365,10 @@ export function BibleLecture() {
   const versetDemande = Number(params.get('v')) || undefined;
   const [reglages, changer] = useReglages(langue);
   const enLigne = useEnLigne();
-  const [etat, setEtat] = useState<'chargement' | 'erreur' | string[]>('chargement');
+  const cleChapitre=`${reglages.version}/${livre?.code??''}/${chapitre}`;
+  const charge=livre?livreEnMemoire(reglages.version,livre.code):undefined;
+  const [lecture, setLecture] = useState<{cle:string;etat:'erreur'|string[]}|null>(null);
+  const etat=charge?charge[chapitre-1]??'erreur':lecture?.cle===cleChapitre?lecture.etat:'chargement';
   const [essai, setEssai] = useState(0);
   const [annotations, setAnnotations] = useState(lireAnnotations);
   const [choisi, setChoisi] = useState<number | null>(null);
@@ -371,14 +379,15 @@ export function BibleLecture() {
   useTitre(livre ? nomReference(livre, chapitre, undefined, langue) : 'Bible', langue);
 
   useEffect(() => {
-    if (!valide) return;
+    setChoisi(null);
+    if (!valide || charge) return;
     let actif = true;
-    setEtat('chargement'); setChoisi(null);
+    setLecture(null);
     chargerLivre(reglages.version, livre.code)
-      .then(c => { if (actif) setEtat(c[chapitre - 1] ?? 'erreur'); })
-      .catch(() => { if (actif) setEtat('erreur'); });
+      .then(c => { if (actif) setLecture({cle:cleChapitre,etat:c[chapitre - 1] ?? 'erreur'}); })
+      .catch(() => { if (actif) setLecture({cle:cleChapitre,etat:'erreur'}); });
     return () => { actif = false; };
-  }, [valide, livre, chapitre, reglages.version, essai]);
+  }, [valide, livre, chapitre, reglages.version, essai, charge, cleChapitre]);
 
   const versets = Array.isArray(etat) ? etat : null;
   const versetHorsLimite = versets && versetDemande !== undefined && (versetDemande < 1 || versetDemande > versets.length);
@@ -613,6 +622,9 @@ function ReferenceIntrouvable({ saisie, livre, version, avecRecherche = true }: 
 /* ============================== 4. Recherche ============================== */
 
 const PAR_PAGE = 100;
+type ResultatsBible={lus:number;resultats:Resultat[];erreur:boolean};
+const rechercheVide:ResultatsBible={lus:0,resultats:[],erreur:false};
+const recherchesRecentes=new Map<string,ResultatsBible>();
 export function BibleRecherche() {
   const { langue, t, lien } = useLangue();
   useTitre(t('Recherche dans la Bible', 'Bible search'), langue);
@@ -620,21 +632,35 @@ export function BibleRecherche() {
   const q = params.get('q') ?? '';
   const [saisie, setSaisie] = useState(q);
   const [reglages] = useReglages(langue);
-  const [filtre, setFiltre] = useState<'tout' | Testament>('tout');
-  const [etat, setEtat] = useState<{ lus: number; resultats: Resultat[]; erreur: boolean }>({ lus: 0, resultats: [], erreur: false });
+  const f=params.get('t'),filtre=f==='nt'||f==='at'?f:'tout';
+  const setFiltre=(v:'tout'|Testament)=>setParams(p=>{
+    const n=new URLSearchParams(p);if(v==='tout')n.delete('t');else n.set('t',v);return n;
+  },{replace:true});
+  const cleRecherche=JSON.stringify([reglages.version,q.trim()]);
+  const [travail,setTravail]=useState<{cle:string;etat:ResultatsBible}|null>(null);
+  const etat=recherchesRecentes.get(cleRecherche)??(travail?.cle===cleRecherche?travail.etat:rechercheVide);
   const [annotations, setAnnotations] = useState(lireAnnotations);
   const [message, montrer] = useToast();
   const analyse = useMemo(() => analyserReference(q), [q]);
   const chercherMots = q.trim() !== '' && (analyse.type === 'aucune' || analyse.type === 'livre') && motsRecherche(q).length > 0;
   useEffect(() => { setSaisie(q); }, [q]);
   useEffect(() => {
-    if (!chercherMots) return;
+    if (!chercherMots || recherchesRecentes.has(cleRecherche)) return;
     let annule = false;
-    setEtat({ lus: 0, resultats: [], erreur: false });
-    rechercher(reglages.version, q, (lus, resultats) => { if (!annule) setEtat({ lus, resultats: [...resultats], erreur: false }); }, () => annule)
-      .catch(() => { if (!annule) setEtat(e => ({ ...e, erreur: true })); });
+    setTravail({cle:cleRecherche,etat:rechercheVide});
+    rechercher(reglages.version, q, (lus, resultats) => {
+      if(annule)return;
+      const v={lus,resultats:[...resultats],erreur:false};
+      if(lus===LIVRES.length){
+        recherchesRecentes.set(cleRecherche,v);
+        if(recherchesRecentes.size>12){const premiere=recherchesRecentes.keys().next().value;if(premiere!==undefined)recherchesRecentes.delete(premiere);}
+      }
+      setTravail({cle:cleRecherche,etat:v});
+    }, () => annule).catch(() => {
+      if(!annule)setTravail(t=>({cle:cleRecherche,etat:{...(t?.cle===cleRecherche?t.etat:rechercheVide),erreur:true}}));
+    });
     return () => { annule = true; };
-  }, [q, chercherMots, reglages.version]);
+  }, [q, chercherMots, reglages.version, cleRecherche]);
   const lancer = (valeur: string) => setParams(p => { const n = new URLSearchParams(p); if (valeur.trim()) n.set('q', valeur.trim()); else n.delete('q'); return n; });
   const mots = motsRecherche(q);
   const fini = etat.lus === LIVRES.length;
@@ -739,7 +765,10 @@ export function BibleAnnotations() {
   const onglet: Onglet = params.get('onglet') === 'notes' || params.get('onglet') === 'signets' ? params.get('onglet') as Onglet : 'surlignages';
   const [reglages] = useReglages(langue);
   const [toutes, setToutes] = useState(lireAnnotations);
-  const [couleur, setCouleur] = useState<Couleur | 'toutes'>('toutes');
+  const couleur=COULEURS.find(c=>c.id===params.get('couleur'))?.id??'toutes';
+  const setCouleur=(v:Couleur|'toutes')=>setParams(p=>{
+    const n=new URLSearchParams(p);if(v==='toutes')n.delete('couleur');else n.set('couleur',v);return n;
+  },{replace:true});
   const [menu, setMenu] = useState<string | null>(null);
   const [note, setNote] = useState<Annotation | null>(null);
   const liste = Object.values(toutes).sort((a, b) => b.modifie.localeCompare(a.modifie));

@@ -1,3 +1,4 @@
+import {garderEnMemoire,relirePageRecente,invaliderEnMemoire} from '@/lib/memoire-pages';
 import {retourPrecedent} from '@/lib/retour-precedent';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { analyserLienVideo, lienImageAnnonce } from '@/lib/annonces-medias';
@@ -12,10 +13,10 @@ import { chargerSupabase } from '@/lib/supabase-differe';
 import { chargerNotifications, marquerNotificationsVues, NOMS_HABITUDES, TEXTES_MOMENTS, type ElementNotification, type Notifications as Liste } from '@/lib/notifications';
 
 export function Notifications() {
-  return <ComptePrive enfants={userId => <NotificationsDuCompte key={userId} />} />;
+  return <ComptePrive enfants={userId => <NotificationsDuCompte key={userId} userId={userId} />} />;
 }
 
-function NotificationsDuCompte() {
+function NotificationsDuCompte({userId}:{userId:string}) {
   const [params] = useSearchParams();
   // Sans ?lang= dans l'adresse, la page suit la langue de la fiche du participant (07/11/2026) :
   // ouverte directement, elle s'affichait en français pour un compte anglais.
@@ -32,18 +33,20 @@ function NotificationsDuCompte() {
   }, [langueAdresse]);
   const langue = langueAdresse === 'en' || langueAdresse === 'fr' ? langueAdresse : langueFiche ?? langueSansDonnees(params), en = langue === 'en';
   const enLigne = useEnLigne();
-  const [data, setData] = useState<Liste | null>(null);
+  const [data, setData] = useState<Liste|null>(()=>relirePageRecente<Liste>('notifications',userId));
   const [echec, setEchec] = useState(false);
-  const charger = useCallback(async () => {
+  const charger = useCallback(async (actif:()=>boolean=()=>true) => {
     setEchec(false);
     try {
       const d = await chargerNotifications(60);
+      if(!actif())return;
+      garderEnMemoire('notifications',userId,d);
       setData(d);
       // Ce qui vient d'être affiché est vu ; un échec garde simplement la pastille.
       void marquerNotificationsVues().catch(() => undefined);
-    } catch { setEchec(true); }
-  }, []);
-  useEffect(() => { void charger(); }, [charger, enLigne]);
+    } catch { if(actif()){invaliderEnMemoire('notifications',userId);setData(null);setEchec(true);} }
+  }, [userId]);
+  useEffect(() => { let actif=true;void charger(()=>actif);return()=>{actif=false;}; }, [charger, enLigne]);
   useEffect(() => { document.title = `Notifications — SÉNEVÉ`; document.documentElement.lang = langue; }, [langue]);
 
   const tete = <header className="nt-tete">

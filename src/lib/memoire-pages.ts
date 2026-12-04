@@ -19,6 +19,12 @@ export function lireEnMemoire<T>(page: string, userId: string): { le: number; do
   return e ? { le: e.le, donnees: e.donnees as T } : null;
 }
 
+/** Affichage immédiat au sein d'une visite. Ne remplace pas une vérification serveur. */
+export function relirePageRecente<T>(page:string,userId:string,duree=60_000):T|null {
+ const e=lireEnMemoire<T>(page,userId),age=e?Date.now()-e.le:Infinity;
+ return e&&age>=0&&age<duree?e.donnees:null;
+}
+
 /** Après un changement de droits, la copie de la visite ne doit plus masquer la nouvelle inscription. */
 export function invaliderEnMemoire(page: string, userId: string): void {
   memoire.delete(cle(page, userId));

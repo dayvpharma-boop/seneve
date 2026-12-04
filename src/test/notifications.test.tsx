@@ -302,3 +302,16 @@ describe('annonces programmées et affiche à l’ouverture (décision du 01/11/
     expect(await screen.findByRole('link', { name: 'Je participe' })).toHaveAttribute('href', '/bible');
   });
 });
+
+it('garde visibles les notifications connues au retour, avant de marquer une nouvelle lecture',async()=>{
+ const premier=page();await screen.findByText('Nouvelle formation');premier.unmount();
+ m.rpc.mockClear();
+ let finir!:(v:unknown)=>void;
+ m.rpc.mockImplementation((n:string)=>n==='mes_notifications'?new Promise(r=>{finir=r;}):Promise.resolve({data:null,error:null}));
+ page();
+ expect(screen.getByText('Nouvelle formation')).toBeVisible();
+ expect(screen.queryByText('Chargement…')).not.toBeInTheDocument();
+ expect(m.rpc).not.toHaveBeenCalledWith('marquer_notifications_vues',undefined);
+ await act(async()=>finir({data:{vu_jusqu_a:null,non_lues:0,elements:[]},error:null}));
+ expect(screen.queryByText('Nouvelle formation')).not.toBeInTheDocument();
+});

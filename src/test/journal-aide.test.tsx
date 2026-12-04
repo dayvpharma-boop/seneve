@@ -487,3 +487,15 @@ describe('aide hors connexion (modèle Stitch n° 2 du 28/10/2026)', () => {
     } finally { Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }); }
   });
 });
+
+it('retrouve les notes au retour, sans montrer les notes de l’ancien compte',async()=>{
+ tables['journal_entries']=[{entry_id:'J-retour',texte:'Ma note de test pour le retour',usage_ia_autorise:false,cree_le:'2026-11-01T12:00:00Z',modifie_le:'2026-11-01T12:00:00Z',activity_id:null}];
+ const premier=at('/journal');
+ await screen.findByText('Ma note de test pour le retour');premier.unmount();
+ const retour=at('/journal');
+ expect(screen.getByText('Ma note de test pour le retour')).toBeVisible();
+ tables['journal_entries']=[];
+ changerCompte('U2');
+ await waitFor(()=>expect(screen.queryByText('Ma note de test pour le retour')).not.toBeInTheDocument());
+ retour.unmount();
+});

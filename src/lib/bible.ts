@@ -119,6 +119,9 @@ export function analyserReference(saisie: string): Analyse {
 export const CACHE_BIBLE = 'seneve-bible-v1';
 const urlLivre = (version: Version, code: string) => `${import.meta.env.BASE_URL}bible/${version}/${code}.json`;
 const memoire = new Map<string, Promise<string[][]>>();
+const livresLus = new Map<string,string[][]>();
+/** Texte public déjà lu dans cet onglet : évite une étape « chargement » au retour. */
+export const livreEnMemoire=(version:Version,code:string)=>livresLus.get(`${version}/${code}`);
 
 /** Un livre entier (chapitres → versets). En cas d'échec réseau, la copie téléchargée sur le téléphone sert de secours. */
 export function chargerLivre(version: Version, code: string): Promise<string[][]> {
@@ -139,7 +142,7 @@ export function chargerLivre(version: Version, code: string): Promise<string[][]
       throw erreur;
     }
   })();
-  promesse.catch(() => memoire.delete(cle));
+  void promesse.then(lu=>{livresLus.set(cle,lu);},()=>{memoire.delete(cle);});
   memoire.set(cle, promesse);
   return promesse;
 }

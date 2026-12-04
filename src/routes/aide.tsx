@@ -1,3 +1,4 @@
+import {garderEnMemoire,relirePageRecente,invaliderEnMemoire} from '@/lib/memoire-pages';
 import {retourPrecedent} from '@/lib/retour-precedent';
 import { LogoSeneve } from '@/components/LogoSeneve';
 import {AvatarParticipant} from '@/components/AvatarParticipant';
@@ -21,9 +22,9 @@ type Note = { entry_id: string; texte: string; cree_le: string };
 type Parcours = { enrollment_id: string; nom: string; langue: string };
 type Loaded = { prenom: string; langue: string; requests: Request[]; messages: Message[]; notes: Note[]; parcours: Parcours[] };
 
-async function load(): Promise<Loaded | null> {
+async function load(compteAttendu:string): Promise<Loaded | null> {
   const { data: s } = await supabase.auth.getSession();
-  if (!s.session) return null;
+  if (!s.session || s.session.user.id !== compteAttendu) return null;
   const ep = await supabase.rpc('ensure_participant', { p_prenom: (s.session.user.user_metadata?.['prenom'] as string | undefined) ?? '' });
   if (ep.error) throw ep.error;
   const [p, h, j, e, m] = await Promise.all([
@@ -91,7 +92,7 @@ export function Aide() {
 function AideDuCompte({ userId }: { userId: string }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [data, setData] = useState<Loaded | null>(null);
+  const [data, setData] = useState<Loaded|null>(()=>relirePageRecente<Loaded>('aide',userId));
   const [failed, setFailed] = useState(false);
   const enLigne = useEnLigne();
   const [motif, setMotif] = useState(() => draft.read('aide', userId));
@@ -107,12 +108,13 @@ function AideDuCompte({ userId }: { userId: string }) {
   const refresh = useCallback(async (actif: () => boolean = () => true) => {
     setFailed(false);
     try {
-      const loaded = await load();
+      const loaded = await load(userId);
       if (!actif()) return;
-      if (!loaded) { navigate('/connexion', { replace: true }); return; }
+      if (!loaded) { invaliderEnMemoire('aide',userId);setData(null);navigate('/connexion', { replace: true }); return; }
+      garderEnMemoire('aide',userId,loaded);
       setData(loaded);
-    } catch { if (actif()) setFailed(true); }
-  }, [navigate]);
+    } catch { if (actif()) {invaliderEnMemoire('aide',userId);setFailed(true);} }
+  }, [navigate,userId]);
   useEffect(() => { let actif = true; void refresh(() => actif); return () => { actif = false; }; }, [refresh]);
 
   // ?lang=en ou ?lang=fr (barre du bas, liens anglais) prime ; sinon la langue du parcours demandé (?inscription), puis celle du compte.

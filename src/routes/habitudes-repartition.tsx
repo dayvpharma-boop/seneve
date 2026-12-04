@@ -1,3 +1,4 @@
+import {lireFinance,garderFinance} from '@/lib/memoire-finance';
 import '@/components/SimulateurEpargne.css';
 import '@/components/Repartition.css';
 import {useCallback,useEffect,useState,type ReactNode} from 'react';
@@ -38,10 +39,13 @@ const Trace=({nom,className}:{nom:string;className?:string})=><svg viewBox="0 0 
 export function HabitudesRepartition(){
  const [q]=useSearchParams(),en=q.get('lang')==='en',langue=en?'en':'fr',l=(fr:string,english:string)=>en?english:fr;
  const pour=q.get('pour')==='dettes'?'dettes':'epargne';
- const [profil,setProfil]=useState<ProfilRevenu>('commerce');
+ const cleVue='repartition:vue:'+pour;
+ const [vue]=useState(()=>lireFinance<{profil:ProfilRevenu;devise:string;p:Pourcentages}>(cleVue));
+ const [profil,setProfil]=useState<ProfilRevenu>(vue?.profil??'commerce');
  const [recu,setRecu]=useState(''),[marchandises,setMarchandises]=useState(''),[frais,setFrais]=useState('');
- const [devise,setDevise]=useState('USD');
- const [p,setP]=useState<Pourcentages>(POURCENTAGES_DEFAUT);
+ const [devise,setDevise]=useState(vue?.devise??'USD');
+ const [p,setP]=useState<Pourcentages>(vue?.p??POURCENTAGES_DEFAUT);
+ useEffect(()=>{garderFinance(cleVue,{profil,devise,p});},[cleVue,profil,devise,p]);
  const [feuille,setFeuille]=useState(false);
  const [historique,setHistorique]=useState(false);
  const [etatCharges,setEtatCharges]=useState<EtatAccesCharges>('verification');

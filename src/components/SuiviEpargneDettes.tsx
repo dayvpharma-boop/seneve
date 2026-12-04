@@ -1,3 +1,4 @@
+import {garderEnMemoire,relirePageRecente} from '@/lib/memoire-pages';
 import './SimulateurEpargne.css';
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -46,7 +47,7 @@ export function SuiviEpargneDettes({mode,userId}:{mode:Mode;userId:string}){
  const [memoire]=useState(()=>{const s=suiviEnMemoire();if(!s)return null;const c=compteursEnMemoire(s.enrollment_id);return c===undefined?null:{s,c};});
  const [state,setState]=useState<'chargement'|'pret'|'vide'|'erreur'>(memoire?'pret':'chargement');
  const [suivi,setSuivi]=useState<SuiviFinancier|null>(memoire?.s??null),[essai,setEssai]=useState(0),[busy,setBusy]=useState(false),[annonce,setAnnonce]=useState<{zone:Zone;texte:string;erreur:boolean}|null>(null);
- const [goal,setGoal]=useState(memoire?.s.savings_goals[0]?.goal_id??''),[goalName,setGoalName]=useState(''),[goalType,setGoalType]=useState<TypeObjectifEpargne>('reserve_joie'),[goalTarget,setGoalTarget]=useState(''),[goalCurrency,setGoalCurrency]=useState(DEVISE_DEFAUT),[contribution,setContribution]=useState(''),[contributionDate,setContributionDate]=useState(aujourdhui);
+ const [goal,setGoal]=useState(()=>relirePageRecente<string>('finance:objectif-selection',userId,30*60000)??memoire?.s.savings_goals[0]?.goal_id??''),[goalName,setGoalName]=useState(''),[goalType,setGoalType]=useState<TypeObjectifEpargne>('reserve_joie'),[goalTarget,setGoalTarget]=useState(''),[goalCurrency,setGoalCurrency]=useState(DEVISE_DEFAUT),[contribution,setContribution]=useState(''),[contributionDate,setContributionDate]=useState(aujourdhui);
  const [nouvelObjectif,setNouvelObjectif]=useState(false);
  // En arrivant d'une répartition, ne pas préremplir le PREMIER objectif
  // si plusieurs investissements de même devise sont possibles.
@@ -92,6 +93,7 @@ export function SuiviEpargneDettes({mode,userId}:{mode:Mode;userId:string}){
   }catch{setState('erreur');}
  },[userId,essai]);
  useEffect(()=>{void charger();},[charger]);
+ useEffect(()=>{if(state==='pret'&&goal)garderEnMemoire('finance:objectif-selection',userId,goal);},[goal,state,userId]);
  const montantRecu=params.get('montant'),deviseRecue=params.get('devise'),typeRecu=params.get('type');
  const prerempli=useRef(false);
  const [propositionDettes,setPropositionDettes]=useState<{id:string;centimes:number;solde:boolean}[]|null>(null);

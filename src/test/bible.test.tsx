@@ -198,3 +198,23 @@ describe('lecture biblique depuis Habitudes & Défis',()=>{
   expect(screen.queryByRole('complementary',{name:'Lecture biblique des habitudes'})).toBeNull();
  });
 });
+
+it('retrouve immédiatement le chapitre déjà lu après avoir quitté l’écran',async()=>{
+ const premiere=afficher('/bible/luk/4');
+ await screen.findByText('Remplissage LUK 4:1.');
+ premiere.unmount();
+ const charger=vi.mocked(fetch);charger.mockClear();
+ afficher('/bible/luk/4');
+ expect(screen.getByText('Remplissage LUK 4:1.')).toBeVisible();
+ expect(charger).not.toHaveBeenCalled();
+});
+
+it('retrouve les résultats et le filtre Testament après le retour d’un chapitre',async()=>{
+ const premiere=afficher('/bible/recherche?q=sénevé&t=nt');
+ await screen.findByRole('heading',{name:'1 résultat'});
+ premiere.unmount();
+ afficher('/bible/recherche?q=sénevé&t=nt');
+ expect(screen.getByRole('heading',{name:'1 résultat'})).toBeVisible();
+ expect(screen.getByRole('button',{name:/Nouveau Testament/})).toHaveAttribute('aria-pressed','true');
+ expect(screen.queryByText(/Recherche dans les livres/)).not.toBeInTheDocument();
+});

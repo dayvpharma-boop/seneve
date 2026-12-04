@@ -1,3 +1,4 @@
+import {garderEnMemoire,relirePageRecente,invaliderEnMemoire} from '@/lib/memoire-pages';
 import {retourPrecedent} from '@/lib/retour-precedent';
 import { LogoSeneve } from '@/components/LogoSeneve';
 import {contexteBilanHabitudes,cleBrouillonBilan} from '@/lib/habitudes-journal-bilan';
@@ -17,9 +18,9 @@ import { useEnLigne } from '@/lib/hors-ligne';
 type Entry = { entry_id: string; texte: string; usage_ia_autorise: boolean; cree_le: string; modifie_le: string; activity_id: string | null };
 type Loaded = { participantId: string; prenom: string; langue: string; langueParcours: string | null; entries: Entry[]; consigne: string | null };
 
-async function load(activite: string | null, inscription: string | null = null): Promise<Loaded | null> {
+async function load(activite: string | null, inscription: string | null = null, compteAttendu?:string): Promise<Loaded | null> {
   const { data: s } = await supabase.auth.getSession();
-  if (!s.session) return null;
+  if (!s.session || (compteAttendu && s.session.user.id !== compteAttendu)) return null;
   const ep = await supabase.rpc('ensure_participant', { p_prenom: (s.session.user.user_metadata?.['prenom'] as string | undefined) ?? '' });
   if (ep.error) throw ep.error;
   const [p, e, a, i] = await Promise.all([
@@ -57,7 +58,9 @@ function JournalDuCompte({ userId }: { userId: string }) {
   const cleChargee = useRef(draftKey);
   const citationRecue = useRef(false);
 
-  const [data, setData] = useState<Loaded | null>(null);
+  const cleJournal='journal:'+JSON.stringify([inscription,activite]);
+  const [resultat, setData] = useState<{cle:string;donnees:Loaded}|null>(null);
+  const data=resultat?.cle===cleJournal?resultat.donnees:relirePageRecente<Loaded>(cleJournal,userId);
   const [failed, setFailed] = useState(false);
   const [texte, setTexte] = useState(() => draft.read(draftKey, userId));
   const [ia, setIa] = useState(false);
@@ -76,12 +79,14 @@ function JournalDuCompte({ userId }: { userId: string }) {
   const refresh = useCallback(async (actif: () => boolean = () => true) => {
     setFailed(false);
     try {
-      const loaded = await load(activite, inscription);
+      const loaded = await load(activite, inscription,userId);
       if (!actif()) return;
-      if (!loaded) { navigate('/connexion', { replace: true }); return; }
-      setData(loaded);
-    } catch { if (actif()) setFailed(true); }
-  }, [activite, inscription, navigate]);
+      if (!loaded) { invaliderEnMemoire(cleJournal,userId);setData(null);navigate('/connexion', { replace: true }); return; }
+      // Les notes appartiennent au compte ; la consigne d'un parcours n'est pas conservée en aperçu.
+      garderEnMemoire(cleJournal,userId,{...loaded,consigne:null});
+      setData({cle:cleJournal,donnees:loaded});
+    } catch { if (actif()) {invaliderEnMemoire(cleJournal,userId);setFailed(true);} }
+  }, [activite, inscription, navigate,cleJournal,userId]);
   useEffect(() => { let actif = true; void refresh(() => actif); return () => { actif = false; }; }, [refresh]);
   useEffect(() => {
     if (cleChargee.current !== draftKey) {
