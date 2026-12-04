@@ -4,7 +4,7 @@ import {ActivitesJourRecette} from './ActivitesJourRecette';
 import {PlanningJourHabitudes} from './PlanningJourHabitudes';
 import {calendrierHabitudes} from '@/lib/habitudes-calendrier';
 import {supabase} from '@/lib/supabase';
-import {chargerCatalogueAcces,etatDroit,type CatalogueAcces} from '@/lib/offres-acces';
+import {chargerCatalogueAcces,etatDroit,type CatalogueAcces,type DroitAcces,type PeriodeGratuiteHabitudes} from '@/lib/offres-acces';
 import {CadreHabitudes} from './CadreHabitudes';
 import {IconeHD} from './IconeHabitudes';
 import {estProgrammeHdReel,PROGRAMME_HD_RECETTE} from '@/lib/habitudes-programmes';
@@ -13,6 +13,12 @@ import {IconeJournee} from './IconeJournee';
 import {copiesJourHdValides} from '@/lib/habitudes-copie-jour';
 import {entreesFile,envoyerFile,type TransportFile} from '@/lib/file-actions';
 
+const moisSeneve=(d?:DroitAcces)=>/^ABONNEMENT_(SENEVE|PLUS|ACCOMP)_MOIS_(FR|EN)$/.test(d?.offre_id??'');
+const controleMoisPayes=(p:PeriodeGratuiteHabitudes,d:DroitAcces|undefined,maintenant:number)=>
+ (p.mois??1)>1&&moisSeneve(d)&&(d?.etat==='actif'||d?.etat==='expire')
+ &&Date.parse(p.fin_exclue)-Date.parse(p.debut)===720*3600000
+ &&Date.parse(p.debut)<=maintenant&&maintenant<Date.parse(p.fin_exclue);
+
 /** Lecture des droits existants seulement : aucune création ou reprise de période.
  * `reel` : écran du site réel, pour les programmes publiés en français et en anglais (sinon : essai technique de la recette). */
 export function AccesRecetteHabitudes({reel=false}:{reel?:boolean}={}){
@@ -20,6 +26,7 @@ export function AccesRecetteHabitudes({reel=false}:{reel?:boolean}={}){
  const l=(fr:string,english:string)=>en?english:fr;
  const m=(testFr:string,testEn:string,reelFr:string,reelEn:string)=>reel?l(reelFr,reelEn):l(testFr,testEn);
  const [data,setData]=useState<CatalogueAcces|null>(null),[erreur,setErreur]=useState(false),[tour,setTour]=useState(0);
+ const [droitsPayes,setDroitsPayes]=useState<{source:CatalogueAcces;jour:number;valides:Record<string,boolean>}|null>(null);
  const [maintenant,setMaintenant]=useState(Date.now);
  const sequence=useRef(0);
  const enLigne=useEnLigne();
@@ -37,6 +44,19 @@ export function AccesRecetteHabitudes({reel=false}:{reel?:boolean}={}){
   void chargerCatalogueAcces(langue).then(d=>{if(n===sequence.current)setData(d);}).catch(()=>{if(n===sequence.current)setErreur(true);});
   return()=>{sequence.current++;};
  },[langue,tour]);
+ useEffect(()=>{
+  if(!reel||!data?.connecte)return;
+  let courant=true;
+  const actifs=new Set((data.periodesGratuitesHabitudes??[])
+   .filter(p=>controleMoisPayes(p,data.droits.find(d=>d.entitlement_id===p.entitlement_id),maintenant)
+    &&data.inscriptions.some(e=>e.enrollment_id===p.enrollment_id&&e.etat==='active'&&estProgrammeHdReel(e.programme_id)))
+   .map(p=>p.enrollment_id));
+  if(actifs.size)void Promise.all([...actifs].map(async id=>{
+   try{const r=await supabase.rpc('hd_droit_a',{p_enrollment_id:id,p_instant:new Date(maintenant).toISOString()});return [id,!r.error&&r.data===true] as const;}
+   catch{return [id,false] as const;}
+  })).then(valides=>{if(courant)setDroitsPayes({source:data,jour:maintenant,valides:Object.fromEntries(valides)});});
+  return()=>{courant=false;};
+ },[data,maintenant,reel]);
  useEffect(()=>{document.title=m('Mes accès de test','My test access','Habitudes & Défis','Habits & Challenges')+' — SÉNEVÉ';document.documentElement.lang=langue;},[langue]);
  const inscriptions=data?.inscriptions.filter(e=>(reel?estProgrammeHdReel(e.programme_id):e.programme_id===PROGRAMME_HD_RECETTE))??[];
  const carte='bg-hd-surface-container-lowest rounded-2xl p-hd-space-md shadow-[0_2px_10px_rgba(29,28,19,0.04)] flex flex-col gap-hd-space-sm';
@@ -72,12 +92,18 @@ export function AccesRecetteHabitudes({reel=false}:{reel?:boolean}={}){
   let fin:string|null=null;
   const coherent=p&&d&&Date.parse(p.fin_exclue)-Date.parse(p.debut)===720*3600000&&(
    d.offre_id.startsWith('ABONNEMENT_')
-    ?Date.parse(p.debut)>=Date.parse(d.debut)&&d.fin!==null&&Date.parse(p.debut)<Date.parse(d.fin)
+    ?Date.parse(p.debut)>=Date.parse(d.debut)&&d.fin!==null&&(moisSeneve(d)||Date.parse(p.debut)<Date.parse(d.fin))
     :p.debut===d.debut&&p.fin_exclue===d.fin);
   try{if(coherent&&data.fuseauHabitudes)fin=new Intl.DateTimeFormat(en?'en-GB':'fr-FR',{timeZone:data.fuseauHabitudes,dateStyle:'long',timeStyle:'short'}).format(new Date(p.fin_exclue));}catch{/* Ne pas annoncer de date trompeuse. */}
   let dateLocale:string|null=null;
   try{if(data.fuseauHabitudes)dateLocale=calendrierHabitudes('2000-01-01',1,data.fuseauHabitudes,new Date(maintenant)).date_locale;}catch{/* Planning fermé si le fuseau est invalide. */}
-  const etat=coherent&&fin&&d?etatDroit(d,maintenant):'attente';
+  let etat=coherent&&fin&&d?etatDroit(d,maintenant):'attente';
+  if(reel&&coherent&&fin&&p&&d&&moisSeneve(d)){
+   if(d.etat==='revoque'||d.etat==='annule')etat='ferme';
+   else if(Date.parse(p.fin_exclue)<=maintenant)etat='expire';
+   else if(controleMoisPayes(p,d,maintenant))
+    etat=droitsPayes?.source===data&&droitsPayes.jour===maintenant&&droitsPayes.valides[e.enrollment_id]?'actif':'attente';
+  }
   const actif=etat==='actif'&&e.etat==='active';
   return <div key={e.enrollment_id} className="flex flex-col">
    {actif&&data.participantIdHabitudes&&dateLocale&&<div><h2 className="sr-only">{l('Ma journée','My day')}</h2><ActivitesJourRecette key={`${e.enrollment_id}:${data.participantIdHabitudes}:${dateLocale}`} enrollmentId={e.enrollment_id} participantId={data.participantIdHabitudes} dateLocale={dateLocale} langue={langue} fuseau={data.fuseauHabitudes} finExclue={reel&&p?p.fin_exclue:null}/></div>}

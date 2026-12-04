@@ -33,3 +33,13 @@ it('explique quoi faire si les notifications sont bloquées',async()=>{
  mock.activer.mockResolvedValue('refus');render(<InscriptionHabitudes configuration={config}/>);engagerEtConfirmer();
  await screen.findByText(/Les notifications sont bloquées sur ce téléphone/);
 });
+it('affiche les 30 jours et l’accès à la journée même si la demande de notifications attend',async()=>{
+ const demander=vi.fn(()=>new Promise<NotificationPermission>(()=>undefined));
+ vi.stubGlobal('Notification',{permission:'default',requestPermission:demander});
+ try{
+  render(<InscriptionHabitudes configuration={config}/>);engagerEtConfirmer();
+  expect(await screen.findByText('Tes 30 jours gratuits sont activés. Ta journée est prête.')).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:'Ouvrir ma journée'})).toHaveAttribute('href',`${import.meta.env.BASE_URL}habitudes/aujourdhui?lang=fr`);
+  expect(mock.rpc).toHaveBeenCalledTimes(1);expect(demander).toHaveBeenCalledOnce();expect(mock.activer).not.toHaveBeenCalled();
+ }finally{vi.unstubAllGlobals();}
+});

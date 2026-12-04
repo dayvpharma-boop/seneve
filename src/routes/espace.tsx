@@ -244,7 +244,7 @@ function EspaceDuCompte({ userId }: { userId: string }) {
     const memoire = lireEnMemoire<Data>('espace', userId);
     if (memoire) {
       setData(memoire.donnees);
-      if (!memoire.donnees.habitudes?.length && memoireFraiche(memoire.le)) return;
+      if (!habitudesActivees() && !memoire.donnees.habitudes?.length && memoireFraiche(memoire.le)) return;
       void refresh();
       return;
     }
@@ -258,7 +258,7 @@ function EspaceDuCompte({ userId }: { userId: string }) {
     }
     if (copie && !copie.donnees.habitudes?.length) {
       setData(copie.donnees);
-      if (copieEncoreFraiche(copie.le)) {
+      if (!habitudesActivees() && copieEncoreFraiche(copie.le)) {
         // Achat fait entre-temps avec la même adresse : l'accès s'ouvre quand même tout de suite.
         void Promise.resolve(supabase.rpc('claim_my_purchases')).then(r => {
           if (Number((r?.data as { acces_ouverts?: number } | null)?.acces_ouverts) > 0) void refresh();

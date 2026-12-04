@@ -19,6 +19,11 @@ export function lireEnMemoire<T>(page: string, userId: string): { le: number; do
   return e ? { le: e.le, donnees: e.donnees as T } : null;
 }
 
+/** Après un changement de droits, la copie de la visite ne doit plus masquer la nouvelle inscription. */
+export function invaliderEnMemoire(page: string, userId: string): void {
+  memoire.delete(cle(page, userId));
+}
+
 /** Remplace les données gardées sans changer leur date (une action notée ne les rend pas plus récentes). */
 export function modifierEnMemoire<T>(page: string, userId: string, modifier: (d: T) => T): void {
   const e = memoire.get(cle(page, userId));

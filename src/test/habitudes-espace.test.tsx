@@ -149,3 +149,17 @@ describe('actualisation sans réseau (signalé par Dr Justin le 29/10/2026)',()=
   expect(screen.queryByText('Aucune activité n’est disponible pour le moment.')).toBeNull();
  });
 });
+
+it.each([false,true])('relit un accès HD nouveau malgré l’ancienne copie après activation, redémarrage=%s',async(redemarrage)=>{
+ const {effacerMemoire}=await import('@/lib/memoire-pages');
+ effacerMemoire();
+ const nouvelle=tables.enrollments!;
+ tables.enrollments=[];
+ const avant=render(<MemoryRouter><Espace/></MemoryRouter>);
+ await waitFor(()=>expect(JSON.parse(localStorage.getItem(cleCache)??'null')?.donnees.parcours).toEqual([]));
+ avant.unmount();
+ if(redemarrage)effacerMemoire();
+ tables.enrollments=nouvelle;
+ render(<MemoryRouter><Espace/></MemoryRouter>);
+ expect(await screen.findByRole('heading',{name:'Mes activités du jour'})).toBeInTheDocument();
+});

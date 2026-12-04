@@ -1,7 +1,9 @@
 import {useRef,useState,type FormEvent} from 'react';
+import {Link,useInRouterContext} from 'react-router-dom';
 import {inscrireHabitudesGratuit,type DemandeInscription,type PlanningInscription,type ResultatInscription} from '@/lib/habitudes-inscription-api';
 import {creneauxRespectentFrequence} from '@/lib/habitudes-creneaux';
 import {SemaineAvantInscription} from '@/components/SemaineAvantInscription';
+import {invaliderEnMemoire} from '@/lib/memoire-pages';
 import './HorairesHabitudes.css';
 import {IconeHD} from './IconeHabitudes';
 import {ENGAGEMENTS,ETAPES} from '@/lib/habitudes-engagements';
@@ -19,6 +21,7 @@ export function InscriptionHabitudes({configuration}:{configuration:Configuratio
  return <FormulaireInscription key={JSON.stringify([c.compteId,c.programmeId,c.version,c.langue,c.offreId,c.fuseau,c.planning])} configuration={c}/>;
 }
 function FormulaireInscription({configuration:c}:{configuration:ConfigurationInscriptionHabitudes}){
+ const avecRouteur=useInRouterContext();
  const en=c.langue==='en',l=(fr:string,english:string)=>en?english:fr;
  const [planning,setPlanning]=useState(()=>c.planning.map(h=>({...h,creneaux:h.creneaux.map(s=>({...s,jours_iso:[...s.jours_iso]}))})));
  // Demande de Dr Justin (03/11/2026) : lire les engagements, puis les accepter, avant de pouvoir s'inscrire.
@@ -47,20 +50,28 @@ function FormulaireInscription({configuration:c}:{configuration:ConfigurationIns
    demande.current={p_programme_id:c.programmeId,p_version:c.version,p_langue:c.langue,p_offre_id:c.offreId,p_confirmation:true,p_horaires:planning.map(h=>({habit_key:h.habit_key,creneaux:h.creneaux.map(s=>({...s,jours_iso:[...s.jours_iso]}))}))};
   }
   verrou.current=true;setOccupe(true);setAttente(true);setErreur('');
-  // L'autorisation des notifications doit être demandée pendant l'appui de la personne (iPhone).
+  // Demander l’autorisation au moment du geste, sans bloquer l’inscription derrière les notifications.
   const veutRappels=avecRappels&&rappels;
-  if(veutRappels)try{if('Notification'in window&&Notification.permission==='default')await Notification.requestPermission();}catch{/* demandée de nouveau plus bas */}
+  let permission:Promise<NotificationPermission|undefined>=Promise.resolve(undefined);
+  if(veutRappels)try{if('Notification'in window&&Notification.permission==='default')permission=Promise.resolve(Notification.requestPermission()).catch(()=>undefined);}catch{/* rappels facultatifs */}
   try{
    const r=await inscrireHabitudesGratuit(demande.current);
-   if(veutRappels&&'enrollment_id'in r)setRappelsResultat(await activerRappelsDepuisInscription(sansRappel));
-   if('enrollment_id'in r&&r.cree&&rythmeDime.rythme==='mois')try{await reglerRythmeDime(rythmeDime);}catch{setDimeARegler(true);}
+   if('enrollment_id'in r&&r.etat==='actif'){
+    invaliderEnMemoire('espace',c.compteId);
+    invaliderEnMemoire('progres',c.compteId);
+   }
    setResultat(r);
+   if(veutRappels&&'enrollment_id'in r&&r.etat==='actif')void permission.then(()=>activerRappelsDepuisInscription(sansRappel)).then(setRappelsResultat,()=>setRappelsResultat('erreur'));
+   if('enrollment_id'in r&&r.cree&&rythmeDime.rythme==='mois')void reglerRythmeDime(rythmeDime).catch(()=>setDimeARegler(true));
   }
   catch(e){const code=e&&typeof e==='object'&&'code'in e?String(e.code):'';
    if(code==='42501'||code==='22023'){setRefus(true);setErreur(l('L’inscription a été refusée. Recharge la page pour vérifier ton compte et la disponibilité du parcours.','Enrollment was declined. Reload the page to check your account and journey availability.'));}
    else setErreur(l('Inscription non confirmée. Réessaie pour vérifier le résultat de la même demande.','Enrollment is not confirmed. Retry to verify the result of the same request.'));
   }finally{verrou.current=false;setOccupe(false);}
  }
+ const accesConfirme=!!resultat&&'enrollment_id'in resultat&&resultat.etat==='actif'&&(resultat.cree||Date.parse(resultat.fin_exclue)>Date.now());
+ const suite=`/${accesConfirme?'habitudes/aujourdhui':'acces'}?lang=${en?'en':'fr'}`;
+ const libelleSuite=accesConfirme?l('Ouvrir ma journée','Open my day'):l('Consulter mes accès','View my access');
  const priere=(k:string)=>k.startsWith('priere_');
  const ville=c.fuseau.split('/').pop()!.replaceAll('_',' ');
  const joursLongs=en?['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']:['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
@@ -110,10 +121,10 @@ function FormulaireInscription({configuration:c}:{configuration:ConfigurationIns
   {resultat?<div role="status" className="bg-hd-surface-container-lowest rounded-2xl p-hd-space-md shadow-[0_2px_10px_rgba(29,28,19,0.04)] flex flex-col gap-hd-space-sm">{'motif'in resultat?<p className="font-hd-body-md text-hd-body-md">{l('Ton accès gratuit a déjà été utilisé. Consulte tes accès pour retrouver ton parcours.','Your free access has already been used. Check your access page to find your journey.')}</p>:<>
    <div className="flex items-center gap-2"><span className="w-8 h-8 rounded-full bg-hd-secondary-container/40 text-hd-secondary flex items-center justify-center"><IconeHD nom="check_circle" className="text-[20px]"/></span><p className="font-hd-headline-sm text-hd-headline-sm text-hd-on-surface">{resultat.cree?l('Inscription confirmée. Tes horaires ont été enregistrés.','Enrollment confirmed. Your schedule has been saved.'):l('Une inscription existe déjà. Ses dates et ses horaires ont été conservés.','An enrollment already exists. Its dates and schedule have been preserved.')}</p></div>
    <p className="font-hd-body-sm text-hd-body-sm text-hd-on-surface-variant">{l('Fin de la période gratuite :','Free period ends:')} <time dateTime={resultat.fin_exclue}>{new Intl.DateTimeFormat(en?'en-GB':'fr-FR',{timeZone:c.fuseau,dateStyle:'long',timeStyle:'short'}).format(new Date(resultat.fin_exclue))}</time> ({c.fuseau}).</p>
-   <p className="font-hd-body-sm text-hd-body-sm text-hd-on-surface-variant">{l('Consulte tes accès pour vérifier l’état actuel du parcours.','Check your access page for the current journey status.')}</p>
+   <p className="font-hd-body-sm text-hd-body-sm text-hd-on-surface-variant">{accesConfirme?l('Tes 30 jours gratuits sont activés. Ta journée est prête.','Your 30 free days are active. Your day is ready.'):l('Consulte tes accès pour vérifier l’état actuel du parcours.','Check your access page for the current journey status.')}</p>
    {rappelsResultat&&<p className="hd-rappels-inscription-resultat" data-etat={rappelsResultat}><IconeHD nom={rappelsResultat==='actifs'?'notifications_active':'notifications_off'} className="text-[18px] shrink-0"/><span>{rappelsResultat==='actifs'?l('Tes rappels sont activés. Tu peux les régler à tout moment dans Mes réglages.','Your reminders are on. You can adjust them anytime in My settings.'):rappelsResultat==='refus'?l('Les notifications sont bloquées sur ce téléphone. Tu pourras activer tes rappels plus tard dans Mes réglages.','Notifications are blocked on this phone. You can turn on your reminders later in My settings.'):rappelsResultat==='iphone'?l('Sur iPhone, ajoute SÉNEVÉ à l’écran d’accueil, puis active tes rappels dans Mes réglages.','On iPhone, add SÉNEVÉ to your Home Screen, then turn on your reminders in My settings.'):l('Tes rappels n’ont pas pu être activés maintenant. Active-les dans Mes réglages.','Your reminders could not be turned on now. Turn them on in My settings.')}</span></p>}
    {dimeARegler&&<p role="alert" className="font-hd-body-sm text-hd-body-sm text-hd-on-surface">{l('Le rythme mensuel de ta dîme n’a pas pu être enregistré : choisis-le à nouveau dans tes horaires. En attendant, elle revient chaque semaine.','Your monthly tithe rhythm could not be saved: choose it again in your schedule. Until then, it comes every week.')}</p>}
-  </>}<a className={bouton} href={`${import.meta.env.BASE_URL}acces?lang=${en?'en':'fr'}`}>{l('Consulter mes accès','View my access')}<IconeHD nom="arrow_forward" className="text-[20px]"/></a></div>:<form onSubmit={e=>void soumettre(e)} className="flex flex-col">
+  </>}{avecRouteur?<Link className={bouton} to={suite}>{libelleSuite}<IconeHD nom="arrow_forward" className="text-[20px]"/></Link>:<a className={bouton} href={import.meta.env.BASE_URL+suite.slice(1)}>{libelleSuite}<IconeHD nom="arrow_forward" className="text-[20px]"/></a>}</div>:<form onSubmit={e=>void soumettre(e)} className="flex flex-col">
    <fieldset disabled={occupe||attente||refus} className="min-w-0 border-0 p-0 m-0 flex flex-col disabled:opacity-70"><legend className="mb-2 font-hd-label-sm text-hd-label-sm text-hd-on-surface-variant uppercase tracking-wider">{l('Mes horaires','My schedule')} ({c.fuseau})</legend>
     <div className="flex flex-col gap-2.5 mb-5">{planning.map((h,i)=>culte(h.habit_key)?null:carteHabitude(h,i))}</div>
     {planning.some(h=>culte(h.habit_key))&&<details className="group bg-hd-surface-container-lowest rounded-2xl shadow-[0_2px_10px_rgba(29,28,19,0.04)] mb-5">

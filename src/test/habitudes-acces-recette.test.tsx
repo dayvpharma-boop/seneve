@@ -1,14 +1,14 @@
 import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-const mock=vi.hoisted(()=>({charger:vi.fn(),listener:null as null|(()=>void)}));
-vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{session:{user:{id:'10000000-0000-4000-8000-000000000001'}}}}),onAuthStateChange:(f:()=>void)=>{mock.listener=f;return{data:{subscription:{unsubscribe:vi.fn()}}};}},rpc:vi.fn()}}));
+const mock=vi.hoisted(()=>({charger:vi.fn(),rpc:vi.fn(),listener:null as null|(()=>void)}));
+vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{session:{user:{id:'10000000-0000-4000-8000-000000000001'}}}}),onAuthStateChange:(f:()=>void)=>{mock.listener=f;return{data:{subscription:{unsubscribe:vi.fn()}}};}},rpc:mock.rpc}}));
 vi.mock('@/lib/offres-acces',async(importOriginal)=>({...await importOriginal<typeof import('@/lib/offres-acces')>(),chargerCatalogueAcces:mock.charger}));
 vi.mock('@/components/PlanningJourHabitudes',()=>({PlanningJourHabitudes:({enrollmentId,participantId,dateLocale}:{enrollmentId:string;participantId:string;dateLocale:string})=><div data-testid="planning">{enrollmentId}/{participantId}/{dateLocale}</div>}));
 import {AccesRecetteHabitudes} from '@/components/AccesRecetteHabitudes';
 const debut=new Date(Date.now()-3600000).toISOString(),fin=new Date(Date.parse(debut)+720*3600000).toISOString();
 const catalogue={connecte:true,offres:[],programmes:[],publies:[],droits:[{entitlement_id:'D1',offre_id:'O1',etat:'actif',debut,fin}],inscriptions:[{enrollment_id:'E1',entitlement_id:'D1',programme_id:'HD_RECETTE_INSCRIPTION_FR_20261026',date_debut:'2026-10-26',etat:'active'}],periodesGratuitesHabitudes:[{enrollment_id:'E1',entitlement_id:'D1',debut,fin_exclue:fin}],fuseauHabitudes:'Africa/Kinshasa',participantIdHabitudes:'P1'};
-beforeEach(()=>{mock.listener=null;mock.charger.mockReset();mock.charger.mockResolvedValue(catalogue);});afterEach(cleanup);
+beforeEach(()=>{mock.listener=null;mock.charger.mockReset();mock.rpc.mockReset();mock.charger.mockResolvedValue(catalogue);});afterEach(cleanup);
 function ouvrir(en=false){return render(<MemoryRouter initialEntries={[`/acces?lang=${en?'en':'fr'}`]}><AccesRecetteHabitudes/></MemoryRouter>);}
 it('affiche les droits existants et leur fin sans proposer une nouvelle inscription ou un achat',async()=>{
  ouvrir();await screen.findByText('Tes 30 jours de test sont en cours.');expect(screen.getByText(/Africa\/Kinshasa/)).toBeVisible();expect(screen.getByText(/ne déclenche aucun paiement automatique/)).toBeVisible();expect(screen.queryByRole('button',{name:/Commencer|Acheter/})).toBeNull();expect(screen.queryByRole('link',{name:/Continuer mes habitudes/})).toBeNull();
@@ -132,4 +132,17 @@ it('sans réseau, l’écran réel affiche la journée gardée sur l’appareil 
   expect(screen.getByText(/Tu es hors connexion : tu peux noter tes habitudes/)).toBeInTheDocument();
   expect(screen.queryByRole('heading',{name:'Tes habitudes du jour demandent une connexion'})).not.toBeInTheDocument();
  }finally{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});localStorage.clear();}
+});
+
+it.each([true,false])('affiche le mois Sénévé quand seul le droit Habitudes après expiration est confirmé : %s',async(accord)=>{
+ const iso=(h:number)=>new Date(Date.now()+h*3600000).toISOString();
+ const p={enrollment_id:'E1',entitlement_id:'D2',debut:iso(-10),fin_exclue:iso(710),mois:2};
+ mock.charger.mockResolvedValue({...catalogue,droits:[{entitlement_id:'D2',offre_id:'ABONNEMENT_PLUS_MOIS_FR',etat:'expire',debut:iso(-740),fin:iso(-20)}],
+  inscriptions:[{...catalogue.inscriptions[0]!,programme_id:'HABITUDES_DEFIS_30J_FR_V1'}],periodesGratuitesHabitudes:[p]});
+ mock.rpc.mockResolvedValue({data:accord,error:null});
+ render(<MemoryRouter><AccesRecetteHabitudes reel/></MemoryRouter>);
+ await screen.findByText(accord?'Ton mois 2 sur 6 est en cours.':'Ton accès doit être vérifié.');
+ expect(mock.rpc).toHaveBeenCalledWith('hd_droit_a',expect.objectContaining({p_enrollment_id:'E1'}));
+ if(accord)expect(screen.getByRole('heading',{name:'Ma journée'})).toBeInTheDocument();
+ else expect(screen.queryByTestId('planning')).toBeNull();
 });
