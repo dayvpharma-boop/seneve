@@ -2,10 +2,10 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ rpc: vi.fn(), session: true }));
+const m = vi.hoisted(() => ({ rpc: vi.fn(), updateUser: vi.fn(async (_:unknown) => ({})), session: true, id: 'U1', created: undefined as string | undefined }));
 vi.mock('@/lib/supabase', () => ({
   supabase: {
-    auth: { getSession: () => Promise.resolve({ data: { session: m.session ? { user: { id: 'U1' } } : null }, error: null }) },
+    auth: { updateUser: (options:unknown) => m.updateUser(options), getSession: () => Promise.resolve({ data: { session: m.session ? { user: { id: m.id, created_at: m.created } } : null }, error: null }) },
     rpc: (n: string, a: unknown) => m.rpc(n, a),
     storage: { from: (b: string) => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: `https://stockage.test/${b}/${p}` } }) }) },
   },
@@ -18,7 +18,7 @@ const rendre = (chemin = '/espace') => render(<MemoryRouter initialEntries={[che
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  sessionStorage.clear(); m.session = true; m.rpc.mockReset();
+  sessionStorage.clear(); localStorage.clear(); m.session = true; m.created = undefined; m.id = 'U1'; m.rpc.mockReset(); m.updateUser.mockClear();
   m.rpc.mockImplementation(async (n: string) => n === 'mon_affiche' ? { data: AFFICHE, error: null } : { data: null, error: null });
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open'); };
@@ -76,4 +76,33 @@ describe('affiche à l’ouverture (décision du 01/11/2026)', () => {
     await attendre();
     expect(m.rpc).toHaveBeenCalledWith('mon_affiche', { p_langue: 'en' });
   });
+});
+
+it('présente la bienvenue au nouveau compte, la note une seule fois et ouvre Notifications', async () => {
+  vi.setSystemTime(new Date('2026-12-05T08:30:00Z'));
+  m.id='nouveau-cta'; m.created='2026-12-05T08:29:00Z';
+  rendre();
+  await attendre();
+  expect(screen.getByRole('dialog')).toBeVisible();
+  expect(screen.getByRole('heading',{name:'Installe Sénévé sur ton téléphone'})).toBeVisible();
+  expect(m.updateUser).toHaveBeenCalledWith({data:{seneve_tuto_installation_vu:true}});
+  expect(m.rpc).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Voir les tutos dans Notifications'}));
+  expect(screen.getByTestId('ici')).toHaveTextContent('/notifications');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  cleanup();
+  rendre();
+  await attendre();
+  expect(screen.queryByText('Installe Sénévé sur ton téléphone')).toBeNull();
+  expect(m.updateUser).toHaveBeenCalledTimes(1);
+});
+it('ouvre la bienvenue en anglais et permet de la fermer sans obliger à ouvrir les vidéos', async () => {
+  vi.setSystemTime(new Date('2026-12-05T08:30:00Z'));
+  m.id='nouveau-en'; m.created='2026-12-05T08:29:00Z';
+  rendre('/espace?lang=en');
+  await attendre();
+  expect(screen.getByRole('heading',{name:'Install Sénévé on your phone'})).toBeVisible();
+  fireEvent.click(screen.getByRole('button',{name:'Later'}));
+  expect(screen.getByTestId('ici')).toHaveTextContent('/espace');
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

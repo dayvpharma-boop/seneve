@@ -1,4 +1,5 @@
-import {LienTutoInstallation} from '@/components/TutoInstallation';
+import {LienTutoInstallation,TutosInstallationNotifications} from '@/components/TutoInstallation';
+import {dansMoisInstallation} from '@/lib/tutos-installation';
 import {garderEnMemoire,relirePageRecente,invaliderEnMemoire} from '@/lib/memoire-pages';
 import {retourPrecedent} from '@/lib/retour-precedent';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,10 +15,10 @@ import { chargerSupabase } from '@/lib/supabase-differe';
 import { chargerNotifications, marquerNotificationsVues, NOMS_HABITUDES, TEXTES_MOMENTS, type ElementNotification, type Notifications as Liste } from '@/lib/notifications';
 
 export function Notifications() {
-  return <ComptePrive enfants={userId => <NotificationsDuCompte key={userId} userId={userId} />} />;
+  return <ComptePrive enfants={(userId,dateCreation) => <NotificationsDuCompte key={userId} userId={userId} dateCreation={dateCreation} />} />;
 }
 
-function NotificationsDuCompte({userId}:{userId:string}) {
+function NotificationsDuCompte({userId,dateCreation}:{userId:string;dateCreation?:string}) {
   const [params] = useSearchParams();
   // Sans ?lang= dans l'adresse, la page suit la langue de la fiche du participant (07/11/2026) :
   // ouverte directement, elle s'affichait en français pour un compte anglais.
@@ -54,17 +55,18 @@ function NotificationsDuCompte({userId}:{userId:string}) {
     <Link onClick={retourPrecedent} to={en ? '/espace?lang=en' : '/espace'} aria-label={en ? 'Back to my day' : 'Revenir à ma journée'}><IconeNotification nom="arrow_back_ios_new" taille={20} /></Link>
     <h1>Notifications</h1>
   </header>;
+  const tutos = dansMoisInstallation(dateCreation) ? <TutosInstallationNotifications langue={langue}/> : <LienTutoInstallation langue={langue}/>;
   const pied = <BarreNav langue={langue} maquette iconesJournee />;
 
-  if (echec && !data && !enLigne) return <main className="wrap avec-nav nt-page ios">{tete}<CarteHorsConnexion langue={langue} texte={en ? 'Your notifications need a connection. Reminders already received stay on your phone.' : 'Tes notifications demandent une connexion. Les rappels déjà reçus restent sur ton téléphone.'} reessayer={() => void charger()} />{pied}</main>;
-  if (echec && !data) return <main className="wrap avec-nav nt-page ios">{tete}<div className="card"><p role="alert">{en ? 'Your notifications cannot be loaded right now.' : 'Tes notifications ne peuvent pas être chargées pour le moment.'}</p><button type="button" className="btn action-btn" onClick={() => void charger()}>{en ? 'Try again' : 'Réessayer'}</button></div>{pied}</main>;
-  if (!data) return <main className="wrap avec-nav nt-page ios">{tete}<p className="muted" role="status">{en ? 'Loading…' : 'Chargement…'}</p>{pied}</main>;
+  if (echec && !data && !enLigne) return <main className="wrap avec-nav nt-page ios">{tete}{tutos}<CarteHorsConnexion langue={langue} texte={en ? 'Your notifications need a connection. Reminders already received stay on your phone.' : 'Tes notifications demandent une connexion. Les rappels déjà reçus restent sur ton téléphone.'} reessayer={() => void charger()} />{pied}</main>;
+  if (echec && !data) return <main className="wrap avec-nav nt-page ios">{tete}{tutos}<div className="card"><p role="alert">{en ? 'Your notifications cannot be loaded right now.' : 'Tes notifications ne peuvent pas être chargées pour le moment.'}</p><button type="button" className="btn action-btn" onClick={() => void charger()}>{en ? 'Try again' : 'Réessayer'}</button></div>{pied}</main>;
+  if (!data) return <main className="wrap avec-nav nt-page ios">{tete}{tutos}<p className="muted" role="status">{en ? 'Loading…' : 'Chargement…'}</p>{pied}</main>;
 
   const programme = data.elements.filter(e => e.type === 'programme');
   const messages = data.elements.filter(e => e.type === 'annonce' || e.type === 'reponse');
   const rappels = data.elements.filter(e => e.type === 'rappel_moment' || e.type === 'rappel_habitude');
   const nouveau = (e: ElementNotification & { nouveau?: boolean }) => e.nouveau === true;
-  return <main className="wrap avec-nav nt-page ios">{tete}<LienTutoInstallation langue={langue}/>
+  return <main className="wrap avec-nav nt-page ios">{tete}{tutos}
     <section className="nt-section" aria-labelledby="nt-programme">
       <h2 id="nt-programme">{en ? 'Programme messages' : 'Messages du programme'}</h2>
       {programme.length ? <ul className="nt-liste">{programme.map(e => <Element key={e.type + e.id} e={e} en={en} nouveau={nouveau(e)} />)}</ul>

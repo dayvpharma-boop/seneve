@@ -1,4 +1,3 @@
-import {CarteTutoInstallation} from '@/components/TutoInstallation';
 import {requiseCeJour} from '@/lib/habitudes-dimanche';
 import { LogoSeneve } from '@/components/LogoSeneve';
 import './espace-moderne.css';
@@ -351,7 +350,6 @@ function EspaceDuCompte({ userId }: { userId: string }) {
     {notice}
     {data && <p className="ios-date">{new Intl.DateTimeFormat(enTete?'en-GB':'fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</p>}
     {data && <h1>{salut}</h1>}{data?.parcours.length===1&&data.parcours[0]?.duree===7&&data.parcours[0]?.etat==='active'&&<Link className="jn-avatar-grand" to={enTete ? '/profil?lang=en' : '/profil'} aria-label={enTete ? 'My profile' : 'Mon profil'}><AvatarParticipant>{data.prenom.charAt(0).toUpperCase()}</AvatarParticipant></Link>}
-    {data && enLigne && copieDu===null && !momentParam && <CarteTutoInstallation key={userId} compte={userId} langue={enTete?'en':'fr'}/> }
     {repere}
   </header>;
   const accueil = data ? <AccueilVivant langue={enTete ? 'en' : 'fr'} /> : null;

@@ -2,10 +2,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ rpc: vi.fn(), session: true, upload: vi.fn() }));
+const m = vi.hoisted(() => ({ rpc: vi.fn(), session: true, upload: vi.fn(), creation: undefined as string | undefined }));
 vi.mock('@/lib/supabase', () => ({
   supabase: {
-    auth: { getSession: () => Promise.resolve({ data: { session: m.session ? { user: { id: 'U1' } } : null }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }) },
+    auth: { getSession: () => Promise.resolve({ data: { session: m.session ? { user: { id: 'U1', created_at: m.creation } } : null }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }) },
     rpc: (n: string, a: unknown) => m.rpc(n, a),
     storage: { from: (b: string) => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: `https://stockage.test/${b}/${p}` } }), upload: (p: string, f: Blob, o: unknown) => m.upload(b, p, f, o) }) },
     from: () => { const q: Record<string, unknown> = {}; for (const k of ['select', 'order']) q[k] = () => q; q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: [{ programme_id: 'P30', nom: 'Formation 30 jours' }], error: null }).then(ok); return q; },
@@ -27,11 +27,25 @@ const liste = {
     { type: 'annonce', id: 'A0', date: '2026-10-27T09:00:00Z', titre: 'Ancienne annonce', texte: 'Déjà vue.', langue: 'fr', nouveau: false },
   ],
 };
-beforeEach(() => { m.session = true; m.upload.mockReset(); m.upload.mockResolvedValue({ data: {}, error: null }); m.rpc.mockReset(); m.rpc.mockImplementation(async (n: string) => n === 'mes_notifications' ? { data: liste, error: null } : n === 'marquer_notifications_vues' ? { data: '2026-10-29T10:00:00Z', error: null } : n === 'staff_annonces' ? { data: [], error: null } : { data: null, error: null }); });
+beforeEach(() => { m.session = true; m.creation = undefined; m.upload.mockReset(); m.upload.mockResolvedValue({ data: {}, error: null }); m.rpc.mockReset(); m.rpc.mockImplementation(async (n: string) => n === 'mes_notifications' ? { data: liste, error: null } : n === 'marquer_notifications_vues' ? { data: '2026-10-29T10:00:00Z', error: null } : n === 'staff_annonces' ? { data: [], error: null } : { data: null, error: null }); });
 afterEach(() => { cleanup(); Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }); });
 const page = () => render(<MemoryRouter initialEntries={['/notifications']}><Routes><Route path="/notifications" element={<Notifications />} /></Routes></MemoryRouter>);
 
 describe('page Notifications', () => {
+  it('épingle les quatre tutos au-dessus des messages pour un compte récent seulement', async () => {
+    m.creation = new Date(Date.now()-86400000).toISOString();
+    page();
+    const section=await screen.findByRole('region',{name:'Installer Sénévé sur ton téléphone'});
+    const messages=await screen.findByRole('heading',{name:'Messages du programme'});
+    expect(section.compareDocumentPosition(messages) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(section.querySelectorAll('button')).toHaveLength(4);
+    cleanup();
+    m.creation = new Date(Date.now()-31*86400000).toISOString();
+    page();
+    await screen.findByText('Nouvelle formation');
+    expect(screen.queryByRole('region',{name:'Installer Sénévé sur ton téléphone'})).toBeNull();
+    expect(screen.getByRole('link',{name:'Comment installer Sénévé'})).toHaveAttribute('href','/installer');
+  });
   it('affiche annonces, réponses et rappels, signale les nouveaux (rappels compris) et les marque vus', async () => {
     page();
     expect(await screen.findByText('Nouvelle formation')).toBeInTheDocument();

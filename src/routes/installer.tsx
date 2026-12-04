@@ -4,16 +4,16 @@ import {retourPrecedent} from '@/lib/retour-precedent';
 import {useEnLigne} from '@/lib/hors-ligne';
 import '@/components/TutoInstallation.css';
 
-type Mobile='iphone'|'android';
+import {urlVideoInstallation,type MobileTuto} from '@/lib/tutos-installation';
 export function Installer(){
  const [params]=useSearchParams(),en=params.get('lang')==='en',lang=en?'en':'fr';
  const l=(fr:string,english:string)=>en?english:fr;
- const [mobile,setMobile]=useState<Mobile>(()=>/Android/i.test(navigator.userAgent)?'android':'iphone');
+ const [mobile,setMobile]=useState<MobileTuto>(()=>/Android/i.test(navigator.userAgent)?'android':'iphone');
  const [erreur,setErreur]=useState(false);
  const enLigne=useEnLigne();
  const titre=l('Installer Sénévé','Install Sénévé');
  const plateforme=mobile==='iphone'?'iPhone':'Android';
- const video=`${import.meta.env.BASE_URL}tutos-installation/SENEVE-installer-${mobile}-${lang}-9x16.mp4`;
+ const video=urlVideoInstallation(mobile,lang);
  useEffect(()=>{document.title=`${titre} — SÉNEVÉ`;document.documentElement.lang=lang;},[titre,lang]);
  return <main className="tuto-install-page ios" lang={lang}>
   <Link onClick={retourPrecedent} to={en?'/espace?lang=en':'/espace'}>{l('← Retour','← Back')}</Link>
