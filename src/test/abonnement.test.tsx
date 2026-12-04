@@ -159,3 +159,12 @@ it('annonce un démarrage après validation s’il n’y a aucune période payé
  afficher();
  expect(await screen.findByText('Début après validation du paiement')).toBeInTheDocument();
 });
+
+it.each(['fr','en'])('affiche la durée du mois HD et distingue les autres droits (%s)',async(langue)=>{
+ m.rpc.mockResolvedValue({data:{formule:'plus',periode:'mois',debut:iso(-1),fin:iso(29),achats:[],liens:{}},error:null});
+ afficher('/reglages/abonnement?lang='+langue);
+ const note=langue==='en'?'Each paid month of Habits & Challenges lasts 30 days from its start, even if your subscription ends in the meantime. Your other benefits are not extended.':'Chaque mois payé d’Habitudes & Défis dure 30 jours à compter de son démarrage, même si ton abonnement se termine entre-temps. Tes autres avantages ne sont pas prolongés.';
+ expect(await screen.findByText(note)).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('radio',{name:langue==='en'?/Yearly benefits/:/Avantages annuels/}));
+ expect(screen.queryByText(note)).not.toBeInTheDocument();
+});
