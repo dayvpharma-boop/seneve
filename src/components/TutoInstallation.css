@@ -1,0 +1,12 @@
+.tuto-install-carte,.tuto-install-panel{color:var(--ios-encre,#192038);background:var(--ios-carte,#fff);border:1px solid var(--ios-trait,rgba(100,87,163,.24));border-radius:16px;padding:14px 16px}
+.tuto-install-carte{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-block:12px;text-align:start}
+.tuto-install-carte p{margin:.23rem 0;color:inherit;font-size:.92rem}
+.tuto-install-carte a,.tuto-install-lien,.tuto-install-panel a{color:var(--ios-accent,#5540a5);font-weight:600;text-decoration:underline;text-underline-offset:.15em}
+.tuto-install-fermer{border:0;background:transparent;color:inherit;font-size:1.55rem;min-width:44px;min-height:44px;line-height:1;flex-shrink:0;cursor:pointer}
+.tuto-install-lien{display:flex;gap:9px;align-items:center;min-height:44px;width:fit-content;margin-block:8px}
+.tuto-install-page{max-width:620px;margin-inline:auto;padding:16px 16px 40px;display:grid;gap:16px}
+.tuto-install-page h1{margin:0}.tuto-install-page h2{margin:.1em 0 .5em}
+.tuto-install-panel video{display:block;width:min(100%,330px);aspect-ratio:9 / 16;max-height:62dvh;background:#17121f;border-radius:12px;object-fit:contain;margin-inline:auto}
+.tuto-install-choix{display:flex;gap:8px;margin:0 0 12px}
+.tuto-install-choix button{color:inherit;background:transparent;border:1px solid var(--ios-trait,rgba(100,87,163,.24));border-radius:100px;min-height:44px;padding:0 15px}
+.tuto-install-choix button[aria-pressed=true]{color:#fff;background:#5846aa;border-color:#5846aa;font-weight:600}

@@ -1,3 +1,4 @@
+import {LienTutoInstallation} from '@/components/TutoInstallation';
 import {garderEnMemoire,relirePageRecente,invaliderEnMemoire} from '@/lib/memoire-pages';
 import {retourPrecedent} from '@/lib/retour-precedent';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -63,7 +64,7 @@ function NotificationsDuCompte({userId}:{userId:string}) {
   const messages = data.elements.filter(e => e.type === 'annonce' || e.type === 'reponse');
   const rappels = data.elements.filter(e => e.type === 'rappel_moment' || e.type === 'rappel_habitude');
   const nouveau = (e: ElementNotification & { nouveau?: boolean }) => e.nouveau === true;
-  return <main className="wrap avec-nav nt-page ios">{tete}
+  return <main className="wrap avec-nav nt-page ios">{tete}<LienTutoInstallation langue={langue}/>
     <section className="nt-section" aria-labelledby="nt-programme">
       <h2 id="nt-programme">{en ? 'Programme messages' : 'Messages du programme'}</h2>
       {programme.length ? <ul className="nt-liste">{programme.map(e => <Element key={e.type + e.id} e={e} en={en} nouveau={nouveau(e)} />)}</ul>

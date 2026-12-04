@@ -56,6 +56,7 @@ const NotFound = lazy(() => import('@/routes/introuvable').then(m => ({ default:
 const Espace = lazy(() => import('@/routes/espace').then(m => ({ default: m.Espace })));
 const Journal = lazy(() => import('@/routes/journal').then(m => ({ default: m.Journal })));
 const Aide = lazy(() => import('@/routes/aide').then(m => ({ default: m.Aide })));
+const Installer = lazy(() => import('@/routes/installer').then(m => ({ default: m.Installer })));
 const Coach = lazy(() => import('@/routes/coach').then(m => ({ default: m.Coach })));
 const Notifications = lazy(() => import('@/routes/notifications').then(m => ({ default: m.Notifications })));
 const Progres = lazy(() => import('@/routes/progres').then(m => ({ default: m.Progres })));
@@ -149,6 +150,7 @@ if (root) createRoot(root).render(
         <Route path="/profil" element={<Profil/>}/><Route path="/espace" element={<Espace />} />
         <Route path="/journal" element={<Journal />} />
         <Route path="/aide" element={<Aide />} />
+        <Route path="/installer" element={<Installer />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/admin/securite" element={<SecuriteAdministrateur />} />
         <Route path="/coach" element={<Coach />} />
