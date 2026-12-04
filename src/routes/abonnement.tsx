@@ -99,6 +99,9 @@ export function Abonnement(){
  const termine=restants===0,bientot=!termine&&restants!==null&&restants<=7;
  const selection=choix??(actuelle==='graine'?'plus':actuelle),d=FORMULES.find(x=>x.id===selection)!;
  const annuel=periode==='an'&&d.an!==null,lien=d.id==='graine'?null:donnees.liens[offreAbonnement(d.id,periode,langue)];
+ const activationConnue=!!lien&&donnees.prochain_debut_achat!==undefined;
+ const activationPrevue=donnees.prochain_debut_achat?new Date(donnees.prochain_debut_achat):null;
+ const dateActivation=activationPrevue&&+activationPrevue>maintenant?new Intl.DateTimeFormat(en?'en-GB':'fr-FR',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(activationPrevue):null;
  const avantagesDisponibles=avantagesFormule(d,annuel);
  const avantages=tout?avantagesDisponibles:avantagesDisponibles.slice(0,NB_VISIBLES);
  const seneveAnnuelActif=actuelle==='senev'&&donnees.periode==='an';
@@ -110,7 +113,7 @@ export function Abonnement(){
 
  return <main className="pf-page pv-page ab-page avec-nav">
   {tete}
-  <p className="ab-intro">{l('Choisis ta formule. Tu peux en changer à tout moment.','Choose your plan. You can change it at any time.')}</p>
+  <p className="ab-intro">{l('Choisis ta formule et vérifie quand elle commencera avant de payer.','Choose your plan and check when it will start before paying.')}</p>
 
   {/* 1. Ta formule */}
   <section className={`ab-carte ab-encours${termine?' ab-terminee':bientot?' ab-bientot':''}`} aria-label={l('Ma formule actuelle','My current plan')}>
@@ -175,10 +178,11 @@ export function Abonnement(){
    <ul className="ab-atouts">{avantages.map(a=><Atout key={a[0]} texte={l(...a)}/>)}</ul>
    {avantagesDisponibles.length>NB_VISIBLES&&<button type="button" className="ab-tout" onClick={()=>setTout(!tout)} aria-expanded={tout}>{tout?l('Voir moins','Show less'):l(`Voir les ${avantagesDisponibles.length} avantages`,`See all ${avantagesDisponibles.length} benefits`)}<Picto nom="chevron" taille={14}/></button>}
    {annuel&&d.id!=='senev'&&d.bonusAn&&<><p className="ab-sous-titre">{l('Inclus avec l’année','Included with the year')}</p><ul className="ab-atouts">{d.bonusAn.map(b=><Atout key={b[0]} texte={l(...b)}/>)}</ul></>}
+   {activationConnue&&<p className="ab-pied" id="ab-debut-achat"><b>{dateActivation?l(`Début prévu le ${dateActivation}`,`Expected start: ${dateActivation}`):l('Début après validation du paiement','Starts once payment is verified')}</b>{dateActivation&&<><br/>{l('Le forfait choisi commencera après tes périodes déjà payées.','Your selected plan will start after the periods you’ve already paid for.')}</>}</p>}
    <div className="ab-action">
     {d.id==='graine'?(actuelle==='graine'&&!termine?<span className="ab-cta ab-desactive">{l('Ta formule actuelle','Your current plan')}</span>:null)
      :d.id==='accompagnement'&&!lien?<Link className="ab-cta" to={`/aide?motif=accompagnement${en?'&lang=en':''}`}>{l('Demander une place','Ask for a place')}</Link>
-     :lien?<a className="ab-cta" href={lien} target="_blank" rel="noopener noreferrer">{d.id===actuelle?l('Renouveler','Renew'):l(`Choisir ${d.nom[0]}`,`Choose ${d.nom[1]}`)}</a>
+     :lien?<a className="ab-cta" href={lien} target="_blank" rel="noopener noreferrer" aria-describedby={activationConnue?'ab-debut-achat':undefined}>{d.id===actuelle?l('Renouveler','Renew'):l(`Choisir ${d.nom[0]}`,`Choose ${d.nom[1]}`)}</a>
      :<span className="ab-cta ab-desactive">{l('Bientôt disponible','Coming soon')}</span>}
     {d.id!=='graine'&&<small className="ab-rassure"><Picto nom="cadenas" taille={13}/>{l('Aucun prélèvement automatique','No automatic charge')}</small>}
    </div>

@@ -139,3 +139,23 @@ it.each(['fr','en'])('Le PDF et l’audio standard sont inclus dans le comparati
  expect(screen.getByText(en?'The PDF book to read in the app':'Le livre PDF à lire dans l’application')).toBeInTheDocument();
  expect(screen.getByText(en?'The audiobook to listen to in the app':'Le livre audio à écouter dans l’application')).toBeInTheDocument();
 });
+
+it.each(['fr','en'])('affiche la date du changement de forfait avant le lien de paiement (%s)',async(langue)=>{
+ const en=langue==='en';
+ const suffixe=en?'EN':'FR';
+ const choix=iso(59);
+ m.rpc.mockResolvedValue({data:{formule:'senev',periode:'mois',debut:iso(-1),fin:iso(29),prochain_debut_achat:choix,achats:[],liens:{['ABONNEMENT_PLUS_MOIS_'+suffixe]:'https://chariow/plus'}},error:null});
+ afficher('/reglages/abonnement?lang='+langue);
+ const plus=await screen.findByRole('radio',{name:/^Sénevé Plus/});
+ fireEvent.click(plus);
+ const d=new Intl.DateTimeFormat(en?'en-GB':'fr-FR',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(choix));
+ expect(screen.getByText(en?'Expected start: '+d:'Début prévu le '+d)).toBeInTheDocument();
+ const lien=screen.getByRole('link',{name:en?'Choose Sénevé Plus':'Choisir Sénevé Plus'});
+ expect(lien).toHaveAttribute('href','https://chariow/plus');
+ expect(lien).toHaveAttribute('aria-describedby','ab-debut-achat');
+});
+it('annonce un démarrage après validation s’il n’y a aucune période payée',async()=>{
+ m.rpc.mockResolvedValue({data:{formule:'graine',prochain_debut_achat:null,liens:{ABONNEMENT_PLUS_MOIS_FR:'https://chariow/plus'}},error:null});
+ afficher();
+ expect(await screen.findByText('Début après validation du paiement')).toBeInTheDocument();
+});
