@@ -29,7 +29,9 @@ export function HabitudesBenefices({userId}:{userId:string}){
  // Mémoire de la visite (12/11/2026) : au retour, la dernière version s'affiche tout de suite, puis tout est relu.
  const [memoire]=useState(()=>lireFinance<Benefices>('benefices'));
  const [donnees,setDonnees]=useState<Benefices|null>(memoire??null),[etat,setEtat]=useState<'chargement'|'pret'|'vide'|'erreur'>(memoire?'pret':'chargement');
- const [devise,setDevise]=useState(''),[mois,setMois]=useState(()=>aujourdhui().slice(0,7));
+ const [filtres]=useState(()=>lireFinance<{devise:string;mois:string}>('benefices:filtres'));
+ const [devise,setDevise]=useState(filtres?.devise??''),[mois,setMois]=useState(()=>filtres?.mois??aujourdhui().slice(0,7));
+ useEffect(()=>{garderFinance('benefices:filtres',{devise,mois});},[devise,mois]);
 
  const charger=useCallback(async()=>{
   try{const s=await chargerSuiviFinancier(null);if(!s){setEtat('vide');return;}const b=await chargerBenefices(s.enrollment_id);setDonnees(b);garderFinance('benefices',b);setEtat('pret');}

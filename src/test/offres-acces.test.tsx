@@ -4,9 +4,10 @@ import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 const mock=vi.hoisted(()=>({session:true,rows:{} as Record<string,unknown[]>,error:false,rpc:vi.fn().mockResolvedValue({data:{},error:null})}));
 vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{session:mock.session?{user:{id:'test'}}:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe:vi.fn()}}})},rpc:mock.rpc,from:(table:string)=>{const q={select:()=>q,eq:()=>q,neq:()=>q,order:()=>q,then:(resolve:(v:unknown)=>unknown)=>Promise.resolve({data:mock.rows[table]??[],error:mock.error?{message:'indisponible'}:null}).then(resolve)};return q;}},siteUrl:(p:string)=>p}));
 import {Offres,dureeDansNom} from '@/routes/offres';
+import {effacerMemoire,memoriserCompte} from '@/lib/memoire-pages';
 import {etatDroit,lienAchatSur,type DroitAcces} from '@/lib/offres-acces';
 const droit:DroitAcces={entitlement_id:'d1',offre_id:'livre',etat:'actif',debut:'2020-01-01T00:00:00Z',fin:null};
-beforeEach(()=>{mock.session=true;mock.rows={};mock.error=false;mock.rpc.mockClear();});afterEach(cleanup);
+beforeEach(()=>{effacerMemoire();mock.session=true;mock.rows={};mock.error=false;mock.rpc.mockClear();});afterEach(cleanup);
 describe('Offres et accès réels',()=>{
  it('un visiteur voit la découverte et la connexion, sans tarif inventé',async()=>{mock.session=false;render(<MemoryRouter><Offres/></MemoryRouter>);expect(await screen.findByRole('heading',{name:'Découverte · 7 jours'})).toBeVisible();expect(screen.getByRole('link',{name:/Se connecter/})).toBeVisible();expect(screen.queryByText(/29 €/)).not.toBeInTheDocument();});
  it('un prix réel n’ouvre pas l’achat d’un programme sans version publiée',async()=>{mock.rows.offers=[{offre_id:'f30',produit:'Formation réelle',type_offre:'Formation',programme_id:'p30',prix:39,devise:'USD',actif:true,lien_achat:'https://example.invalid/vente'}];render(<MemoryRouter><Offres/></MemoryRouter>);await screen.findByRole('heading',{name:'Formation réelle'});fireEvent.click(screen.getByRole('button',{name:/Découvrir ce parcours/}));expect(screen.queryByRole('link',{name:/Voir l’offre auprès du vendeur/})).not.toBeInTheDocument();expect(screen.getByText(/Contenus en préparation/)).toBeVisible();});
@@ -32,3 +33,17 @@ describe('Offres et accès réels',()=>{
  it('les dates et révocations priment sur le libellé actif',()=>{expect(etatDroit({...droit,fin:'2020-01-02'},Date.parse('2026-10-21'))).toBe('expire');expect(etatDroit({...droit,etat:'revoque'})).toBe('ferme');expect(etatDroit({...droit,debut:'incorrect'})).toBe('attente');expect(etatDroit({...droit,fin:'incorrect'})).toBe('attente');expect(etatDroit(droit)).toBe('actif');});
 });
 it('sans réseau, les offres disent qu’une connexion est nécessaire et qu’aucun achat n’est possible',async()=>{mock.error=true;Object.defineProperty(navigator,'onLine',{configurable:true,value:false});try{render(<MemoryRouter><Offres/></MemoryRouter>);expect(await screen.findByRole('heading',{name:'Tu es hors connexion'})).toBeVisible();expect(screen.getByText('Les offres et tes accès doivent être vérifiés en ligne. Aucun achat n’est possible sans connexion.')).toBeVisible();}finally{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});}});
+
+it('garde le catalogue visible au retour mais ne réutilise ni un lien d’achat ni les accès pendant la vérification',async()=>{
+ memoriserCompte('test');
+ mock.rows.offers=[{offre_id:'ABONNEMENT_SENEVE_AN_FR',produit:'Sénevé annuel',type_offre:'abonnement',programme_id:null,prix:50,devise:'USD',actif:true,lien_achat:'https://example.invalid/ancien'}];
+ const vue=render(<MemoryRouter><Offres/></MemoryRouter>);await screen.findByRole('heading',{name:'Sénevé annuel'});vue.unmount();
+ mock.error=true;
+ render(<MemoryRouter><Offres/></MemoryRouter>);
+ expect(screen.getByRole('heading',{name:'Sénevé annuel'})).toBeVisible();
+ expect(screen.queryByText('Chargement des offres et des accès…')).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:/Découvrir ce parcours/}));
+ expect(screen.queryByRole('link',{name:/Voir l’offre auprès du vendeur/})).not.toBeInTheDocument();
+ await screen.findByRole('alert');
+ expect(screen.queryByRole('link',{name:/Voir l’offre auprès du vendeur/})).not.toBeInTheDocument();
+});

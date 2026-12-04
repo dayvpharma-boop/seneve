@@ -35,7 +35,9 @@ export function HabitudesRapport({userId}:{userId:string}){
  const [memoire]=useState(()=>lireFinance<{suivi:SuiviFinancier;cpt:Compteurs|null;depenses:Depense[];benefices:Benefices|null}>('rapport'));
  const [suivi,setSuivi]=useState<SuiviFinancier|null>(memoire?.suivi??null),[cpt,setCpt]=useState<Compteurs|null>(memoire?.cpt??null),[depenses,setDepenses]=useState<Depense[]>(memoire?.depenses??[]),[benefices,setBenefices]=useState<Benefices|null>(memoire?.benefices??null);
  const [etat,setEtat]=useState<'chargement'|'pret'|'vide'|'erreur'>(memoire?'pret':'chargement');
- const [type,setType]=useState<TypePeriode>('mois'),[jour,setJour]=useState(aujourdhui),[plage,setPlage]=useState<Plage|null>(null),[devise,setDevise]=useState('');
+ const [filtres]=useState(()=>lireFinance<{type:TypePeriode;jour:string;plage:Plage|null;devise:string}>('rapport:filtres'));
+ const [type,setType]=useState<TypePeriode>(filtres?.type??'mois'),[jour,setJour]=useState(()=>filtres?.jour??aujourdhui()),[plage,setPlage]=useState<Plage|null>(filtres?.plage??null),[devise,setDevise]=useState(filtres?.devise??'');
+ useEffect(()=>{garderFinance('rapport:filtres',{type,jour,plage,devise});},[type,jour,plage,devise]);
 
  const charger=useCallback(async()=>{
   try{

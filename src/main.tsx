@@ -40,6 +40,7 @@ import './styles-confidentialite-maquette.css';
 import './styles-polices-validees.css';
 import { TestPage } from '@/routes/index';
 import { GarderLangue } from '@/components/GarderLangue';
+import { PositionNavigation } from '@/components/PositionNavigation';
 import { pageAutorisee } from '@/lib/affiche-pages';
 import './styles-introuvable.css';
 import './styles-accents.css';
@@ -113,7 +114,7 @@ const root = document.getElementById('root');
 if (root) createRoot(root).render(
   <StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-      <AudioLivrePermanent><PhotosParticipant><GarderLangue /><AfficheAnnonce />
+      <AudioLivrePermanent><PhotosParticipant><GarderLangue /><PositionNavigation /><AfficheAnnonce />
       <Suspense fallback={<Attente />}><Routes>
         <Route path="/" element={<TestPage />} />
         <Route path="/p" element={<TestPage defaultSource="partage" />} />

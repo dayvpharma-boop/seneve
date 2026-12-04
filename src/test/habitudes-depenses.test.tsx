@@ -60,3 +60,24 @@ it('noter une dépense : catégorie obligatoire, envoi au serveur, caisse Pour v
  await waitFor(()=>expect(screen.getByText(/Dépensé ce mois/).parentElement!.textContent).toMatch(/370 USD/));
  confirmer.mockRestore();
 });
+
+it('restaure la saisie de dépense au retour sans écrire ni la montrer à un autre compte',async()=>{
+ rpc.mockImplementation(async (f:string)=>{
+  if(f==='hd_finance_tracker_get')return {data:{enrollment_id:E,savings_goals:[],debts:[],archived_goals:[],archived_debts:[]},error:null};
+  if(f==='hd_finance_counters_get')return {data:{enrollment_id:E,moves:[],withdrawals:[]},error:null};
+  return {data:[],error:null};
+ });
+ const {HabitudesDepenses}=await import('@/routes/habitudes-depenses');
+ const ouvrir=(userId:string)=>render(<MemoryRouter initialEntries={['/habitudes/depenses']}><HabitudesDepenses userId={userId}/></MemoryRouter>);
+ const premier=ouvrir('brouillon-a');
+ fireEvent.click(await screen.findByRole('button',{name:/Noter une dépense/}));
+ fireEvent.change(screen.getByLabelText('Montant'),{target:{value:'42.50'}});
+ premier.unmount();
+ const autre=ouvrir('brouillon-b');
+ await screen.findByRole('button',{name:/Noter une dépense/});
+ expect(screen.queryByLabelText('Montant')).not.toBeInTheDocument();
+ autre.unmount();
+ ouvrir('brouillon-a');
+ expect(await screen.findByLabelText('Montant')).toHaveValue('42.50');
+ expect(rpc).not.toHaveBeenCalledWith('hd_finance_expense_add',expect.anything());
+});

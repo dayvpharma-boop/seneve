@@ -7,6 +7,7 @@ import {IconeHD} from './IconeHabitudes';
 import {NotFound} from '@/routes/introuvable';
 import {suiviFinancierActive} from '@/lib/habitudes-configuration';
 import {chargerCreances,saisirCreance,enregistrerPret,supprimerPret,supprimerRemboursement,resteCreance,recuCreance,centsCreance,regrouperParPersonne,cleNom,joursAvant,type Creance,type Personne,type SuiviCreances} from '@/lib/finance-creances';
+import {garderEnMemoire,invaliderEnMemoire,lireEnMemoire,memoireFraiche} from '@/lib/memoire-pages';
 import {decimalesDevise,montantValidePourDevise} from '@/lib/devises';
 import './SimulateurEpargne.css';
 import './SenevePrets.css';
@@ -28,11 +29,16 @@ function totauxParDevise(prets:Creance[]):Totaux[]{
 
 export function OnMeDoit({userId}:{userId:string}) {
  const [params]=useSearchParams(),en=params.get('lang')==='en',langue=en?'en':'fr',l=(fr:string,eng:string)=>en?eng:fr,locale=en?'en-US':'fr-FR';
- const [suivi,setSuivi]=useState<SuiviCreances|null>(null),[erreur,setErreur]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- const [vue,setVue]=useState<Vue>({type:'liste'}),[segment,setSegment]=useState<'cours'|'soldes'>('cours');
+ const [memoire]=useState(()=>{const e=lireEnMemoire<{suivi:SuiviCreances;segment:'cours'|'soldes'}>('finance:prets',userId);return e&&memoireFraiche(e.le)?e.donnees:null;});
+ const [suivi,setSuivi]=useState<SuiviCreances|null>(memoire?.suivi??null),[erreur,setErreur]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ const [vue,setVue]=useState<Vue>({type:'liste'}),[segment,setSegment]=useState<'cours'|'soldes'>(memoire?.segment??'cours');
+ const [verifie,setVerifie]=useState(false);
  const verrou=useRef(false),haut=useRef<HTMLDivElement>(null);
- const recharger=()=>chargerCreances().then(s=>{setSuivi(s);setErreur(false);});
- useEffect(()=>{let vivant=true;setSuivi(null);setErreur(false);void chargerCreances().then(s=>{if(vivant)setSuivi(s);}).catch(()=>{if(vivant)setErreur(true);});return()=>{vivant=false;};},[userId]);
+ const recharger=()=>chargerCreances().then(s=>{setSuivi(s);setErreur(false);setVerifie(true);});
+ useEffect(()=>{let vivant=true;setVerifie(false);setErreur(false);
+  void chargerCreances().then(s=>{if(vivant){setSuivi(s);setVerifie(true);}}).catch(()=>{if(vivant){invaliderEnMemoire('finance:prets',userId);setSuivi(null);setErreur(true);}});
+  return()=>{vivant=false;};},[userId]);
+ useEffect(()=>{if(verifie&&suivi)garderEnMemoire('finance:prets',userId,{suivi,segment});},[verifie,suivi,segment,userId]);
  const aller=(v:Vue)=>{setVue(v);setMessage('');window.scrollTo?.({top:0});};
 
  const argent=(c:number,d:string)=>new Intl.NumberFormat(locale,{maximumFractionDigits:decimalesDevise(d)}).format(c/100)+' '+d;
@@ -52,7 +58,7 @@ export function OnMeDoit({userId}:{userId:string}) {
  };
 
  async function action(f:()=>Promise<unknown>,ok:string,apres?:()=>void){
-  if(verrou.current||!suivi)return false;verrou.current=true;setBusy(true);setMessage('');
+  if(verrou.current||!suivi||!verifie)return false;verrou.current=true;setBusy(true);setMessage('');
   try{await f();await recharger();apres?.();setMessage(ok);return true;}
   catch{setMessage(l('Enregistrement non confirmé. Vérifie ta connexion et réessaie avec les mêmes informations.','Save not confirmed. Check your connection and retry with the same details.'));return false;}
   finally{verrou.current=false;setBusy(false);}
@@ -65,13 +71,13 @@ export function OnMeDoit({userId}:{userId:string}) {
  let contenu:ReactNode;
  if(erreur)contenu=<div role="alert" className="sp-vide"><p>{l('Suivi indisponible. Vérifie ta connexion et ton accès à Habitudes & Défis.','Tracker unavailable. Check your connection and access to Habits & Challenges.')}</p><button type="button" className="sp-bouton sp-doux" onClick={()=>void recharger().catch(()=>setErreur(true))}>{l('Réessayer','Retry')}</button></div>;
  else if(!suivi)contenu=<p role="status" className="sp-vide">{l('Chargement…','Loading…')}</p>;
- else if(vue.type==='pret')contenu=<FormulairePret key={vue.pret?.loan_id??'nouveau'} suivi={suivi} pret={vue.pret} nomInitial={vue.nom} noms={personnes.map(p=>p.nom)} busy={busy} l={l} langue={langue}
+ else if(vue.type==='pret')contenu=<FormulairePret key={vue.pret?.loan_id??'nouveau'} suivi={suivi} pret={vue.pret} nomInitial={vue.nom} noms={personnes.map(p=>p.nom)} busy={busy||!verifie} l={l} langue={langue}
   annuler={()=>aller(vue.retour)}
   enregistrer={(args,nom)=>action(()=>enregistrerPret(args),l('Prêt enregistré.','Loan saved.'),()=>setVue({type:'personne',cle:cleNom(nom)}))}
   supprimer={vue.pret?()=>action(()=>supprimerPret(suivi.enrollment_id,vue.pret!.loan_id),l('Prêt supprimé.','Loan deleted.'),()=>setVue({type:'liste'})):undefined}/>;
  else if(vue.type==='personne'){
   const p=personnes.find(x=>x.cle===vue.cle);
-  contenu=p?<FichePersonne p={p} suivi={suivi} busy={busy} l={l} argent={argent} nombre={nombre} dateLongue={dateLongue} puce={puce}
+  contenu=p?<FichePersonne p={p} suivi={suivi} busy={busy||!verifie} l={l} argent={argent} nombre={nombre} dateLongue={dateLongue} puce={puce}
    retour={()=>aller({type:'liste'})} nouveau={()=>aller({type:'pret',nom:p.nom,retour:vue})} modifier={x=>aller({type:'pret',pret:x,retour:vue})}
    rembourser={(x,montant,date,id)=>action(()=>saisirCreance({p_enrollment_id:suivi.enrollment_id,p_loan_id:x.loan_id,p_amount:montant,p_payment_date:date,p_request_id:id},true),l('Remboursement enregistré.','Repayment saved.'))}
    retirer={id=>action(()=>supprimerRemboursement(suivi.enrollment_id,id),l('Remboursement supprimé.','Repayment deleted.'))}/>
@@ -101,7 +107,7 @@ export function OnMeDoit({userId}:{userId:string}) {
      {calmes.length>0&&<><h2 className="sp-titre-sec">{urgents.length?l('Sans urgence','No rush'):l('Personnes','People')}</h2><ul className="sp-groupe">{calmes.map(ligne)}</ul></>}
     </>:<>{!soldes.length?<p className="sp-vide">{l('Aucun prêt totalement remboursé pour l’instant.','No fully repaid loans yet.')}</p>:<ul className="sp-groupe sp-marge">{soldes.map(ligne)}</ul>}</>}
    </>}
-   <button type="button" className="sp-bouton sp-plein sp-ajouter" onClick={()=>aller({type:'pret',retour:{type:'liste'}})}><IconeHD nom="add" className="text-[22px]"/>{l('Ajouter un prêt','Add a loan')}</button>
+   <button type="button" className="sp-bouton sp-plein sp-ajouter" disabled={!verifie} onClick={()=>aller({type:'pret',retour:{type:'liste'}})}><IconeHD nom="add" className="text-[22px]"/>{l('Ajouter un prêt','Add a loan')}</button>
    <p className="sim-ios-note">{l('Suivi privé. Ces saisies ne modifient pas tes caisses et ne sont pas réparties comme un revenu. Aucun transfert ni message automatique.','Private tracker. These entries do not change your cash balances or allocate income. No automatic transfers or messages.')}</p>
   </>;
  }

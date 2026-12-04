@@ -25,7 +25,6 @@ export function Habitudes(){
  const plan=planningHabitudesPourDate({participant_id:'apercu',module_id:'HABITUDES_DEFIS',version:1,langue:'fr',date_locale:dates[jour-1]!,fuseau:'Africa/Kinshasa'},rythmeProposeHabitudes,horaires);
  useEffect(()=>{document.title=l('Habitudes & Défis','Habits & Challenges')+' — SÉNEVÉ';document.documentElement.lang=langue;},[langue]);
  // Arrivée depuis une autre page (la bibliothèque) : la page s’ouvre en haut, pas au niveau où l’on avait défilé.
- useEffect(()=>{try{window.scrollTo(0,0);}catch{/* environnement sans défilement */}},[]);
  const path=(p:string)=>p+(en?'?lang=en':'');
  // Retour : la page d’où l’on vient dans l’app (la bibliothèque, par exemple) ; sinon, depuis un lien partagé, la bibliothèque.
  const navigate=useNavigate(),location=useLocation(),retour=()=>{if(location.key!=='default')navigate(-1);else navigate(path('/bibliotheque'));};

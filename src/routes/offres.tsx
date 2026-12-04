@@ -7,7 +7,7 @@ import {AvatarParticipant} from '@/components/AvatarParticipant';
 import { useCallback,useEffect,useRef,useState,type ReactNode } from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {supabase} from '@/lib/supabase';
-import {abonnementProgramme,chargerCatalogueAcces,etatDroit,lienAchatSur,type CatalogueAcces,type DroitAcces,type OffreCatalogue} from '@/lib/offres-acces';
+import {abonnementProgramme,chargerCatalogueAcces,etatDroit,garderApercuOffres,lienAchatSur,lireApercuOffres,type CatalogueAcces,type DroitAcces,type OffreCatalogue} from '@/lib/offres-acces';
 import {prixAffiche} from '@/lib/suite';
 import {imageOffre} from '@/lib/offres-images';
 import {rawDay} from '@/lib/espace';
@@ -22,7 +22,9 @@ export function Offres({mode='offres'}:{mode?:'offres'|'acces'|'paiement'}){
  const [q]=useSearchParams(),langue=q.get('lang')==='en'?'en':'fr',en=langue==='en';
  const programmeDemande=q.get('offre'),phaseRetour=mode==='paiement'&&!!programmeDemande&&/^(?:ABONNEMENT|LIVRE|FORMATION|ACCOMPAGNEMENT|CONTINUITE)_[A-Z0-9_]{3,72}$/.test(programmeDemande);
  const [emailAConfirmer,setEmailAConfirmer]=useState(false);
- const [data,setData]=useState<CatalogueAcces|null>(null),[erreur,setErreur]=useState(''),[busy,setBusy]=useState(true),[code,setCode]=useState(false),[details,setDetails]=useState<string|null>(null);
+ const [apercu,setApercu]=useState(()=>mode==='offres'?lireApercuOffres(langue):null);
+ const [donnees,setData]=useState<CatalogueAcces|null>(null),[erreur,setErreur]=useState(''),[busy,setBusy]=useState(true),[code,setCode]=useState(false),[details,setDetails]=useState<string|null>(null);
+ const data=donnees??(mode==='offres'?apercu:null),offreConfirmee=!!donnees&&!busy;
  const sequence=useRef(0),dialog=useRef<HTMLDialogElement>(null);
  const enLigne=useEnLigne();
  const actualiser=useCallback(async(reclamer=false)=>{const n=++sequence.current;setBusy(true);setErreur('');let confirmeEmail=false;let erreurRattachement=false;try{
@@ -33,22 +35,23 @@ export function Offres({mode='offres'}:{mode?:'offres'|'acces'|'paiement'}){
   }
   const d=await chargerCatalogueAcces(langue);
   if(sequence.current===n){
-   setData(d);setEmailAConfirmer(confirmeEmail);
+   setData(d);setEmailAConfirmer(confirmeEmail);if(mode==='offres'){garderApercuOffres(langue,d);setApercu(null);}
    if(erreurRattachement)setErreur(en?'We could not check purchases waiting to be linked.':'Impossible de vérifier les achats en attente de rattachement.');
   }
  }catch{if(sequence.current===n){setData(null);const horsLigne=typeof navigator!=='undefined'&&navigator.onLine===false;setErreur(horsLigne?(en?'Offers and your access must be checked online. No purchase is possible without a connection.':'Les offres et tes accès doivent être vérifiés en ligne. Aucun achat n’est possible sans connexion.'):(en?'We cannot verify the offers and access right now.':'Les offres et tes accès ne peuvent pas être vérifiés pour le moment.'));}}
- finally{if(sequence.current===n)setBusy(false);}},[langue]);
+ finally{if(sequence.current===n)setBusy(false);}},[langue,mode]);
  useEffect(()=>{
   let actif=true;
+  setApercu(mode==='offres'?lireApercuOffres(langue):null);
   void actualiser(phaseRetour);
   const auth=supabase.auth.onAuthStateChange?.((evenement)=>{
    if(evenement==='INITIAL_SESSION')return;
    if(evenement==='TOKEN_REFRESHED')return;
-   sequence.current++;setData(null);setEmailAConfirmer(false);
+   sequence.current++;setData(null);setApercu(null);setEmailAConfirmer(false);
    queueMicrotask(()=>{if(actif)void actualiser(phaseRetour);});
   });
   return()=>{actif=false;sequence.current++;auth?.data.subscription.unsubscribe();};
- },[actualiser,phaseRetour]);
+ },[actualiser,phaseRetour,langue,mode]);
  useEffect(()=>{document.title=(en?'Offers & access':'Offres & Accès')+' — SÉNEVÉ';document.documentElement.lang=langue;},[langue]);
  useEffect(()=>{if(details&&dialog.current&&!dialog.current.open)typeof dialog.current.showModal==='function'?dialog.current.showModal():dialog.current.setAttribute('open','');},[details]);
  const path=(p:string)=>p+(en?(p.includes('?')?'&':'?')+'lang=en':'');
@@ -70,7 +73,7 @@ export function Offres({mode='offres'}:{mode?:'offres'|'acces'|'paiement'}){
  const grouperCartes=(offres:OffreCatalogue[])=>{const groupes=new Map<string,OffreCatalogue[]>();for(const o of offres){const k=familleDe(o);if(!groupes.has(k))groupes.set(k,[]);groupes.get(k)!.push(o);}const livres=groupes.get('livre_numerique');livres?.sort((a,b)=>Number(a.offre_id.startsWith('LIVRE_AUDIO_'))-Number(b.offre_id.startsWith('LIVRE_AUDIO_')));const presentes=ORDRE_FAMILLES.filter(k=>groupes.has(k)),multi=presentes.length>1;return presentes.map(k=><section key={k} className="oa-groupe">{multi&&TITRES_FAMILLES[k]&&<h3 className="oa-eyebrow oa-groupe-titre">{label(...TITRES_FAMILLES[k])}</h3>}{cartes(groupes.get(k)!)}</section>);};
  const cartes=(offres:OffreCatalogue[])=>offres.map(o=>{const programme=data?.programmes.find(p=>p.programme_id===o.programme_id),publie=achetable(o),lien=lienAchatSur(o.lien_achat);const image=imageOffre(o.offre_id,langue);return <article className="oa-card oa-offer" key={o.offre_id}>{image&&<img className="oa-offer-image" src={image.src} srcSet={image.srcSet} sizes="150px" width={image.largeur} height={image.hauteur} loading="lazy" alt=""/>}<div className="oa-offer-top"><span className="oa-badge"><I nom={o.type_offre.includes('Audio')?'headphones':'auto_stories'} taille={16}/>{o.type_offre}</span><strong>{prixAffiche(o,langue)||label('Tarif à confirmer','Price to confirm')}</strong></div><h2>{o.produit}</h2>{programme&&<p>{programme.nom}{programme.duree_jours&&!dureeDansNom(programme.nom,programme.duree_jours)?` · ${programme.duree_jours} ${label('jours','days')}`:''}</p>}<p>{label('Fondé sur « Arrête de mendier des miracles ».','Based on “Stop Begging for Miracles”.')}</p><Features points={[["menu_book",label('Lectures et exercices pour accompagner le livre','Readings and exercises to accompany the book')],["calendar_month",o.duree_acces_jours?`${o.duree_acces_jours} ${label('jours d’accès','days of access')}`:label('Durée d’accès précisée dans l’offre','Access duration stated in the offer')],["edit_note",label('Ton journal personnel et tes réflexions','Your personal journal and reflections')]]}/><button className="oa-secondary" onClick={()=>setDetails(o.offre_id)}>{label('Découvrir ce parcours','Discover this journey')}<I nom="north_east" taille={18}/></button>{surDemande(o)?<p className="oa-small">{label('Places limitées · sur demande.','Limited places · on request.')}</p>:!publie?<p className="oa-small">{label('Contenus en préparation · achat indisponible ici.','Content in preparation · purchase unavailable here.')}</p>:!lien&&<p className="oa-small">{label('Lien d’achat indisponible. Contacte l’équipe.','Purchase link unavailable. Contact the team.')}</p>}</article>;});
  const choix=data?.offres.find(x=>x.offre_id===details),choixPublie=choix&&achetable(choix),choixLien=choix&&lienAchatSur(choix.lien_achat);
- const detail=<dialog ref={dialog} className="oa-dialog" aria-labelledby="oa-detail-title" onClose={()=>setDetails(null)}><h2 id="oa-detail-title">{choix?.produit}</h2><p>{choix?.type_offre} · {choix&&prixAffiche(choix,langue)}</p><p>{label('Consulte le prix, la durée et les conditions du vendeur avant de confirmer.','Review the seller’s price, duration and terms before confirming.')}</p>{choix&&surDemande(choix)?<Link className="oa-primary" to={path('/aide?motif=accompagnement')}>{label('Demander une place','Ask for a place')}<I nom="arrow_forward"/></Link>:choixPublie&&choixLien?<a className="oa-primary" href={choixLien} target="_blank" rel="noopener noreferrer">{label('Voir l’offre auprès du vendeur','View the seller’s offer')}<I nom="arrow_forward"/></a>:<p>{label('Cette offre ne peut pas être ouverte à l’achat pour le moment.','This offer is not available to purchase right now.')}</p>}<button className="oa-secondary" onClick={()=>{if(typeof dialog.current?.close==='function')dialog.current.close();else{dialog.current?.removeAttribute('open');setDetails(null);}}}>{label('Fermer','Close')}</button></dialog>;
+ const detail=<dialog ref={dialog} className="oa-dialog" aria-labelledby="oa-detail-title" onClose={()=>setDetails(null)}><h2 id="oa-detail-title">{choix?.produit}</h2><p>{choix?.type_offre} · {choix&&prixAffiche(choix,langue)}</p><p>{label('Consulte le prix, la durée et les conditions du vendeur avant de confirmer.','Review the seller’s price, duration and terms before confirming.')}</p>{!offreConfirmee?<p role="status">{busy?label('Vérification de l’offre…','Checking the offer…'):label('L’offre doit être vérifiée en ligne.','The offer must be checked online.')}</p>:choix&&surDemande(choix)?<Link className="oa-primary" to={path('/aide?motif=accompagnement')}>{label('Demander une place','Ask for a place')}<I nom="arrow_forward"/></Link>:choixPublie&&choixLien?<a className="oa-primary" href={choixLien} target="_blank" rel="noopener noreferrer">{label('Voir l’offre auprès du vendeur','View the seller’s offer')}<I nom="arrow_forward"/></a>:<p>{label('Cette offre ne peut pas être ouverte à l’achat pour le moment.','This offer is not available to purchase right now.')}</p>}<button className="oa-secondary" onClick={()=>{if(typeof dialog.current?.close==='function')dialog.current.close();else{dialog.current?.removeAttribute('open');setDetails(null);}}}>{label('Fermer','Close')}</button></dialog>;
  if(busy&&!data)return page(<p role="status">{label('Chargement des offres et des accès…','Loading offers and access…')}</p>);
  if(mode==='paiement'){
   // Le paramètre de retour ne confère jamais de droit. Seules les données du compte font foi.

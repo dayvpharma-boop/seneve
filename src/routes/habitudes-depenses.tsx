@@ -11,6 +11,7 @@ import {chargerCompteursOuAbsents,disponibleCompteur,type Compteurs} from '@/lib
 import {annulerDepense,CATEGORIES_DEPENSES,chargerDepenses,INFOS_CATEGORIES,moisPrecedent,moisSuivant,noterDepense,totauxDuMois,type CategorieDepense,type Depense} from '@/lib/habitudes-finances-depenses';
 import {decimalesDevise,montantValidePourDevise} from '@/lib/devises';
 import {garderFinance,lireFinance} from '@/lib/memoire-finance';
+import {garderEnMemoire,invaliderEnMemoire,lireEnMemoire,memoireFraiche} from '@/lib/memoire-pages';
 import {NotFound} from '@/routes/introuvable';
 
 /** SÉNEVÉ Dépenses (décision de Dr Justin du 11/11/2026) :
@@ -31,9 +32,19 @@ export function HabitudesDepenses({userId}:{userId:string}){
  const [inscription,setInscription]=useState<string|null>(memoire?.inscription??null),[devisesSuivi,setDevisesSuivi]=useState<string[]>(memoire?.devisesSuivi??[]);
  const [cpt,setCpt]=useState<Compteurs|null>(memoire?.cpt??null),[depenses,setDepenses]=useState<Depense[]>(memoire?.depenses??[]);
  const [etat,setEtat]=useState<'chargement'|'pret'|'vide'|'erreur'>(memoire?'pret':'chargement');
- const [devise,setDevise]=useState(''),[mois,setMois]=useState(()=>aujourdhui().slice(0,7));
- const [ouvert,setOuvert]=useState(false),[montant,setMontant]=useState(''),[categorie,setCategorie]=useState<CategorieDepense|null>(null);
- const [date,setDate]=useState(aujourdhui),[note,setNote]=useState(''),[requete,setRequete]=useState(()=>crypto.randomUUID());
+ const [filtres]=useState(()=>lireFinance<{devise:string;mois:string}>('depenses:filtres'));
+ const [devise,setDevise]=useState(filtres?.devise??''),[mois,setMois]=useState(()=>filtres?.mois??aujourdhui().slice(0,7));
+ useEffect(()=>{garderFinance('depenses:filtres',{devise,mois});},[devise,mois]);
+ const [brouillon]=useState(()=>{
+  const e=lireEnMemoire<{montant:string;categorie:CategorieDepense|null;date:string;note:string;requete:string}>('finance:depense-brouillon',userId);
+  return e&&memoireFraiche(e.le)?e.donnees:null;
+ });
+ const [ouvert,setOuvert]=useState(!!brouillon),[montant,setMontant]=useState(brouillon?.montant??''),[categorie,setCategorie]=useState<CategorieDepense|null>(brouillon?.categorie??null);
+ const [date,setDate]=useState(()=>brouillon?.date??aujourdhui()),[note,setNote]=useState(brouillon?.note??''),[requete,setRequete]=useState(()=>brouillon?.requete??crypto.randomUUID());
+ useEffect(()=>{
+  if(ouvert)garderEnMemoire('finance:depense-brouillon',userId,{montant,categorie,date,note,requete});
+  else invaliderEnMemoire('finance:depense-brouillon',userId);
+ },[userId,ouvert,montant,categorie,date,note,requete]);
  const [busy,setBusy]=useState(false),[annonce,setAnnonce]=useState<{texte:string;erreur:boolean}|null>(null);
 
  const charger=useCallback(async()=>{
@@ -73,6 +84,7 @@ export function HabitudesDepenses({userId}:{userId:string}){
   setBusy(true);setAnnonce(null);
   try{
    const r=await noterDepense(inscription,categorie,montant,dev,date,note,requete);
+   invaliderEnMemoire('finance:depense-brouillon',userId);
    const [c,d]=await Promise.all([chargerCompteursOuAbsents(inscription),chargerDepenses(inscription)]);setCpt(c);setDepenses(d);
    const montantLisible=`${nombre(Math.round(Number(montant)*100))} ${dev}`;
    setAnnonce({erreur:false,texte:r.liee&&r.soldeVivre!==null

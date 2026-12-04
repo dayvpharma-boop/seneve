@@ -12,7 +12,14 @@ import {useEnLigne} from '@/lib/hors-ligne';
 import {IconeJournee} from './IconeJournee';
 import {copiesJourHdValides} from '@/lib/habitudes-copie-jour';
 import {entreesFile,envoyerFile,type TransportFile} from '@/lib/file-actions';
+import {compteMemorise,garderEnMemoire,lireEnMemoire,memoireFraiche} from '@/lib/memoire-pages';
 
+const cleApercu=(langue:string)=>'habitudes-apercu:'+langue;
+function lireApercu(langue:string){
+ const compte=compteMemorise();
+ const e=compte?lireEnMemoire<boolean>(cleApercu(langue),compte):null;
+ return !!e&&memoireFraiche(e.le);
+}
 const moisSeneve=(d?:DroitAcces)=>/^ABONNEMENT_(SENEVE|PLUS|ACCOMP)_MOIS_(FR|EN)$/.test(d?.offre_id??'');
 const controleMoisPayes=(p:PeriodeGratuiteHabitudes,d:DroitAcces|undefined,maintenant:number)=>
  (p.mois??1)>1&&moisSeneve(d)&&(d?.etat==='actif'||d?.etat==='expire')
@@ -26,24 +33,37 @@ export function AccesRecetteHabitudes({reel=false}:{reel?:boolean}={}){
  const l=(fr:string,english:string)=>en?english:fr;
  const m=(testFr:string,testEn:string,reelFr:string,reelEn:string)=>reel?l(reelFr,reelEn):l(testFr,testEn);
  const [data,setData]=useState<CatalogueAcces|null>(null),[erreur,setErreur]=useState(false),[tour,setTour]=useState(0);
+ const [apercu,setApercu]=useState(()=>reel&&lireApercu(langue));
  const [droitsPayes,setDroitsPayes]=useState<{source:CatalogueAcces;jour:number;valides:Record<string,boolean>}|null>(null);
  const [maintenant,setMaintenant]=useState(Date.now);
  const sequence=useRef(0);
  const enLigne=useEnLigne();
  // Compte de la session (lu sur l'appareil, aussi sans réseau) : copies et file d'actions sont rangées par compte.
  const [userId,setUserId]=useState<string|null>(null);
- useEffect(()=>{let vivant=true;void Promise.resolve(supabase.auth.getSession?.()).then(r=>{if(vivant)setUserId(r?.data?.session?.user?.id??null);}).catch(()=>undefined);return()=>{vivant=false;};},[tour]);
+ const compteCourant=useRef<string|null>(null);
+ useEffect(()=>{let vivant=true;void Promise.resolve(supabase.auth.getSession?.()).then(r=>{if(vivant){const id=r?.data?.session?.user?.id??null;compteCourant.current=id;setUserId(id);if(!id)setApercu(false);}}).catch(()=>undefined);return()=>{vivant=false;};},[tour]);
  // Retour du réseau : les habitudes notées sans réseau partent d'abord (même identifiant), puis l'écran est relu.
  useEffect(()=>{if(!reel||!enLigne||!userId||!entreesFile(userId).some(e=>e.statut!=='refuse'))return;void envoyerFile(userId,supabase as unknown as TransportFile).finally(()=>setTour(t=>t+1));},[reel,enLigne,userId]);
- useEffect(()=>{const actualiser=()=>setMaintenant(Date.now());const t=window.setInterval(actualiser,60000);window.addEventListener('focus',actualiser);return()=>{window.clearInterval(t);window.removeEventListener('focus',actualiser);};},[]);
  useEffect(()=>{
-  const auth=supabase.auth.onAuthStateChange(()=>{sequence.current++;setData(null);setErreur(false);setTour(t=>t+1);});
+  const actualiser=()=>setMaintenant(Date.now());
+  const auRetour=()=>{actualiser();setTour(t=>t+1);};
+  const t=window.setInterval(actualiser,60000);
+  window.addEventListener('focus',auRetour);
+  return()=>{window.clearInterval(t);window.removeEventListener('focus',auRetour);};
+ },[]);
+ useEffect(()=>{
+  const auth=supabase.auth.onAuthStateChange((evenement,session)=>{
+   if(evenement==='INITIAL_SESSION'||evenement==='TOKEN_REFRESHED')return;
+   const suivant=session?.user.id??null;
+   if(evenement==='SIGNED_IN'&&suivant&&suivant===compteCourant.current)return;
+   compteCourant.current=suivant;setApercu(false);sequence.current++;setData(null);setErreur(false);setTour(t=>t+1);
+  });
   return()=>{sequence.current++;auth.data.subscription.unsubscribe();};
  },[]);
- useEffect(()=>{const n=++sequence.current;setData(null);setErreur(false);
-  void chargerCatalogueAcces(langue).then(d=>{if(n===sequence.current)setData(d);}).catch(()=>{if(n===sequence.current)setErreur(true);});
+ useEffect(()=>{const n=++sequence.current;setErreur(false);
+  void chargerCatalogueAcces(langue).then(d=>{if(n===sequence.current){setData(d);if(reel&&d.compteSession)garderEnMemoire(cleApercu(langue),d.compteSession,true);}}).catch(()=>{if(n===sequence.current){setData(null);setErreur(true);}});
   return()=>{sequence.current++;};
- },[langue,tour]);
+ },[langue,tour,reel]);
  useEffect(()=>{
   if(!reel||!data?.connecte)return;
   let courant=true;
@@ -79,7 +99,7 @@ export function AccesRecetteHabitudes({reel=false}:{reel?:boolean}={}){
   </nav>
  </section>
  :erreur?<section className="px-hd-margin py-hd-space-md"><div className={carte}><p role="alert" className="font-hd-body-md text-hd-body-md">{l('Tes accès ne peuvent pas être vérifiés pour le moment.','Your access cannot be verified right now.')}</p><button className={bouton} onClick={()=>setTour(t=>t+1)}><IconeHD nom="refresh" className="text-[20px]"/>{l('Réessayer','Try again')}</button></div></section>
- :!data?<p role="status" className="px-hd-margin py-hd-space-md font-hd-body-md text-hd-body-md text-hd-on-surface-variant">{l('Vérification de ton accès…','Checking your access…')}</p>
+ :!data?(apercu?<section className="px-hd-margin pt-hd-space-md"><div className={carte}><h2 className="font-hd-headline-sm">{l('Habitudes & Défis','Habits & Challenges')}</h2><p role="status" className="font-hd-label-md text-hd-on-surface-variant">{l('Actualisation…','Updating…')}</p></div></section>:<p role="status" className="px-hd-margin py-hd-space-md font-hd-body-md text-hd-body-md text-hd-on-surface-variant">{l('Vérification de ton accès…','Checking your access…')}</p>)
  :!data.connecte?<section className="px-hd-margin py-hd-space-md"><div className={carte}><p className="font-hd-body-md text-hd-body-md">{m('Connecte-toi pour consulter ton accès de test.','Sign in to view your test access.','Connecte-toi pour retrouver ton parcours.','Sign in to view your journey.')}</p><Link className={bouton} to={`/connexion?mode=signin&suite=habitudes&lang=${langue}`}>{l('Se connecter','Sign in')}</Link></div></section>:<>
  {inscriptions.length===0&&<p className="px-hd-margin py-hd-space-md font-hd-body-md text-hd-body-md">{m('Aucune inscription à cet essai n’est enregistrée pour ton compte.','No enrollment in this test is recorded for your account.','Aucune inscription à Habitudes & Défis n’est enregistrée pour ton compte.','No Habits & Challenges enrollment is recorded for your account.')}</p>}
  {inscriptions.map(e=>{

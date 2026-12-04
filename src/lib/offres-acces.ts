@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import {compteMemorise,garderEnMemoire,lireEnMemoire,memoireFraiche} from './memoire-pages';
 import {habitudesActivees} from './habitudes-configuration';
 import {fuseauHabitudes} from './habitudes-calendrier';
 import type { Offre } from './suite';
@@ -8,7 +9,19 @@ export type DroitAcces={entitlement_id:string;offre_id:string;etat:string;debut:
 export type InscriptionAcces={enrollment_id:string;entitlement_id:string|null;programme_id:string;date_debut:string;etat:string};
 /** Périodes d'accès Habitudes & Défis : mois 1 gratuit, mois 2 à 6 ouverts par l'abonnement Continuité. */
 export type PeriodeGratuiteHabitudes={enrollment_id:string;entitlement_id:string;debut:string;fin_exclue:string;mois?:number};
-export type CatalogueAcces={connecte:boolean;offres:OffreCatalogue[];programmes:ProgrammeCatalogue[];publies:string[];droits:DroitAcces[];inscriptions:InscriptionAcces[];periodesGratuitesHabitudes?:PeriodeGratuiteHabitudes[];fuseauHabitudes?:string;participantIdHabitudes?:string};
+export type CatalogueAcces={connecte:boolean;offres:OffreCatalogue[];programmes:ProgrammeCatalogue[];publies:string[];droits:DroitAcces[];inscriptions:InscriptionAcces[];periodesGratuitesHabitudes?:PeriodeGratuiteHabitudes[];fuseauHabitudes?:string;participantIdHabitudes?:string;compteSession?:string};
+// Un aperçu ne contient aucun droit, aucune inscription, aucune donnée d’accès personnelle. Il ne valide jamais un achat.
+export function garderApercuOffres(langue:string,data:CatalogueAcces){
+ if(!data.connecte||!data.compteSession)return;
+ garderEnMemoire('apercu-offres:'+langue,data.compteSession,{
+  connecte:true,offres:data.offres,programmes:data.programmes,publies:data.publies,droits:[],inscriptions:[],
+ } satisfies CatalogueAcces);
+}
+export function lireApercuOffres(langue:string){
+ const compte=compteMemorise();
+ const v=compte?lireEnMemoire<CatalogueAcces>('apercu-offres:'+langue,compte):null;
+ return v&&memoireFraiche(v.le)?v.donnees:null;
+}
 export function lienAchatSur(lien:string|null){if(!lien)return null;try{const u=new URL(lien);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}}
 export function etatDroit(d:DroitAcces,now=Date.now()):'actif'|'expire'|'ferme'|'attente'{
  if(d.etat==='revoque'||d.etat==='annule')return 'ferme';
@@ -38,5 +51,5 @@ export async function chargerCatalogueAcces(langue:string):Promise<CatalogueAcce
   habitudesActivees()?supabase.from('participants').select('participant_id, fuseau, preferences'):Promise.resolve({data:[],error:null}),
  ]);
  for(const r of [o,p,v,d,e,h,profil])if(r.error)throw r.error;
- return{connecte:true,offres:(o.data??[]) as OffreCatalogue[],programmes:(p.data??[]) as ProgrammeCatalogue[],publies:[...new Set((v.data??[]).map(x=>String(x.programme_id)))],droits:(d.data??[]) as DroitAcces[],inscriptions:(e.data??[]) as InscriptionAcces[],periodesGratuitesHabitudes:(h.data??[]) as PeriodeGratuiteHabitudes[],participantIdHabitudes:habitudesActivees()?profil.data?.[0]?.participant_id:undefined,fuseauHabitudes:habitudesActivees()?fuseauHabitudes(profil.data?.[0]??{}):undefined};
+ return{connecte:true,compteSession:s.data.session.user?.id,offres:(o.data??[]) as OffreCatalogue[],programmes:(p.data??[]) as ProgrammeCatalogue[],publies:[...new Set((v.data??[]).map(x=>String(x.programme_id)))],droits:(d.data??[]) as DroitAcces[],inscriptions:(e.data??[]) as InscriptionAcces[],periodesGratuitesHabitudes:(h.data??[]) as PeriodeGratuiteHabitudes[],participantIdHabitudes:habitudesActivees()?profil.data?.[0]?.participant_id:undefined,fuseauHabitudes:habitudesActivees()?fuseauHabitudes(profil.data?.[0]??{}):undefined};
 }
