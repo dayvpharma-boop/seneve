@@ -51,7 +51,7 @@ const REPERES:[RegExp,Pictogramme,string][]=[
  [/audio/i,'casque','rose'],[/livre|book/i,'livre','orange'],[/Formation|training/i,'diplome','bleu'],[/recommandés|Recommended/,'etoile','mauve'],
  [/accompagnateur attitré|dedicated mentor/,'personne','or'],[/plan de croissance|growth plan/,'plan','vert'],[/appel|call/i,'appel','vert'],[/WhatsApp/,'message','vert'],
  [/prioritaires|Priority/,'eclair','orange'],[/Prière|Prayer/,'coeur','rose'],[/Encouragements|encouragement/,'coeur','rouge'],[/Tout Sénevé Plus|Everything in Sénevé Plus/,'tige','indigo'],
- [/Nouveaux contenus|New content/,'etoile','mauve'],[/progression|progress/,'graphe','menthe'],[/7 Racines|7 Roots/,'graine','vert'],[/offrir|give|offert|free/i,'cadeau','orange'],[/Prix garanti|Price locked/,'cadenas','gris'],
+ [/Nouveaux contenus|New content/,'etoile','mauve'],[/progression|progress/,'graphe','menthe'],[/7 Racines|7 Roots/,'graine','vert'],[/offrir|give|offert|free/i,'cadeau','orange'],
 ];
 const repere=(texte:string):[Pictogramme,string]=>{const r=REPERES.find(([re])=>re.test(texte));return r?[r[1],r[2]]:['coche','gris'];};
 /** « Titre : précision » devient un titre en gras et une ligne en gris. */
@@ -172,6 +172,7 @@ export function Abonnement(){
    <div className="ab-detail-tete"><Embleme id={d.id}/><div><h3>{l(...d.nom)}</h3><p>{l(...d.accroche)}</p></div></div>
    {visuel&&<img className="ab-visuel" src={visuel.src} width={visuel.largeur} height={visuel.hauteur} loading="lazy" alt={l(`Visuel ${d.nom[0]}, ${annuel?'1 an':'1 mois'}`,`${d.nom[1]} visual, ${annuel?'1 year':'1 month'}`)}/>}
    {d.mois>0&&<p className="ab-montant"><b>{prix(annuel?d.an!:d.mois)}</b><span>{annuel?l('par an','a year'):l('par mois','a month')}</span>{annuel&&<small>{l(`soit ${prix(prixAnnuelMensualise(d)!)} par mois`,`i.e. ${prix(prixAnnuelMensualise(d)!)} a month`)}</small>}</p>}
+   {annuel&&<p className="ab-pied" id="ab-prix-annuel">{l('Le prix payé couvre tes 12 mois. Si tu renouvelles, le tarif en vigueur sera affiché avant le paiement.','What you pay covers your 12 months. If you renew, the price at that time will be shown before you pay.')}</p>}
    {annuel&&economieAn(d)>0&&<p className="ab-economie">{l(`Tu économises ${prix(economieAn(d))} par an`,`You save ${prix(economieAn(d))} a year`)}</p>}
    {d.id==='plus'&&<p className="ab-valeur">{l('Ces contenus vaudraient ','This content would cost ')}<b>{prix(Math.round(annuel?VALEUR_SEPAREE_PLUS:VALEUR_SEPAREE_PLUS_MENSUEL))}</b>{l(' achetés séparément.',' bought separately.')}</p>}
    {annuel&&d.id==='senev'&&d.bonusAn&&<><p className="ab-sous-titre">{l('En plus avec Sénevé à l’année','Extra benefits with yearly Sénevé')}</p><ul className="ab-atouts">{d.bonusAn.map(b=><Atout key={b[0]} texte={l(...b)}/>)}</ul></>}
@@ -183,7 +184,7 @@ export function Abonnement(){
    <div className="ab-action">
     {d.id==='graine'?(actuelle==='graine'&&!termine?<span className="ab-cta ab-desactive">{l('Ta formule actuelle','Your current plan')}</span>:null)
      :d.id==='accompagnement'&&!lien?<Link className="ab-cta" to={`/aide?motif=accompagnement${en?'&lang=en':''}`}>{l('Demander une place','Ask for a place')}</Link>
-     :lien?<a className="ab-cta" href={lien} target="_blank" rel="noopener noreferrer" aria-describedby={activationConnue?'ab-debut-achat':undefined}>{d.id===actuelle?l('Renouveler','Renew'):l(`Choisir ${d.nom[0]}`,`Choose ${d.nom[1]}`)}</a>
+     :lien?<a className="ab-cta" href={lien} target="_blank" rel="noopener noreferrer" aria-describedby={[annuel?'ab-prix-annuel':'',activationConnue?'ab-debut-achat':''].filter(Boolean).join(' ')||undefined}>{d.id===actuelle?l('Renouveler','Renew'):l(`Choisir ${d.nom[0]}`,`Choose ${d.nom[1]}`)}</a>
      :<span className="ab-cta ab-desactive">{l('Bientôt disponible','Coming soon')}</span>}
     {d.id!=='graine'&&<small className="ab-rassure"><Picto nom="cadenas" taille={13}/>{l('Aucun prélèvement automatique','No automatic charge')}</small>}
    </div>

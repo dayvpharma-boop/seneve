@@ -178,3 +178,19 @@ it.each(['fr','en'])('Les cadeaux ouvrent une demande, sans activation immédiat
  expect(screen.getByText(en?/No access is activated at this step/:/Aucun accès n’est activé à cette étape/)).toBeInTheDocument();
  expect(screen.queryByText(en?/receive a code and start right away/:/reçoit un code et commence aussitôt/)).toBeNull();
 });
+
+it.each(['fr','en'])('Le prix annuel couvre les 12 mois payés, pas le renouvellement (%s)',async(langue)=>{
+ const en=langue==='en';
+ const info=en?/What you pay covers your 12 months.*If you renew/:/Le prix payé couvre tes 12 mois.*Si tu renouvelles/;
+ m.rpc.mockResolvedValue({data:{formule:'graine',liens:{},achats:[]},error:null});
+ afficher('/reglages/abonnement?lang='+langue);
+ await screen.findByRole('heading',{level:2,name:en?'Seed':'Graine'});
+ expect(screen.queryByText(info)).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole('radio',{name:en?/Yearly benefits/:/Avantages annuels/}));
+ expect(screen.getByText(info)).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('radio',{name:en?/^Sénevé To grow/:/^Sénevé Pour avancer/}));
+ expect(screen.getByText(info)).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('radio',{name:en?/^Mentoring/:/^Accompagnement/}));
+ expect(screen.getByText(info)).toBeInTheDocument();
+ expect(screen.queryByText(en?/Price locked/:/Prix garanti/)).not.toBeInTheDocument();
+});
