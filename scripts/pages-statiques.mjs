@@ -37,7 +37,7 @@ function sansPhotoAccueil(html) {
 }
 // Aperçu de lien propre à une page : sans lui, partager /habitudes sur WhatsApp montrait le Test des 7 Racines.
 const SITE = 'https://dayvpharma-boop.github.io/seneve/';
-function apercu(html, route, { titre, description, titreLien, image, alt }) {
+function apercu(html, route, { titre, description, titreLien, image, alt, largeur = 1200, hauteur = 630 }) {
   const rempl = [
     ['<title>Test des 7 Racines — SÉNEVÉ</title>', `<title>${titre}</title>`],
     ['<meta name="description" content="21 questions courtes, tirées du livre « Arrête de mendier des miracles »." />', `<meta name="description" content="${description}" />`],
@@ -45,7 +45,12 @@ function apercu(html, route, { titre, description, titreLien, image, alt }) {
     ['content="Test des 7 Racines — Ce qui grandit commence à l’intérieur."', `content="${titreLien}"`],
     [`<meta property="og:url" content="${SITE}" />`, `<meta property="og:url" content="${SITE}${route}" />`],
   ];
-  if (image) rempl.push(['/seneve/og-image-v6.jpg', `/seneve/${image}`], ['content="SÉNEVÉ — Test des 7 Racines : Ce qui grandit commence à l’intérieur. Panneau de verre dépoli sur la photo de racines dans la terre"', `content="${alt}"`]);
+  if (image) rempl.push(
+    ['/seneve/og-image-v6.jpg', `/seneve/${image}`],
+    ['content="SÉNEVÉ — Test des 7 Racines : Ce qui grandit commence à l’intérieur. Panneau de verre dépoli sur la photo de racines dans la terre"', `content="${alt}"`],
+    ['<meta property="og:image:width" content="1200" />', `<meta property="og:image:width" content="${largeur}" />`],
+    ['<meta property="og:image:height" content="630" />', `<meta property="og:image:height" content="${hauteur}" />`],
+  );
   let sortie = html;
   for (const [avant, apres] of rempl) {
     if (!sortie.includes(avant)) throw new Error(`Aperçu de /${route} : balise introuvable dans index.html : ${avant}`);
@@ -86,12 +91,33 @@ const ESPACE = {
   description: 'Tes lectures, tes actions et ton journal pour mettre en pratique les principes du Royaume au quotidien.',
   titreLien: 'SÉNEVÉ — Ton espace',
 };
+// Les pages publiques sans visuel propre partagent une photographie de marque
+// sans texte, pour ne pas réintroduire le titre du Test dans leur image.
+const IMAGE_SENEVE = {
+  image: 'illustrations/seneve-pousse-photo-partage-1900.jpg',
+  alt: 'SÉNEVÉ — Une jeune pousse',
+  largeur: 1900,
+  hauteur: 828,
+};
+const APERCUS_PUBLICS = {
+  livre: ['Arrête de mendier des miracles', 'Découvre le livre du Dr Justin Tshims et ses éditions PDF et audio.'],
+  'livre/audio': ['Livre audio : Arrête de mendier des miracles', 'Découvre le livre audio du Dr Justin Tshims et écoute le premier chapitre en français ou en anglais.'],
+  'livre/pdf': ['Livre PDF : Arrête de mendier des miracles', 'Découvre le livre numérique du Dr Justin Tshims et lis un extrait gratuit en français ou en anglais.'],
+  offres: ['Parcours et offres', 'Compare les livres, les formations et les abonnements proposés par SÉNEVÉ.'],
+  bible: ['Bible', 'Lis la Bible dans SÉNEVÉ et retrouve les livres et les outils de lecture.'],
+  'bible/livres': ['Liste des livres de la Bible', 'Parcours les livres de l’Ancien et du Nouveau Testament et choisis un livre à lire.'],
+  confidentialite: ['Politique de confidentialité', 'Découvre comment SÉNEVÉ traite et protège tes données personnelles.'],
+};
+
 // Pages lisibles sans compte : elles seules vont dans le plan du site (sitemap.xml) pour Google.
 // Les autres (espace, journal, réglages, /p qui double l'accueil…) portent « noindex » : sans compte, elles renvoient à la connexion.
 // GitHub Pages ne permet pas de robots.txt sous /seneve/ (il n'est lu qu'à la racine du domaine) : le plan se déclare dans Search Console.
 const PUBLIQUES = ['', 'en', 'habitudes', 'habitudes/en', 'livre', 'livre/audio', 'livre/pdf', 'offres', 'bible', 'bible/livres', 'confidentialite'];
 for (const route of PUBLIQUES) {
   if (route && !routes.includes(route)) throw new Error(`Plan du site : /${route} n'est plus une route de src/main.tsx`);
+  if (route && !['en', 'habitudes', 'habitudes/en'].includes(route) && !Object.hasOwn(APERCUS_PUBLICS, route)) {
+    throw new Error(`Aperçu public manquant pour /${route}`);
+  }
 }
 function sansIndex(html) {
   const avant = '<meta name="viewport" content="width=device-width, initial-scale=1" />';
@@ -105,6 +131,11 @@ function pageDe(route) {
   if (route === 'habitudes/en') return enAnglais(apercu(html, route, HABITUDES_EN));
   if (route === 'habitudes' || route.startsWith('habitudes/')) return apercu(html, route, HABITUDES);
   if (route === 'connexion' || route === 'espace') return apercu(html, route, ESPACE);
+  if (Object.hasOwn(APERCUS_PUBLICS, route)) {
+    const [nom, description] = APERCUS_PUBLICS[route];
+    const titre = `${nom} — SÉNEVÉ`;
+    return apercu(html, route, { ...IMAGE_SENEVE, titre, titreLien: titre, description });
+  }
   return html;
 }
 for (const route of routes) {
