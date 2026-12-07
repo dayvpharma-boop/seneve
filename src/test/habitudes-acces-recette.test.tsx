@@ -50,7 +50,8 @@ it('site réel : un mois payé en cours prime sur le mois gratuit terminé',asyn
 });
 
 it('site réel : un droit annuel contient le mois HD sans être réduit à trente jours',async()=>{
- const iso=(h:number)=>new Date(Date.now()+h*3600000).toISOString();
+ // Toutes les bornes du mois doivent venir du même instant.
+ const maintenant=Date.now(),iso=(h:number)=>new Date(maintenant+h*3600000).toISOString();
  const paye={enrollment_id:'E1',entitlement_id:'D2',debut:iso(-10),fin_exclue:iso(710),mois:2};
  mock.charger.mockResolvedValue({...catalogue,droits:[{entitlement_id:'D2',offre_id:'ABONNEMENT_ACCOMP_AN_FR',etat:'actif',debut:iso(-750),fin:iso(8010)}],
   inscriptions:[{...catalogue.inscriptions[0]!,programme_id:'HABITUDES_DEFIS_30J_FR_V1'}],periodesGratuitesHabitudes:[paye]});
