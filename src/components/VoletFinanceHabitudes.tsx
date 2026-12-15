@@ -25,7 +25,7 @@ function montant(c:number,devise:string,en:boolean){const dec=decimalesDevise(de
 export function VoletFinanceHabitudes({langue}:{langue:string}){
  const en=langue==='en',l=(fr:string,english:string)=>en?english:fr,q=en?'?lang=en':'';
  const actif=suiviFinancierActive();
- const [ouvert,setOuvert]=useState(false),[fonctions,setFonctions]=useState(false),[simu,setSimu]=useState(false),[onglet,setOnglet]=useState<Onglet>(actif?'epargne':'simulateur');
+ const [ouvert,setOuvert]=useState(false),[fonctions,setFonctions]=useState(false),[simu,setSimu]=useState(false),[onglet,setOnglet]=useState<Onglet|null>(actif?null:'simulateur');
  const [suivi,setSuivi]=useState<SuiviFinancier|null|undefined>(undefined),[cpt,setCpt]=useState<Compteurs|null>(null),[erreur,setErreur]=useState(false);
  useEffect(()=>{if(!ouvert||!actif||suivi!==undefined)return;let vivant=true;
   void chargerSuiviFinancier(null).then(async s=>{if(!vivant)return;setSuivi(s);if(s){const c=await chargerCompteursOuAbsents(s.enrollment_id);if(vivant)setCpt(c);}}).catch(()=>{if(vivant){setErreur(true);setSuivi(null);}});
@@ -42,9 +42,10 @@ export function VoletFinanceHabitudes({langue}:{langue:string}){
  return <details id="hd-epargne" className="hd-volet mb-hd-space-lg rounded-2xl bg-hd-surface-container-lowest p-hd-space-md shadow-sm" onToggle={e=>setOuvert(e.currentTarget.open)}>
   <summary className="list-none [&::-webkit-details-marker]:hidden min-h-[48px] cursor-pointer flex items-center gap-3 font-hd-label-lg text-hd-label-lg text-hd-on-surface"><IconeVolet nom="finance"/><span className="flex-1">SÉNEVÉ Finance</span><IconeHD nom="expand_more" className="hd-volet-chevron text-[22px] text-hd-on-surface-variant"/></summary>
   <div className="vf hd-classique pt-2">
+   {/* Au départ, seule la barre des 3 menus : le contenu s'étale au premier appui sur un onglet, un nouvel appui le replie (demande du 15/12/2026). */}
    {actif&&<div role="tablist" aria-label="SÉNEVÉ Finance" className="vf-segment" style={{['--i' as string]:ONGLETS.findIndex(([o])=>o===onglet),['--n' as string]:ONGLETS.length}}>
-    <span className="vf-curseur" aria-hidden="true"/>
-    {ONGLETS.map(([o,nom,icone])=><button key={o} type="button" role="tab" aria-selected={onglet===o} onClick={()=>setOnglet(o)}><IconeHD nom={icone} className="vf-segment-icone"/>{nom}</button>)}
+    {onglet!==null&&onglet!=='simulateur'&&<span className="vf-curseur" aria-hidden="true"/>}
+    {ONGLETS.map(([o,nom,icone])=><button key={o} type="button" role="tab" aria-selected={onglet===o} onClick={()=>setOnglet(v=>v===o?null:o)}><IconeHD nom={icone} className="vf-segment-icone"/>{nom}</button>)}
    </div>}
    {onglet==='epargne'&&<div role="tabpanel" aria-label={l('Épargne','Savings')}>
     {suivi===undefined?chargement:erreur?<p role="alert" className="vf-note">{l('Ton suivi ne peut pas être chargé pour le moment.','Your tracker cannot be loaded right now.')}</p>

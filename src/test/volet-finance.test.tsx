@@ -27,6 +27,10 @@ it('« SÉNEVÉ Finance » remplace « Épargne » et montre épargne, dettes et
  volet.open=true;fireEvent(volet,new Event('toggle'));
  const onglets=screen.getByRole('tablist',{name:'SÉNEVÉ Finance'});
  expect(within(onglets).getAllByRole('tab').map(t=>t.textContent)).toEqual(['Épargne','Dettes','Répartition']);
+ // Au départ, seule la barre des 3 menus : rien ne s'étale avant le premier appui (15/12/2026).
+ expect(screen.queryByRole('tabpanel')).toBeNull();
+ expect(within(onglets).getAllByRole('tab').every(t=>t.getAttribute('aria-selected')==='false')).toBe(true);
+ fireEvent.click(within(onglets).getByRole('tab',{name:'Épargne'}));
  // Épargne : 200 versés − 50 retirés = 150 sur 1 000 (comme dans SÉNEVÉ Finance).
  const epargne=await screen.findByRole('tabpanel',{name:'Épargne'});
  await waitFor(()=>expect(epargne.textContent).toMatch(/Moto-taxi.*150 USD sur 1\s?000 USD.*15 %/));
@@ -43,6 +47,9 @@ it('« SÉNEVÉ Finance » remplace « Épargne » et montre épargne, dettes et
  expect(within(dettes).getByRole('link',{name:'Ouvrir SÉNEVÉ Suivi des dettes'})).toHaveAttribute('href','/habitudes/dettes');
  fireEvent.click(within(onglets).getByRole('tab',{name:'Répartition'}));
  expect(within(screen.getByRole('tabpanel',{name:'Répartition'})).getByRole('link',{name:'Ouvrir SÉNEVÉ Caisse et répartition'})).toHaveAttribute('href','/habitudes/repartition');
+ // Un nouvel appui sur l'onglet ouvert le replie.
+ fireEvent.click(within(onglets).getByRole('tab',{name:'Répartition'}));
+ expect(screen.queryByRole('tabpanel')).toBeNull();
  // Barre Épargne, Dettes, Répartition en haut ; fonctions repliées jusqu'à l'appui (15/12/2026).
  const plier=screen.getByRole('button',{name:/Toutes les fonctions/});
  expect(plier).toHaveAttribute('aria-expanded','false');

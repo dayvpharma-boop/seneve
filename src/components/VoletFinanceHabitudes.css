@@ -66,3 +66,5 @@
 :root:root:root:root .vf > .vf-plier + .vf-raccourcis{margin-top:0;margin-bottom:0;border-radius:0 0 14px 14px}
 :root:root:root:root .vf > .vf-plier + .vf-raccourcis > :is(a,button):first-child::before{content:"";position:absolute;top:0;left:56px;right:0;border-top:.5px solid var(--ios-ligne,#e5e5ea)}
 :root:root:root:root .vf > .vf-raccourcis + .sim-ios-dans-volet{margin-top:12px;margin-bottom:0}
+/* Onglets repliés au départ (15/12/2026) : « Toutes les fonctions » colle à la barre quand aucun onglet n'est ouvert. */
+:root:root:root:root .vf > .vf-segment + .vf-plier{margin-top:0}
