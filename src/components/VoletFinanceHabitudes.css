@@ -57,3 +57,12 @@
 /* Raccourcis placés en haut du volet, au-dessus des onglets (18/11/2026). */
 :root:root:root:root .vf > .vf-raccourcis{margin-top:0;margin-bottom:12px}
 :root:root:root:root .vf > .vf-raccourcis + .sim-ios-dans-volet{margin-top:0;margin-bottom:12px}
+
+/* Barre Épargne, Dettes, Répartition en haut du volet ; « Toutes les fonctions » replié par défaut,
+   s'ouvre d'un appui et montre Compte, Dépenses, Bénéfices, Rapport, Prêts et Simulateur (15/12/2026). */
+:root:root:root .vf-plier{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:12px;padding:6px 10px 6px 14px;border:0;border-radius:14px;background:var(--ios-carte,#fff);box-shadow:0 1px 2px rgb(0 0 0 / .05);font:inherit;color:inherit;text-align:left;cursor:pointer}
+:root:root:root .vf-plier:active{background:rgb(118 118 128 / .12)}
+:root:root:root .vf-plier[aria-expanded="true"]{border-radius:14px 14px 0 0;box-shadow:none}
+:root:root:root:root .vf > .vf-plier + .vf-raccourcis{margin-top:0;margin-bottom:0;border-radius:0 0 14px 14px}
+:root:root:root:root .vf > .vf-plier + .vf-raccourcis > :is(a,button):first-child::before{content:"";position:absolute;top:0;left:56px;right:0;border-top:.5px solid var(--ios-ligne,#e5e5ea)}
+:root:root:root:root .vf > .vf-raccourcis + .sim-ios-dans-volet{margin-top:12px;margin-bottom:0}

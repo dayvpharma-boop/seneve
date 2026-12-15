@@ -43,10 +43,21 @@ it('« SÉNEVÉ Finance » remplace « Épargne » et montre épargne, dettes et
  expect(within(dettes).getByRole('link',{name:'Ouvrir SÉNEVÉ Suivi des dettes'})).toHaveAttribute('href','/habitudes/dettes');
  fireEvent.click(within(onglets).getByRole('tab',{name:'Répartition'}));
  expect(within(screen.getByRole('tabpanel',{name:'Répartition'})).getByRole('link',{name:'Ouvrir SÉNEVÉ Caisse et répartition'})).toHaveAttribute('href','/habitudes/repartition');
+ // Barre Épargne, Dettes, Répartition en haut ; fonctions repliées jusqu'à l'appui (15/12/2026).
+ const plier=screen.getByRole('button',{name:/Toutes les fonctions/});
+ expect(plier).toHaveAttribute('aria-expanded','false');
+ expect(onglets.compareDocumentPosition(plier)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(screen.queryByRole('navigation',{name:'Raccourcis SÉNEVÉ Finance'})).toBeNull();
+ fireEvent.click(plier);
+ expect(plier).toHaveAttribute('aria-expanded','true');
+ expect(screen.getByRole('navigation',{name:'Raccourcis SÉNEVÉ Finance'})).toBeInTheDocument();
  // Le Simulateur est descendu en bas : une ligne qui l'ouvre sous la liste.
  expect(screen.queryByRole('region',{name:'Simulateur'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:/SÉNEVÉ Simulateur/}));
  expect(screen.getByRole('region',{name:'Simulateur'}).querySelector('.sim-ios')).not.toBeNull();
  expect(screen.getByRole('link',{name:/SÉNEVÉ Compte/})).toHaveAttribute('href','/habitudes/compteurs');
  expect(rpc.mock.calls.filter(([f])=>f==='hd_finance_tracker_get')).toHaveLength(1);
+
+ fireEvent.click(plier);
+ expect(screen.queryByRole('navigation',{name:'Raccourcis SÉNEVÉ Finance'})).toBeNull();
 },20000);
