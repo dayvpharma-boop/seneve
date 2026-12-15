@@ -68,3 +68,12 @@
 :root:root:root:root .vf > .vf-raccourcis + .sim-ios-dans-volet{margin-top:12px;margin-bottom:0}
 /* Onglets repliés au départ (15/12/2026) : « Toutes les fonctions » colle à la barre quand aucun onglet n'est ouvert. */
 :root:root:root:root .vf > .vf-segment + .vf-plier{margin-top:0}
+
+/* Fonctions en grille (15/12/2026) : 6 tuiles, 3 par ligne, icône et nom court, sous « Toutes les fonctions ». */
+:root:root:root .vf-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;border-radius:0 0 14px 14px;background:var(--ios-carte,#fff);border-top:.5px solid var(--ios-ligne,#e5e5ea)}
+:root:root:root .vf-grille :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:8px 4px;border:0;border-radius:12px;background:rgb(118 118 128 / .12);font:inherit;color:var(--ios-encre,#1c1c1e);text-decoration:none;cursor:pointer}
+:root:root:root .vf-grille :is(a,button):active{background:rgb(118 118 128 / .24)}
+:root:root:root .vf-grille button[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px var(--ios-accent,#5b4ee8)}
+:root:root:root .vf-grille .vf-tuile{width:34px;height:34px;border-radius:9px}
+:root:root:root .vf-grille-nom{font-size:13px;font-weight:500;line-height:1.2;text-align:center;color:var(--ios-encre,#1c1c1e)}
+:root:root:root:root .vf > .vf-grille + .sim-ios-dans-volet{margin-top:12px;margin-bottom:0}
