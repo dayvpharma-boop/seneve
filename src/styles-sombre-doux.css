@@ -2,6 +2,7 @@
  * de nuit) des gros boutons et cartes deviennent un ton sombre teinté, comme « Lectures du jour ». Le texte prend l'accent ;
  * les cartes gardent un texte blanc. Les petits repères (barres de progression, pastilles, coches) ne changent pas.
  * Mode clair inchangé. Chargé en dernier. */
+/* 16/12/2026 (choix de Dr Justin) : les gros boutons passent en violet plein (couleur d'accent de jour) avec texte blanc, comme « Enregistrer l'encaissement ». */
 :root{--sd-teinte:var(--accent-nuit,var(--ios-accent,#8f84ff));
  /* 27/11/2026 : texte des boutons teintés éclairci (accent mêlé de blanc) → au moins 5,5:1 sur leur fond, pour chaque couleur d'accent. */
  --sd-texte:color-mix(in srgb,var(--sd-teinte) 60%,#f5f5f7)}
@@ -29,7 +30,7 @@
 :root:root:root:root:root:root:root[data-apparence="sombre"] #s-result.resultat-anneaux .result-action,
 :root:root:root:root:root:root:root[data-apparence="sombre"] .btn:not(.link):not(.btn-link):not(.btn-secondaire):not(.btn-danger):not(:disabled),
 :root:root:root:root:root:root:root[data-apparence="sombre"] .sim-ios-bouton,
-:root:root:root:root:root:root:root[data-apparence="sombre"] .ab-cta{background:color-mix(in srgb,var(--sd-teinte) 30%,#1c1c1e)!important;background-image:none!important;color:var(--sd-texte)!important;-webkit-text-fill-color:var(--sd-texte)!important;border-color:transparent!important;box-shadow:none!important}
+:root:root:root:root:root:root:root[data-apparence="sombre"] .ab-cta{background:var(--accent,#5b4ee8)!important;background-image:none!important;color:rgb(255 255 255)!important;-webkit-text-fill-color:rgb(255 255 255)!important;border-color:transparent!important;box-shadow:none!important}
 :root:root:root:root:root:root:root[data-apparence="sombre"] .ios-bouton :is(svg,span,b,strong,i,small),
 :root:root:root:root:root:root:root[data-apparence="sombre"] .ios-section button.bg-hd-secondary :is(svg,span,b,strong,i,small),
 :root:root:root:root:root:root:root[data-apparence="sombre"] .bl-page.ios :is(.bl-principal,.bl-acces-bouton,.bl-parcours a) :is(svg,span,b,strong,i,small),
@@ -88,7 +89,7 @@
 :root:root:root:root:root:root:root:not([data-apparence="clair"]) #s-result.resultat-anneaux .result-action,
 :root:root:root:root:root:root:root:not([data-apparence="clair"]) .btn:not(.link):not(.btn-link):not(.btn-secondaire):not(.btn-danger):not(:disabled),
 :root:root:root:root:root:root:root:not([data-apparence="clair"]) .sim-ios-bouton,
-:root:root:root:root:root:root:root:not([data-apparence="clair"]) .ab-cta{background:color-mix(in srgb,var(--sd-teinte) 30%,#1c1c1e)!important;background-image:none!important;color:var(--sd-texte)!important;-webkit-text-fill-color:var(--sd-texte)!important;border-color:transparent!important;box-shadow:none!important}
+:root:root:root:root:root:root:root:not([data-apparence="clair"]) .ab-cta{background:var(--accent,#5b4ee8)!important;background-image:none!important;color:rgb(255 255 255)!important;-webkit-text-fill-color:rgb(255 255 255)!important;border-color:transparent!important;box-shadow:none!important}
 :root:root:root:root:root:root:root:not([data-apparence="clair"]) .ios-bouton :is(svg,span,b,strong,i,small),
 :root:root:root:root:root:root:root:not([data-apparence="clair"]) .ios-section button.bg-hd-secondary :is(svg,span,b,strong,i,small),
 :root:root:root:root:root:root:root:not([data-apparence="clair"]) .bl-page.ios :is(.bl-principal,.bl-acces-bouton,.bl-parcours a) :is(svg,span,b,strong,i,small),
