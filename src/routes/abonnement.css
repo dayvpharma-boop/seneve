@@ -11,7 +11,7 @@
 .ab-page b,.ab-page h2,.ab-page h3{color:var(--ab-encre)}
 
 /* Icônes */
-.ab-tuile{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#fff;flex:none}
+.ab-tuile{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:rgb(255 255 255);flex:none}
 .ab-tuile-grande{width:52px;height:52px;border-radius:14px}
 .ab-t-vert{background:#34c759}.ab-t-violet{background:#5b4ee8}.ab-t-indigo{background:#5856d6}.ab-t-or{background:#c8961e}.ab-t-cyan{background:#30b0c7}.ab-t-bleu{background:#007aff}
 .ab-t-orange{background:#ff9500}.ab-t-rose{background:#ff2d55}.ab-t-rouge{background:#ff3b30}.ab-t-mauve{background:#af52de}.ab-t-menthe{background:#00c7be}.ab-t-gris{background:#8e8e93}

@@ -39,7 +39,7 @@
 :root:root:root .vf-raccourcis :is(a,button){position:relative;justify-content:flex-start;gap:12px;min-height:56px;padding:6px 10px 6px 14px;border-radius:0;background:transparent;text-align:left}
 :root:root:root .vf-raccourcis :is(a,button)+:is(a,button)::before{content:"";position:absolute;top:0;left:56px;right:0;border-top:.5px solid var(--ios-ligne,#e5e5ea)}
 :root:root:root .vf-raccourcis :is(a,button):active{background:rgb(118 118 128 / .12)}
-:root:root:root .vf-tuile{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;color:#fff}
+:root:root:root .vf-tuile{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;color:rgb(255 255 255)}
 :root:root:root .vf-raccourci-texte{flex:1;min-width:0}
 :root:root:root .vf-raccourci-texte b{display:block;font-size:16px;font-weight:500;letter-spacing:-.01em;color:var(--ios-encre,#1c1c1e)}
 :root:root:root .vf-raccourci-texte small{display:block;font-size:12.5px;color:var(--ios-doux,#6e6e73)}

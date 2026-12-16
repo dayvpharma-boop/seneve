@@ -317,3 +317,9 @@
 :root:root:root:root .rep-page :is(.rep-charges-action,.rep-validation .rep-bouton):not(:disabled) *{color:#fff!important;-webkit-text-fill-color:#fff!important}
 :root:root:root:root[data-apparence="sombre"] .rep-page :is(.rep-charges-action,.rep-validation .rep-bouton):not(:disabled){background:#5e5ce6!important}
 @media (prefers-color-scheme:dark){:root:root:root:root:not([data-apparence="clair"]) .rep-page :is(.rep-charges-action,.rep-validation .rep-bouton):not(:disabled){background:#5e5ce6!important}}
+
+/* Bouton « Enregistrer l'encaissement » et boutons violets de la répartition (demande du 16/12/2026) :
+ * violet plein et net, sans halo, texte blanc pur dans les deux modes (rgb pour que le blanc ne soit pas remplacé par la couleur de fond). */
+:root:root:root:root:root:root .rep-page :is(.rep-charges-action,.rep-validation .rep-bouton):not(:disabled){background:#5b4ee8!important;background-image:none!important;box-shadow:none!important;color:rgb(255 255 255)!important;-webkit-text-fill-color:rgb(255 255 255)!important}
+:root:root:root:root:root:root .rep-page :is(.rep-charges-action,.rep-validation .rep-bouton):not(:disabled) *{color:rgb(255 255 255)!important;-webkit-text-fill-color:rgb(255 255 255)!important}
+:root:root:root:root:root:root .rep-page :is(.rep-charges-action,.rep-validation .rep-bouton):not(:disabled):active{background:#4a3fd0!important}

@@ -118,7 +118,7 @@
 :root .sim-ios-choix:active{background:rgb(118 118 128 / .12)}
 :root .sim-ios-choix:focus-visible{outline:2px solid var(--ios-accent,#5b4ee8);outline-offset:-2px}
 :root .sim-ios-groupe .sim-ios-choix+.sim-ios-choix::before{left:60px}
-:root .sim-ios-pastille{display:inline-flex;flex:none;align-items:center;justify-content:center;width:30px;height:30px;border-radius:7px;color:#fff}
+:root .sim-ios-pastille{display:inline-flex;flex:none;align-items:center;justify-content:center;width:30px;height:30px;border-radius:7px;color:rgb(255 255 255)}
 :root .sim-ios-pastille svg{fill:currentColor}
 :root .sim-ios-choix-texte{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;font-size:16px;line-height:1.3}
 :root .sim-ios-choix-texte small{font-size:13px;line-height:1.35;color:var(--ios-doux,#6e6e73)}

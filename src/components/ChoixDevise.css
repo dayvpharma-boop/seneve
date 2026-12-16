@@ -1,6 +1,6 @@
 /* Choix de la monnaie et du type, style iPhone (maquette validée le 08/11/2026).
    Le préfixe :root:root:root passe devant la remise à zéro des écrans .hd-stitch et les styles généraux des boutons. */
-:root:root:root .choix-pastille{display:inline-grid;place-items:center;flex-shrink:0;border-radius:50%;color:#fff;font-weight:700;letter-spacing:-.03em;line-height:1;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+:root:root:root .choix-pastille{display:inline-grid;place-items:center;flex-shrink:0;border-radius:50%;color:rgb(255 255 255);font-weight:700;letter-spacing:-.03em;line-height:1;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
 :root:root:root .choix-devise-bouton{display:inline-flex;align-items:center;gap:7px;min-height:44px;max-width:62%;margin:0;padding:0;border:0;background:transparent;color:var(--ios-accent,var(--ios-accent,#5b4ee8));font:inherit;font-size:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :root:root:root .choix-devise-bouton:active{opacity:.55}
 :root:root:root .choix-devise-valeur{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

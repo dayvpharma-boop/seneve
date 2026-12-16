@@ -29,11 +29,26 @@ export function valeurTypographie(value:string) {
   if(value.includes('--texte-echelle'))return value;
   return value.replace(/(-?(?:\d*\.)?\d+)px\b/g,(px,n)=>Number(n)===0?px:`calc(${n}px * var(--texte-echelle, 1))`);
 }
+const BLANC=/^#fff(fff)?(\s*!important)?$/i;
+/** Texte blanc posé sur un fond de couleur vive (bouton violet, pastille verte…) : il reste blanc.
+ * Sinon il devenait var(--palette-surface), gris foncé en mode sombre, et se lisait mal (demande du 16/12/2026). */
+export function texteBlancSurCouleur(decl:{prop:string;value:string;important?:boolean;parent?:unknown}) {
+  if(!['color','-webkit-text-fill-color'].includes(decl.prop)||!BLANC.test(decl.value.trim()))return false;
+  const regle=decl.parent as {nodes?:{type:string;prop?:string;value?:string}[]}|undefined;
+  return !!regle?.nodes?.some(n=>n.type==='decl'&&/^background(-color)?$/.test(n.prop??'')&&fondVif(n.value??''));
+}
+function fondVif(v:string) {
+  const t=v.trim().toLowerCase();
+  if(/^(none|transparent|inherit|initial|unset|currentcolor)\b/.test(t)||/--palette-/.test(t))return false;
+  if(/^(#fff(fff)?|white|rgb\(255 255 255\))\b/.test(t)||/var\(--ios-(carte|fond|ligne)\b/.test(t))return false;
+  return /#[\da-f]{3,8}\b|rgba?\(|hsla?\(|var\(--/.test(t);
+}
 /** Mise à l’échelle du texte et de son interligne, sans agrandir les images ni les zones de mise en page. */
 export function preferencesCss():Plugin {
   return {postcssPlugin:'seneve-preferences-visuelles',Once(root){root.walkDecls(decl=>{
     if(decl.prop==='content'||decl.value.includes('url(')||decl.prop.startsWith('--palette-')||decl.prop.startsWith('--echantillon-'))return;
     if(['font','font-size','line-height'].includes(decl.prop))decl.value=valeurTypographie(decl.value);
+    if(texteBlancSurCouleur(decl))return;
     decl.value=valeurCouleurs(decl.value);
   });}};
 }
