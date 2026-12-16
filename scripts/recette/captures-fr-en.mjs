@@ -77,6 +77,19 @@ const PAGES = [
   ['affiche-ouverture', '/espace?affiche=1', '/espace?affiche=1&lang=en'],
   ['admin-annonces', '/admin?vue=annonces', '/admin?vue=annonces&lang=en'],
   ['introuvable', '/page-qui-n-existe-pas', '/page-qui-n-existe-pas?lang=en'],
+  // Pages SÉNEVÉ Finance et autres pages ajoutées pour la vérification des couleurs (16/12/2026).
+  ['fin-epargne', '/habitudes/epargne?parcours=hd', '/habitudes/epargne?parcours=hd&lang=en'],
+  ['fin-dettes', '/habitudes/dettes?parcours=hd', '/habitudes/dettes?parcours=hd&lang=en'],
+  ['fin-repartition', '/habitudes/repartition?parcours=hd', '/habitudes/repartition?parcours=hd&lang=en'],
+  ['fin-compteurs', '/habitudes/compteurs?parcours=hd', '/habitudes/compteurs?parcours=hd&lang=en'],
+  ['fin-depenses', '/habitudes/depenses?parcours=hd', '/habitudes/depenses?parcours=hd&lang=en'],
+  ['fin-benefices', '/habitudes/benefices?parcours=hd', '/habitudes/benefices?parcours=hd&lang=en'],
+  ['fin-rapport', '/habitudes/rapport?parcours=hd', '/habitudes/rapport?parcours=hd&lang=en'],
+  ['fin-prets', '/habitudes/creances?parcours=hd', '/habitudes/creances?parcours=hd&lang=en'],
+  ['fin-simulateur', '/habitudes/simulateur-epargne?parcours=hd', '/habitudes/simulateur-epargne?parcours=hd&lang=en'],
+  ['abonnement', '/reglages/abonnement?parcours=hd', '/reglages/abonnement?parcours=hd&lang=en'],
+  ['installer', '/installer?parcours=hd', '/installer?parcours=hd&lang=en'],
+  ['admin-securite', '/admin/securite?parcours=hd', '/admin/securite?parcours=hd&lang=en'],
 ];
 
 // Mesures faites dans la page : structure, couleurs principales, textes dans l'autre langue, zones mal adaptées au mode.
@@ -155,6 +168,9 @@ for (const [nom, fr, en] of PAGES) for (const mode of ['light', 'dark']) for (co
       await p.waitForTimeout(800);
     } catch (x) { erreurs.push('fenêtre : ' + x.message.slice(0, 160)); }
   }
+  // Sous-menus ouverts (volets et détails repliés) pour vérifier aussi leurs couleurs (16/12/2026).
+  await p.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; d.dispatchEvent(new Event('toggle')); }); }).catch(() => {});
+  await p.waitForTimeout(600);
   const fichier = `${nom}-${langue}-${mode === 'light' ? 'clair' : 'sombre'}.png`;
   await p.screenshot({path: path.join(sortie, fichier), fullPage: !nom.startsWith('fenetre-') && nom !== 'affiche-ouverture'}).catch(x => erreurs.push('capture : ' + x.message.slice(0, 120)));
   const m = await p.evaluate(mesurer, langue).catch(x => ({erreurMesure: x.message}));
