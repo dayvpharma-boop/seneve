@@ -55,6 +55,11 @@ if (new URLSearchParams(location.search).get('parcours') === '4') {
 // Profil « Mes pas » (31/10/2026) : quelques actions déclarées, datées par rapport à aujourd'hui.
 tables.activity_state = [0, 1, 2, 4, 6, 8, 11, 15].map((j, k) => ({ enrollment_id: 'APERCU', activity_id: `A${k}`, etat: k === 1 ? 'partielle' : 'realisee', aide_demandee: false, realisee_le: new Date(Date.now() - j * 864e5).toISOString() }));
 const rpc: Record<string, unknown> = {
+  // SÉNEVÉ Finance (16/12/2026) : un objectif d'épargne et une dette, pour voir les listes remplies.
+  hd_finance_tracker_get: { enrollment_id: 'APERCU', archived_goals: [], archived_debts: [],
+    savings_goals: [{ goal_id: 'G-EP', goal_type: 'epargne_investir', label: en ? 'Motorbike' : 'Moto-taxi', target_amount: '1000.00', currency: 'USD', entries: [{ entry_id: 'E1', amount: '200.00', date_locale: debut }] }],
+    debts: [{ debt_id: 'D1', debt_number: 1, opening_balance: '200.00', currency: 'USD', creditor_name: 'Papy', monthly_basis: null, repayment_percent: null, weekly_basis: null, weekly_repayment_percent: null, payments: [{ payment_id: 'P1', amount: '50.00', date_locale: debut }] }] },
+  hd_finance_counters_get: { enrollment_id: 'APERCU', moves: [], withdrawals: [] },
   ensure_participant: 'APERCU', staff_me: { admin: true, roles: ['admin'] },
   mes_notifications: { vu_jusqu_a: null, non_lues: 2, elements: [
     { type: 'annonce', id: 'A1', date: new Date().toISOString(), titre: en ? 'Special service' : 'Culte spécial', texte: en ? 'Join us on Sunday.' : 'Rejoins-nous dimanche.', langue, nouveau: true, image: null, video: null },
