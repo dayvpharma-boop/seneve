@@ -79,3 +79,10 @@
 
 /* ── 7. Gris secondaire de l'interface iPhone, mode clair : #6e6e73 → #636366 (5,4:1 sur le fond gris). ── */
 :root:root:root:root:root:root:root:root:not([data-apparence="sombre"]){--ios-doux:#636366}
+
+/* ── Vérification clair/sombre du 16/12/2026 ── */
+/* Jour en cours de la semaine (Aujourd'hui) : « J2 » et « Auj. » restaient bleu nuit sur la pastille sombre. */
+:root:root:root:root:root:root:root:root[data-apparence="sombre"] .espace-page.ios .today-progress :is(.day-tile,button):is(.is-today,[aria-pressed="true"],[aria-current]) :is(.tile-wd,em,b,span){color:var(--ios-accent)!important;-webkit-text-fill-color:var(--ios-accent)!important}
+@media (prefers-color-scheme:dark){:root:root:root:root:root:root:root:root:not([data-apparence="clair"]) .espace-page.ios .today-progress :is(.day-tile,button):is(.is-today,[aria-pressed="true"],[aria-current]) :is(.tile-wd,em,b,span){color:var(--ios-accent)!important;-webkit-text-fill-color:var(--ios-accent)!important}}
+/* Administration, annonces publiées : le lien « Retirer » devenait un carré sombre illisible sur la carte claire. */
+:root:root:root:root:root:root:root:root .admin-annonces :is(button.link,a.link){background:transparent!important;border:0!important;box-shadow:none!important;color:#4a3fb5!important;-webkit-text-fill-color:#4a3fb5!important;text-decoration:underline}
