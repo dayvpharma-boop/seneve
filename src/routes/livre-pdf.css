@@ -18,7 +18,7 @@
 .lf-titre{display:flex;align-items:center;gap:10px;color:var(--bl-accent,#4a3f9b)}
 .lf-titre h2{margin:0}
 .lf-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
-.lf-actions>a:not(.bl-principal),.lf-autre a{color:var(--bl-accent,#4a3f9b);text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+.lf-actions>a:not(.bl-principal),.lf-autre a{color:var(--bl-or,#4a3f9b);font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
 .lp-lecteur{margin:16px 0;display:flex;flex-direction:column;gap:12px}
 .lp-page{background:#fff;border-radius:12px;box-shadow:0 2px 14px rgb(21 27 54/.08);overflow:hidden;min-height:200px;user-select:none;-webkit-user-select:none;scroll-margin-top:72px}
 .lp-page canvas{display:block}
