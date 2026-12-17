@@ -2,6 +2,7 @@ import {compteCopies} from '@/lib/livre-hors-ligne';
 import {lazy,Suspense,useEffect,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {supabase} from '@/lib/supabase';
+import {lienAchatSur} from '@/lib/offres-acces';
 import {chargerMesLivres,cheminPdf,lienLivre,type LangueLivre,type MesLivres} from '@/lib/livre-fichiers';
 import {accesLivreAvecCopie,urlPdfAvecCopie} from '@/lib/livre-hors-ligne-service';
 import {LivreHorsLigne} from './LivreHorsLigne';
@@ -29,6 +30,30 @@ export function LivreFormatAcces({format,langue}:{format:'pdf'|'audio';langue:La
  const [droits,setDroits]=useState<MesLivres|null>(null),[userId,setUserId]=useState(''),[erreur,setErreur]=useState(false),[pdfUrl,setPdfUrl]=useState<string|null>(null),[revisionLocale,setRevisionLocale]=useState(0);
  useEffect(()=>{let actif=true;void accesLivreAvecCopie().then(a=>{if(actif){setUserId(a.userId);setDroits(a.droits);}},()=>{if(actif)setErreur(true);});return()=>{actif=false;};},[]);
  const autorise=!!droits?.[`${format}_${langue}`],autreLangue:LangueLivre=en?'fr':'en',autre=!!droits?.[`${format}_${autreLangue}`];
+ const offreId=`LIVRE_${format.toUpperCase()}_${langue.toUpperCase()}`;
+ const cleAchat=`${userId}:${offreId}`;
+ const [achat,setAchat]=useState<{cle:string;lien:string|null}|null>(null);
+ useEffect(()=>{
+  if(!userId||!droits||autorise||erreur||navigator.onLine===false)return;
+  let actif=true;
+  void (async()=>{
+   try{
+    const {data:offre,error}=await supabase.from('offers').select('lien_achat,programme_id')
+     .eq('offre_id',offreId).eq('langue',langue).eq('actif',true).maybeSingle();
+    if(error||!offre?.lien_achat)throw new Error('Offre indisponible');
+    const {data:versions,error:erreurVersion}=await supabase.from('programme_versions').select('programme_id')
+     .eq('programme_id',offre.programme_id).eq('etat','publiee').limit(1);
+    const lien=lienAchatSur(offre.lien_achat);
+    if(erreurVersion||!versions?.length||!lien)throw new Error('Offre indisponible');
+    const url=new URL(lien);
+    if(url.origin!=='https://mmkznvua.mychariow.com'||!/^\/prd_[a-z0-9]+(?:\/checkout)?\/?$/.test(url.pathname))throw new Error('Lien de paiement indisponible');
+    url.pathname=url.pathname.replace(/\/$/,'').replace(/(?:\/checkout)?$/,'/checkout');
+    if(actif)setAchat({cle:cleAchat,lien:url.href});
+   }catch{if(actif)setAchat({cle:cleAchat,lien:null});}
+  })();
+  return()=>{actif=false;};
+ },[userId,droits,autorise,erreur,offreId,langue,cleAchat]);
+ const achatCourant=achat?.cle===cleAchat?achat:null;
  useEffect(()=>{if(!autorise||format!=='pdf')return;let actif=true,liberer=()=>{};void urlPdfAvecCopie(userId,langue).then(v=>{if(actif){liberer=v.liberer;setPdfUrl(v.url);}else v.liberer();},()=>{if(actif)setErreur(true);});return()=>{actif=false;liberer();};},[autorise,format,langue,userId,revisionLocale]);
  useEffect(()=>{if(!userId||typeof supabase.auth.onAuthStateChange!=='function')return;const {data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{if(event==='INITIAL_SESSION'&&!s&&(navigator.onLine===false||compteCopies()===userId))return;if(s?.user.id!==userId){setPdfUrl(null);setUserId('');setDroits({pdf_fr:false,pdf_en:false,audio_fr:false,audio_en:false});}});return()=>subscription.unsubscribe();},[userId]);
  useEffect(()=>{const suivre=(event:Event)=>{const d=(event as CustomEvent).detail;if(d?.compte===userId&&d.format===format&&d.langue===langue)setRevisionLocale(v=>v+1);};window.addEventListener('seneve:livre-copie',suivre);return()=>window.removeEventListener('seneve:livre-copie',suivre);},[userId,format,langue]);
@@ -62,7 +87,7 @@ export function LivreFormatAcces({format,langue}:{format:'pdf'|'audio';langue:La
    <div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div>
    <p>{format==='audio'?l('Les rubriques d’ouverture et le chapitre 1 complet sont gratuits. Pour écouter la suite, achète le livre avec la même adresse e-mail que ton compte SÉNEVÉ.','The opening sections and the full first chapter are free. To listen to the rest, buy the book with the same email address as your SÉNEVÉ account.'):l('L’aperçu ci-dessus est gratuit. Pour lire le livre complet, achète-le avec la même adresse e-mail que ton compte SÉNEVÉ.','The preview above is free. To read the full book, buy it with the same email address as your SÉNEVÉ account.')}</p>
    {autre&&<p className="lf-autre"><Link to={`/livre/${format}${en?'':'?lang=en'}`}>{en?'You bought the French edition: open it →':'Tu as acheté l’édition anglaise : l’ouvrir →'}</Link></p>}
-   <div className="lf-actions"><Link className="bl-principal" to={`/offres${suffixe}`}>{l('Voir les offres','View the offers')}<I nom="east" taille={20}/></Link><Link to={`/acces${suffixe}`}>{l('Déjà acheté ? Consulter mes accès','Already bought? View my access')}</Link></div>
+   <div className="lf-actions">{achatCourant?.lien?<a className="bl-principal" href={achatCourant.lien} target="_blank" rel="noopener noreferrer">{format==='pdf'?l('Acheter le PDF complet','Buy the full PDF'):l('Acheter l’audio complet','Buy the full audiobook')}<I nom="east" taille={20}/></a>:achatCourant?<span role="status">{l('Le paiement est momentanément indisponible.','Checkout is temporarily unavailable.')}</span>:<span role="status">{l('Vérification du lien d’achat…','Checking the purchase link…')}</span>}<Link to={`/acces${suffixe}`}>{l('Déjà acheté ? Consulter mes accès','Already bought? View my access')}</Link></div>
   </section>
  </>;
 }
