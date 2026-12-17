@@ -93,3 +93,6 @@
 /* Accueil de la bibliothèque : couleur pleine et bouton blanc, en clair, en sombre et sur iPhone (demande du 17/12/2026) */
 :root:root:root:root .bl-page .bl-bienvenue{background:#2f2889!important}
 :root:root:root:root .bl-page .bl-bienvenue .bl-principal{background:#fff!important;color:#2f2889!important;border:0!important}
+:root:root:root:root .bl-page .bl-bienvenue :is(h2,p){color:#fff!important}
+:root:root:root:root .bl-page .bl-bienvenue>svg{color:#fff!important}
+:root:root:root:root .bl-page .bl-bienvenue .bl-principal svg{color:#2f2889!important;fill:currentColor}
