@@ -4,7 +4,10 @@ import {MemoryRouter,Link,Route,Routes} from 'react-router-dom';
 import {AudioLivrePermanent} from '@/components/AudioLivrePermanent';
 const m=vi.hoisted(()=>({droits:vi.fn(),lien:vi.fn(),pistes:vi.fn(),upload:vi.fn(),remove:vi.fn(),list:vi.fn()}));
 vi.mock('@/lib/livre-fichiers',async orig=>({...(await orig<typeof import('@/lib/livre-fichiers')>()),chargerMesLivres:m.droits,lienLivre:m.lien,pistesAudio:m.pistes}));
-vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe:()=>{}}}})},storage:{from:()=>({upload:m.upload,remove:m.remove,list:m.list})}}}));
+const produits:Record<string,string>={LIVRE_PDF_FR:'prd_3e16utqk',LIVRE_AUDIO_FR:'prd_z1ghiuh1',LIVRE_PDF_EN:'prd_abo2elaa',LIVRE_AUDIO_EN:'prd_b9fr0kuw'};
+vi.mock('@/lib/supabase',()=>({supabase:{from:(table:string)=>{
+ let id='';const requete={select:()=>requete,eq:(colonne:string,valeur:string)=>{if(colonne==='offre_id')id=valeur;return requete;},maybeSingle:async()=>({data:produits[id]?{lien_achat:'https://mmkznvua.mychariow.com/'+produits[id],programme_id:id}:null,error:null}),limit:async()=>({data:table==='programme_versions'?[{}]:[],error:null})};return requete;
+},auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe:()=>{}}}})},storage:{from:()=>({upload:m.upload,remove:m.remove,list:m.list})}}}));
 vi.mock('@/components/LecteurPdfLivre',()=>({LecteurPdfLivre:({url,pageDemandee}:{url:string;pageDemandee?:number})=><p>lecteur pdf {url} page {pageDemandee??'retenue'}</p>}));
 import {LivreFormatAcces} from '@/components/LivreFormatAcces';
 import {DepotLivresAdministration} from '@/components/DepotLivresAdministration';
@@ -14,10 +17,15 @@ afterEach(()=>{cleanup();vi.restoreAllMocks();});
 const afficher=(format:'pdf'|'audio',langue:'fr'|'en',chemin='/')=>render(<MemoryRouter initialEntries={[chemin]}><LivreFormatAcces format={format} langue={langue}/></MemoryRouter>);
 
 // Décision de Dr Justin du 04/11/2026 : le livre PDF et le livre audio, seulement pour les acheteurs.
-it('sans achat : aucun lien demandé, invitation à acheter avec la même adresse e-mail',async()=>{
- m.droits.mockResolvedValue(aucun);afficher('pdf','fr');
- expect(await screen.findByRole('heading',{name:'Réservé aux acheteurs'})).toBeInTheDocument();
- expect(screen.getByRole('link',{name:/Voir les offres/})).toHaveAttribute('href','/offres');
+it.each([
+ ['pdf','fr','Acheter le PDF complet','prd_3e16utqk'],
+ ['audio','fr','Acheter l’audio complet','prd_z1ghiuh1'],
+ ['pdf','en','Buy the full PDF','prd_abo2elaa'],
+ ['audio','en','Buy the full audiobook','prd_b9fr0kuw'],
+] as const)('sans achat : lien de paiement %s %s, aucun lien privé demandé',async(format,langue,libelle,produit)=>{
+ m.droits.mockResolvedValue(aucun);afficher(format,langue);
+ expect(await screen.findByRole('link',{name:libelle},{timeout:4000})).toHaveAttribute('href',`https://mmkznvua.mychariow.com/${produit}/checkout`);
+ expect(screen.getByRole('link',{name:/Déjà acheté|Already bought/})).toHaveAttribute('href',langue==='en'?'/acces?lang=en':'/acces');
  expect(m.lien).not.toHaveBeenCalled();
 });
 it('acheteur du PDF français : le livre s’ouvre dans l’application',async()=>{

@@ -1,4 +1,4 @@
-import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 const mock=vi.hoisted(()=>({charger:vi.fn(),rpc:vi.fn(),listener:null as null|(()=>void)}));
@@ -143,7 +143,7 @@ it.each([true,false])('affiche le mois Sénévé quand seul le droit Habitudes a
  mock.rpc.mockResolvedValue({data:accord,error:null});
  render(<MemoryRouter><AccesRecetteHabitudes reel/></MemoryRouter>);
  await screen.findByText(accord?'Ton mois 2 sur 6 est en cours.':'Ton accès doit être vérifié.');
- expect(mock.rpc).toHaveBeenCalledWith('hd_droit_a',expect.objectContaining({p_enrollment_id:'E1'}));
+ await waitFor(()=>expect(mock.rpc).toHaveBeenCalledWith('hd_droit_a',expect.objectContaining({p_enrollment_id:'E1'})));
  if(accord)expect(screen.getByRole('heading',{name:'Ma journée'})).toBeInTheDocument();
  else expect(screen.queryByTestId('planning')).toBeNull();
 });
