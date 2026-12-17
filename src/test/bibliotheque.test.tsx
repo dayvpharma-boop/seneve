@@ -5,14 +5,18 @@ import {Bibliotheque} from '@/routes/bibliotheque';
 import {LIVRE} from '@/lib/livre';
 // Aperçus gratuits du livre ; ici, un compte sans achat.
 vi.mock('@/lib/livre-fichiers',async orig=>({...(await orig<typeof import('@/lib/livre-fichiers')>()),chargerMesLivres:async()=>({pdf_fr:false,pdf_en:false,audio_fr:false,audio_en:false}),lienLivre:vi.fn(),pistesAudio:vi.fn()}));
-vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{session:null}})}}}));
-afterEach(cleanup);
+const etat=vi.hoisted(()=>({session:null as null|{user:{id:string}}}));
+vi.mock('@/lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{session:etat.session}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe:()=>undefined}}})}}}));
+afterEach(()=>{cleanup();etat.session=null;});
+// Depuis le 17/12/2026, l'extrait demande un compte SÉNEVÉ : les aperçus se testent avec un compte connecté sans achat.
+const connecte=()=>{etat.session={user:{id:'u1'}};};
 function afficher(chemin='/bibliotheque'){return render(<MemoryRouter initialEntries={[chemin]}><Routes><Route path="/bibliotheque" element={<Bibliotheque/>}/><Route path="/livre" element={<Bibliotheque detail/>}/><Route path="/livre/audio" element={<Bibliotheque detail format="audio"/>}/><Route path="/livre/pdf" element={<Bibliotheque detail format="pdf"/>}/></Routes></MemoryRouter>);}
 it('le catalogue reste consultable sans compte et ne prétend pas à un achat',()=>{afficher();expect(screen.getByRole('heading',{name:'Ma bibliothèque'})).toBeTruthy();expect(screen.queryByText(/acheté|acquis|accès actif/i)).toBeNull();expect(screen.getByRole('link',{name:'Consulter mes accès'}).getAttribute('href')).toBe('/acces');});
 it('les filtres changent réellement les formats présentés et gardent la langue',()=>{afficher('/bibliotheque?lang=en');fireEvent.click(screen.getByRole('button',{name:'Audio'}));expect(screen.getByRole('link',{name:/Audiobook For buyers/}).getAttribute('href')).toBe('/livre/audio?lang=en');expect(screen.queryByRole('link',{name:/Digital book · PDF For buyers/})).toBeNull();fireEvent.click(screen.getByRole('button',{name:'PDF'}));expect(screen.queryByRole('link',{name:/Audiobook For buyers/})).toBeNull();expect(screen.getByRole('button',{name:'PDF'}).getAttribute('aria-pressed')).toBe('true');});
 it('le détail présente le sommaire complet, chaque partie ouvrant le livre à sa page',()=>{const{container}=afficher('/livre');expect(within(screen.getByRole('heading',{name:'Sommaire de l’enseignement'}).closest('section')!).getAllByRole('listitem')).toHaveLength(18);for(const c of LIVRE.chapitres)expect(screen.getByRole('heading',{name:new RegExp(`— ${c.titre}$`)})).toBeTruthy();expect(screen.getByRole('link',{name:/Chapitre 2 — La dîme/})).toHaveAttribute('href','/livre/pdf?page=41');expect(screen.getByRole('link',{name:/Annexe 4/})).toHaveAttribute('href','/livre/pdf?page=174');expect(container.querySelector('audio,iframe,object')).toBeNull();expect(screen.getByRole('link',{name:'Écouter le livre'})).toHaveAttribute('href','/livre/audio');expect(screen.getByRole('link',{name:'Lire le livre'})).toHaveAttribute('href','/livre/pdf');expect(screen.queryByText(/vos achats|acquis|abonnement confirmé/i)).toBeNull();});
-it('sans achat, le PDF ne propose ni lien public intégral ni téléchargement',async()=>{const{container}=afficher('/livre/pdf');expect(await screen.findByRole('heading',{name:'Réservé aux acheteurs'})).toBeTruthy();expect(container.querySelector('[download],iframe,object')).toBeNull();expect(container.querySelector('a[href$=".pdf"]')).toBeNull();expect(screen.getByRole('link',{name:'Une question sur ce format ? →'}).getAttribute('href')).toBe('/aide?motif=livre-pdf');});
-it('sans achat, le livre audio propose l’ouverture et le chapitre 1 complet, puis verrouille les six suivants',async()=>{const{container}=afficher('/livre/audio');expect(await screen.findByRole('region',{name:'Extrait audio gratuit'})).toBeTruthy();expect(screen.getByRole('heading',{name:'Réservé aux acheteurs'})).toBeTruthy();expect(container.querySelectorAll('.la-pistes li')).toHaveLength(5);expect(container.querySelectorAll('.la-apercu-verrouille li')).toHaveLength(6);expect(screen.getByText(/Chapitre 1 — Chercher premièrement le Royaume de Dieu/)).toBeTruthy();expect(container.querySelectorAll('.la-pistes button')).toHaveLength(5);});
+it('sans compte, le PDF demande de créer un compte, sans lien public ni téléchargement',async()=>{const{container}=afficher('/livre/pdf');expect(await screen.findByRole('heading',{name:'Créez votre compte pour lire l’extrait'})).toBeTruthy();expect(screen.getByRole('link',{name:/Créer mon compte/})).toHaveAttribute('href','/connexion?suite=livre-pdf');expect(screen.getByRole('link',{name:'J’ai déjà un compte'})).toHaveAttribute('href','/connexion?mode=signin&suite=livre-pdf');expect(container.querySelector('[download],iframe,object')).toBeNull();expect(container.querySelector('a[href$=".pdf"]')).toBeNull();expect(screen.getByRole('link',{name:'Une question sur ce format ? →'}).getAttribute('href')).toBe('/aide?motif=livre-pdf');});
+it('sans compte, le livre audio ne joue rien et demande de créer un compte',async()=>{const{container}=afficher('/livre/audio');expect(await screen.findByRole('heading',{name:'Créez votre compte pour écouter l’extrait'})).toBeTruthy();expect(container.querySelector('audio')).toBeNull();expect(screen.queryByRole('region',{name:'Extrait audio gratuit'})).toBeNull();expect(screen.getByRole('link',{name:/Créer mon compte/})).toHaveAttribute('href','/connexion?suite=livre-audio');});
+it('compte sans achat : le livre audio propose l’ouverture et le chapitre 1 complet, puis verrouille les six suivants',async()=>{connecte();const{container}=afficher('/livre/audio');expect(await screen.findByRole('region',{name:'Extrait audio gratuit'})).toBeTruthy();expect(screen.getByRole('heading',{name:'Réservé aux acheteurs'})).toBeTruthy();expect(container.querySelectorAll('.la-pistes li')).toHaveLength(5);expect(container.querySelectorAll('.la-apercu-verrouille li')).toHaveLength(6);expect(screen.getByText(/Chapitre 1 — Chercher premièrement le Royaume de Dieu/)).toBeTruthy();expect(container.querySelectorAll('.la-pistes button')).toHaveLength(5);});
 it('le lien du catalogue ouvre le détail approuvé',()=>{afficher();fireEvent.click(screen.getByRole('link',{name:/Découvrir le livre/}));expect(screen.getByRole('heading',{name:'Sommaire de l’enseignement'})).toBeTruthy();expect(screen.getByRole('link',{name:'Revenir à la bibliothèque'})).toBeTruthy();});
 it('les anglophones voient l’édition anglaise et ses vrais chapitres',()=>{afficher('/livre?lang=en');expect(screen.getByRole('heading',{level:1,name:'Stop Begging for Miracles'})).toBeTruthy();const sommaire=within(screen.getByRole('heading',{name:'Contents'}).closest('section')!);expect(sommaire.getAllByRole('listitem')).toHaveLength(18);expect(sommaire.getByText('Chapter 1 — Seek First the Kingdom of God')).toBeTruthy();expect(sommaire.getByText('Chapter 7 — Led by the Spirit, Not by Urgency')).toBeTruthy();expect(sommaire.getByRole('link',{name:/Chapter 2 — Tithes/})).toHaveAttribute('href','/livre/pdf?page=38&lang=en');expect(screen.getByText('“God does not examine your dreams. He examines your habits.”')).toBeTruthy();expect(screen.queryByText(LIVRE.titre)).toBeNull();});
 
@@ -22,6 +26,7 @@ it('sans réseau, le catalogue et les filtres restent consultables sans activer 
 });
 
 it('la page audio anglaise conserve l’aide, ouvre le chapitre 1 et réserve les six suivants',async()=>{
+ connecte();
  const {container}=afficher('/livre/audio?lang=en');
  expect(document.title).toBe('Audiobook · Stop Begging for Miracles — SÉNEVÉ');
  expect(screen.getByRole('link',{name:'Back to library'})).toHaveAttribute('href','/bibliotheque?lang=en');
@@ -34,10 +39,11 @@ it('la page audio anglaise conserve l’aide, ouvre le chapitre 1 et réserve le
  expect(screen.queryByText(/access confirmed|activity completed/i)).toBeNull();
 });
 
-it('le PDF anglais réservé aux acheteurs invite à l’achat sans exposer de fichier',async()=>{
+it('sans compte, le PDF anglais demande un compte et invite aux offres sans exposer de fichier',async()=>{
  const {container}=afficher('/livre/pdf?lang=en');
  expect(document.title).toBe('Digital book · PDF · Stop Begging for Miracles — SÉNEVÉ');
- expect(await screen.findByRole('heading',{name:'For buyers only'})).toBeTruthy();
+ expect(await screen.findByRole('heading',{name:'Create your account to read the excerpt'})).toBeTruthy();
+ expect(screen.getByRole('link',{name:/Create my account/})).toHaveAttribute('href','/connexion?suite=livre-pdf&lang=en');
  expect(screen.getByRole('link',{name:/View the offers/})).toHaveAttribute('href','/offres?lang=en');
  expect(screen.getByRole('link',{name:'A question about this format? →'})).toHaveAttribute('href','/aide?motif=livre-pdf&lang=en');
  expect(container.querySelector('iframe,object,embed,[download],a[href$=".pdf"]')).toBeNull();
@@ -55,6 +61,7 @@ it('Habitudes & Défis apparaît dans la bibliothèque comme le livre, dans la l
 });
 
 it('le lecteur audio gratuit commence par introduction et offre le chapitre 1 dans les deux langues',async()=>{
+ connecte();
  let view=afficher('/livre/audio');
  await screen.findByRole('region',{name:'Extrait audio gratuit'});
  let frenchTracks=[...view.container.querySelectorAll('.la-pistes li button')].map(x=>x.textContent);

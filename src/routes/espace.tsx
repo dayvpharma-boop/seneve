@@ -24,6 +24,7 @@ import {AnneauxJournee} from '@/components/AnneauxJournee';
 import {IconeFinitions} from '@/components/IconeFinitions';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { reprendreSuiteLivre } from '@/lib/suite-livre';
 import { ComptePrive } from '@/components/ComptePrive';
 import { supabase } from '@/lib/supabase';
 import { apercuMoment, avecLangue, dateDuJour, dayInfo, eventIdFor, momentVisible, periodeMoment, pickDefault, hdDabord, placerOngletAujourdhui, amenerOngletAuDebut, rawDay, webText } from '@/lib/espace';
@@ -198,6 +199,8 @@ function EspaceDuCompte({ userId }: { userId: string }) {
   const [chosen, setChosen] = useState<string | null>(params.get('parcours'));
   const [starting, setStarting] = useState(false);
   const [equipe, setEquipe] = useState(false);
+  // Compte créé depuis la page du livre puis confirmé par e-mail : on ouvre l'extrait demandé au départ.
+  useEffect(() => { const suite = reprendreSuiteLivre(); if (suite) navigate(suite, { replace: true }); }, [navigate]);
   // Après une action enregistrée pendant cette visite, le message de reprise ne réapparaît pas.
   const [repriseFaite, setRepriseFaite] = useState(false);
   // Tuiles : la semaine du jour affiché par défaut, tous les jours avec « Voir tous les jours ».

@@ -1,4 +1,5 @@
 import { ConnexionWhatsApp } from '@/components/ConnexionWhatsApp';
+import { cheminSuiteLivre, formatSuiteLivre, retenirSuiteLivre } from '@/lib/suite-livre';
 import { connexionWhatsAppActivee } from '@/lib/connexion-whatsapp';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LogoSeneve } from '@/components/LogoSeneve';
@@ -79,6 +80,9 @@ export function Connexion() {
   const langue: 'fr' | 'en' = search.get('lang') === 'en' ? 'en' : 'fr';
   // Intention fermée : aucune URL fournie par la requête n'est utilisée comme destination.
   const suiteHabitudes=habitudesActivees()&&search.get('suite')==='habitudes';
+  // Venu de la page du livre (bouton « Créer mon compte ») : retour à l'extrait après l'inscription ou la connexion.
+  const formatLivre=suiteHabitudes?null:formatSuiteLivre(search.get('suite'));
+  const suiteLivre=formatLivre?cheminSuiteLivre(formatLivre,langue):null;
   const retourConfirmation = siteUrl(suiteHabitudes ? `habitudes/inscription?lang=${langue}` : 'espace');
   const T = TEXTES[langue];
   useEffect(() => { document.title = T.titrePage; document.documentElement.lang = langue; }, [T, langue]);
@@ -128,7 +132,7 @@ export function Connexion() {
         });
         if (error) { setError(authError(error.message, langue)); return; }
         if (data.user && data.user.identities?.length === 0) { setError(ERREURS[langue].deja); return; }
-        if (!data.session) { setInfo(T.envoye); setAConfirmer(email); return; }
+        if (!data.session) { if (suiteLivre) retenirSuiteLivre(suiteLivre); setInfo(T.envoye); setAConfirmer(email); return; }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
@@ -139,7 +143,7 @@ export function Connexion() {
       }
       const retour = location.state?.retourJournal ?? location.state?.retour;
       // Connexion faite sur la page anglaise : l'espace s'ouvre en anglais.
-      navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : langue === 'en' ? '/espace?lang=en' : '/espace', { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
+      navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : suiteLivre ?? (langue === 'en' ? '/espace?lang=en' : '/espace'), { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
     } catch (err) {
       setError(authError(err instanceof Error ? err.message : 'network', langue));
     } finally { setBusy(false); }
@@ -155,7 +159,7 @@ export function Connexion() {
     <header className="auth-header">
       <Link className="auth-back" to="/" aria-label={langue === 'en' ? 'Back to the test' : 'Revenir au test'}><IconeConnexion nom="arrow_back" taille={22} /></Link>
       <span className="auth-brand"><LogoSeneve taille={22} /><strong>SÉNEVÉ</strong></span>
-      <Link className="auth-language" to={(langue === 'en' ? '/connexion?lang=fr' : '/connexion?lang=en')+(suiteHabitudes?`&mode=${tab}&suite=habitudes`:'')}><IconeConnexion nom="language" taille={16} /><span>{T.autreLangue}</span><IconeConnexion nom="expand_more" taille={16} /></Link>
+      <Link className="auth-language" to={(langue === 'en' ? '/connexion?lang=fr' : '/connexion?lang=en')+(suiteHabitudes?`&mode=${tab}&suite=habitudes`:formatLivre?`&mode=${tab}&suite=livre-${formatLivre}`:'')}><IconeConnexion nom="language" taille={16} /><span>{T.autreLangue}</span><IconeConnexion nom="expand_more" taille={16} /></Link>
     </header>
     <div className="auth-layout"><div className="auth-overview">
     <div className="auth-intro">
@@ -171,7 +175,7 @@ export function Connexion() {
     </div>
     {connexionWhatsAppActivee() && <ConnexionWhatsApp key={tab + langue} creation={tab === 'signup'} langue={langue} enLigne={enLigne} onConnexion={() => {
       const retour = location.state?.retourJournal ?? location.state?.retour;
-      navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : langue === 'en' ? '/espace?lang=en' : '/espace', { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
+      navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : suiteLivre ?? (langue === 'en' ? '/espace?lang=en' : '/espace'), { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
     }} />}
     <fieldset className="auth-social-cadre" disabled={!enLigne}><BoutonsConnexionSociale langue={langue === 'en' ? 'en' : 'fr'} /></fieldset>
     <form id="auth-form" className="card form connexion-form" onSubmit={submit} aria-busy={busy} aria-labelledby={`auth-${tab}`}>
@@ -193,7 +197,7 @@ export function Connexion() {
       {aConfirmer && aConfirmer === email && <button type="button" className="link connexion-renvoi" disabled={renvoi || attente > 0 || !enLigne} onClick={() => void renvoyer()}><IconeConnexion nom="mail" taille={16} />{attente > 0 ? T.renvoyerDans(attente) : renvoi ? T.patienter : T.renvoyer}</button>}
       <button className="btn moment-btn" type="submit" disabled={busy || !enLigne}>{busy ? T.patienter : tab === 'signup' ? T.creer : T.connecter}{tab === 'signup' ? <IconeConnexion nom="arrow_forward" taille={18} /> : <IconeConnexion nom="east" taille={18} />}</button>
     </form>
-    {(suiteHabitudes || /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(location.state?.retourJournal ?? location.state?.retour ?? '')) && <p className="auth-retour">{langue === 'en' ? 'After sign-in, you will return to the requested page.' : 'Après la connexion, tu retrouveras la page demandée.'}</p>}
+    {(suiteHabitudes || suiteLivre || /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(location.state?.retourJournal ?? location.state?.retour ?? '')) && <p className="auth-retour">{langue === 'en' ? 'After sign-in, you will return to the requested page.' : 'Après la connexion, tu retrouveras la page demandée.'}</p>}
     <div className="connexion-suite">
       {tab === 'signin' && <p className="connexion-inscription"><span>{T.pasEncore}</span><button type="button" onClick={() => choose('signup')}>{T.creer}</button></p>}
       <p className="connexion-securite"><IconeConnexion nom={tab === 'signup' ? 'shield_lock' : 'verified_user'} taille={16} /><span>{T.securite}</span></p>

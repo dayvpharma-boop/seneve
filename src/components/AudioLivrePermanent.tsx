@@ -29,8 +29,9 @@ export function AudioLivrePermanent({children}:{children:ReactNode}){
   let copie:Partial<Session>|null=null;
   try{copie=JSON.parse(sessionStorage.getItem(CLE_SESSION)??'null');}catch{return;}
   if(!copie||(copie.langue!=='fr'&&copie.langue!=='en')||typeof copie.userId!=='string'||typeof copie.preview!=='boolean')return;
-  const acces=await accesLivreAvecCopie();const attendu=acces.userId||'apercu-public';
-  if(copie.userId!==attendu)return;
+  const acces=await accesLivreAvecCopie();const attendu=acces.userId;
+  // Depuis le 17/12/2026, l'extrait demande un compte : aucun lecteur n'est restauré sans compte connecté.
+  if(!attendu||copie.userId!==attendu)return;
   // Ne jamais accorder le livre complet à partir d'une valeur stockée dans le navigateur.
   if(!copie.preview&&!acces.droits[`audio_${copie.langue}`])return;
   if(actif&&!inscriptionRecente.current)setSession({langue:copie.langue,userId:attendu,preview:copie.preview,piste:null,cible:null});

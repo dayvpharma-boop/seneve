@@ -44,12 +44,13 @@ export function LivreFormatAcces({format,langue}:{format:'pdf'|'audio';langue:La
   {format==='pdf'&&<SommairePdf en={en} autorise/>}
  </>;
  const nom=format==='pdf'?l('le livre numérique (PDF)','the digital book (PDF)'):l('le livre audio','the audiobook');
- if(!userId&&format==='audio')return <><Suspense fallback={<p role="status" className="lf-message">{l('Ouverture de l’aperçu…','Opening the preview…')}</p>}><LecteurAudioLivre langue={langue} userId="apercu-public" preview/></Suspense><section className="bl-card lf-reserve" aria-label={l('Suite du livre','The rest of the book')}><div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div><p>{l('Écoute gratuitement les rubriques d’ouverture et le chapitre 1 complet. Le reste du livre audio est réservé aux acheteurs.','Listen to the opening sections and the full first chapter for free. The rest of the audiobook is for buyers.')}</p><div className="lf-actions"><Link className="bl-principal" to={`/connexion?mode=signin${suffixe?'&lang=en':''}`}>{l('Se connecter','Sign in')}<I nom="east" taille={20}/></Link><Link to={`/offres${suffixe}`}>{l('Voir les offres','View the offers')}</Link></div></section></>;
- if(!userId)return <section className="bl-card lf-reserve" aria-label={l('Connexion requise','Sign-in required')}>
-  <div className="lf-titre"><I nom="lock" taille={24}/><h2>{l('Réservé aux acheteurs','For buyers only')}</h2></div>
-  <p>{l('Le livre complet est réservé aux acheteurs. Connecte-toi pour lire l’aperçu gratuit, puis choisis une offre si tu veux continuer.','The full book is for buyers. Sign in to read the free preview, then choose an offer if you want to continue.')}</p>
-  <div className="lf-actions"><Link className="bl-principal" to={`/connexion?mode=signin${suffixe?'&lang=en':''}`}>{l('Se connecter','Sign in')}<I nom="east" taille={20}/></Link><Link to={`/offres${suffixe}`}>{l('Voir les offres','View the offers')}</Link></div>
- </section>;
+ // Sans compte : aucun extrait (décision du 17/12/2026, « il doit créer un compte avec WhatsApp ou un e-mail avant »).
+ // L'inscription ramène ensuite directement à ce format du livre.
+ if(!userId){const suite=`suite=livre-${format}${suffixe?'&lang=en':''}`;return <section className="bl-card lf-reserve" aria-label={l('Compte SÉNEVÉ requis','SÉNEVÉ account required')}>
+  <div className="lf-titre"><I nom="lock" taille={24}/><h2>{format==='audio'?l('Créez votre compte pour écouter l’extrait','Create your account to listen to the excerpt'):l('Créez votre compte pour lire l’extrait','Create your account to read the excerpt')}</h2></div>
+  <p>{format==='audio'?l('Créez votre compte SÉNEVÉ avec WhatsApp ou votre e-mail : vous écouterez ensuite ici les rubriques d’ouverture et le chapitre 1. Le livre audio complet reste réservé aux acheteurs.','Create your SÉNEVÉ account with WhatsApp or your email: you will then listen here to the opening sections and Chapter 1. The full audiobook is for buyers.'):l('Créez votre compte SÉNEVÉ avec WhatsApp ou votre e-mail : vous lirez ensuite ici les premières pages du livre. Le livre complet reste réservé aux acheteurs.','Create your SÉNEVÉ account with WhatsApp or your email: you will then read the first pages of the book here. The full book is for buyers.')}</p>
+  <div className="lf-actions"><Link className="bl-principal" to={`/connexion?${suite}`}>{l('Créer mon compte','Create my account')}<I nom="east" taille={20}/></Link><Link to={`/connexion?mode=signin&${suite}`}>{l('J’ai déjà un compte','I already have an account')}</Link><Link to={`/offres${suffixe}`}>{l('Voir les offres','View the offers')}</Link></div>
+ </section>;}
  const urlApercuPdf=`${import.meta.env.BASE_URL}pdf/livre-apercu-${en?'en':'fr'}.pdf`;
  return <>{format==='pdf'?<>
    <Suspense fallback={<p role="status" className="lf-message">{l('Ouverture de l’aperçu…','Opening the preview…')}</p>}>
