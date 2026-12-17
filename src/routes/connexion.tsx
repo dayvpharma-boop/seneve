@@ -1,5 +1,5 @@
 import { ConnexionWhatsApp } from '@/components/ConnexionWhatsApp';
-import { cheminSuiteLivre, formatSuiteLivre, retenirSuiteLivre } from '@/lib/suite-livre';
+import { cheminSuiteLivre, formatSuiteLivre, reprendreSuiteLivre, retenirSuiteLivre } from '@/lib/suite-livre';
 import { connexionWhatsAppActivee } from '@/lib/connexion-whatsapp';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LogoSeneve } from '@/components/LogoSeneve';
@@ -83,6 +83,8 @@ export function Connexion() {
   // Venu de la page du livre (bouton « Créer mon compte ») : retour à l'extrait après l'inscription ou la connexion.
   const formatLivre=suiteHabitudes?null:formatSuiteLivre(search.get('suite'));
   const suiteLivre=formatLivre?cheminSuiteLivre(formatLivre,langue):null;
+  // Gardée dès l'arrivée : une connexion Google ou un lien de confirmation revient par l'espace, qui rouvre l'extrait.
+  useEffect(() => { if (suiteLivre) retenirSuiteLivre(suiteLivre); }, [suiteLivre]);
   const retourConfirmation = siteUrl(suiteHabitudes ? `habitudes/inscription?lang=${langue}` : 'espace');
   const T = TEXTES[langue];
   useEffect(() => { document.title = T.titrePage; document.documentElement.lang = langue; }, [T, langue]);
@@ -143,7 +145,7 @@ export function Connexion() {
       }
       const retour = location.state?.retourJournal ?? location.state?.retour;
       // Connexion faite sur la page anglaise : l'espace s'ouvre en anglais.
-      navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : suiteLivre ?? (langue === 'en' ? '/espace?lang=en' : '/espace'), { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
+      navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : (suiteLivre && reprendreSuiteLivre(), suiteLivre) ?? (langue === 'en' ? '/espace?lang=en' : '/espace'), { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
     } catch (err) {
       setError(authError(err instanceof Error ? err.message : 'network', langue));
     } finally { setBusy(false); }
@@ -175,7 +177,7 @@ export function Connexion() {
     </div>
     {connexionWhatsAppActivee() && <ConnexionWhatsApp key={tab + langue} creation={tab === 'signup'} langue={langue} enLigne={enLigne} onConnexion={() => {
       const retour = location.state?.retourJournal ?? location.state?.retour;
-      navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : suiteLivre ?? (langue === 'en' ? '/espace?lang=en' : '/espace'), { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
+      navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : (suiteLivre && reprendreSuiteLivre(), suiteLivre) ?? (langue === 'en' ? '/espace?lang=en' : '/espace'), { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
     }} />}
     <fieldset className="auth-social-cadre" disabled={!enLigne}><BoutonsConnexionSociale langue={langue === 'en' ? 'en' : 'fr'} /></fieldset>
     <form id="auth-form" className="card form connexion-form" onSubmit={submit} aria-busy={busy} aria-labelledby={`auth-${tab}`}>

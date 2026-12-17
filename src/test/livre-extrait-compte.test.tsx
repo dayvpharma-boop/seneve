@@ -58,11 +58,16 @@ function remplir(prenom = true) {
 }
 
 describe('Connexion venue de la page du livre', () => {
-  it('après la connexion, ouvre l’extrait demandé', async () => {
+  it('après la connexion, ouvre l’extrait demandé et ne garde rien pour plus tard', async () => {
     ouvrir('/connexion?mode=signin&suite=livre-pdf');
     remplir(false);
     fireEvent.click(screen.getByRole('button', { name: /Se connecter/ }));
     expect(await screen.findByRole('heading', { name: 'Extrait PDF' })).toBeTruthy();
+    expect(localStorage.getItem('seneve:suite-livre:v1')).toBeNull();
+  });
+  it('dès l’arrivée, garde l’extrait pour un retour par Google ou par le lien de confirmation', () => {
+    ouvrir('/connexion?suite=livre-audio&lang=en');
+    expect(reprendreSuiteLivre()).toBe('/livre/audio?lang=en');
   });
   it('inscription avec e-mail à confirmer : garde l’extrait pour le retour', async () => {
     ouvrir('/connexion?suite=livre-audio');
