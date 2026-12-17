@@ -161,7 +161,7 @@ export function Connexion() {
     <header className="auth-header">
       <Link className="auth-back" to="/" aria-label={langue === 'en' ? 'Back to the test' : 'Revenir au test'}><IconeConnexion nom="arrow_back" taille={22} /></Link>
       <span className="auth-brand"><LogoSeneve taille={22} /><strong>SÉNEVÉ</strong></span>
-      <Link className="auth-language" to={(langue === 'en' ? '/connexion?lang=fr' : '/connexion?lang=en')+(suiteHabitudes?`&mode=${tab}&suite=habitudes`:formatLivre?`&mode=${tab}&suite=livre-${formatLivre}`:'')}><IconeConnexion nom="language" taille={16} /><span>{T.autreLangue}</span><IconeConnexion nom="expand_more" taille={16} /></Link>
+      <Link className="auth-language" to={(langue === 'en' ? '/connexion?lang=fr' : '/connexion?lang=en')+(suiteHabitudes?`&mode=${tab}&suite=habitudes`:formatLivre?`&mode=${tab}&suite=${formatLivre==='bibliotheque'?'bibliotheque':`livre-${formatLivre}`}`:'')}><IconeConnexion nom="language" taille={16} /><span>{T.autreLangue}</span><IconeConnexion nom="expand_more" taille={16} /></Link>
     </header>
     <div className="auth-layout"><div className="auth-overview">
     <div className="auth-intro">

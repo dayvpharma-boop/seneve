@@ -28,6 +28,8 @@ describe('suite-livre', () => {
     expect(formatSuiteLivre('habitudes')).toBeNull();
     expect(formatSuiteLivre(null)).toBeNull();
     expect(cheminSuiteLivre('audio', 'en')).toBe('/livre/audio?lang=en');
+    expect(formatSuiteLivre('bibliotheque')).toBe('bibliotheque');
+    expect(cheminSuiteLivre('bibliotheque', 'fr')).toBe('/bibliotheque');
   });
   it('garde la page du livre une seule fois et refuse toute autre adresse', () => {
     retenirSuiteLivre('/livre/pdf');
@@ -49,6 +51,7 @@ const ouvrir = (chemin: string) => render(<MemoryRouter initialEntries={[chemin]
   <Route path="/livre/pdf" element={<h1>Extrait PDF</h1>} />
   <Route path="/livre/audio" element={<h1>Extrait audio</h1>} />
   <Route path="/espace" element={<h1>Espace</h1>} />
+  <Route path="/bibliotheque" element={<h1>Bibliothèque</h1>} />
 </Routes></MemoryRouter>);
 
 function remplir(prenom = true) {
@@ -87,5 +90,10 @@ describe('Connexion venue de la page du livre', () => {
     remplir(false);
     fireEvent.click(screen.getByRole('button', { name: /Se connecter/ }));
     expect(await screen.findByRole('heading', { name: 'Espace' })).toBeTruthy();
+  });  it('venu de la bibliothèque : après la connexion, retour à la bibliothèque', async () => {
+    ouvrir('/connexion?mode=signin&suite=bibliotheque');
+    remplir(false);
+    fireEvent.click(screen.getByRole('button', { name: /Se connecter/ }));
+    expect(await screen.findByRole('heading', { name: 'Bibliothèque' })).toBeTruthy();
   });
 });

@@ -79,3 +79,13 @@
 :root:root[data-apparence] .bl-page .bl-parcours>:not(img){position:relative;z-index:1}
 :root:root[data-apparence] .bl-page .bl-parcours>div{max-width:66%}
 :root:root[data-apparence] .bl-page .bl-parcours>.bl-formation-image{position:absolute;z-index:0;top:0;right:0;bottom:0;width:60%;height:100%;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;object-fit:cover;object-position:60% center;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 34%,rgba(0,0,0,.42) 56%,rgba(0,0,0,.86) 74%,#000 88%);mask-image:linear-gradient(90deg,transparent 0%,transparent 34%,rgba(0,0,0,.42) 56%,rgba(0,0,0,.86) 74%,#000 88%)}
+
+/* Accueil des nouveaux venus et extrait gratuit (17/12/2026). */
+.bl-page .bl-bienvenue{display:flex;gap:14px;align-items:flex-start;margin:6px 0 18px;padding:18px;border-radius:22px;background:linear-gradient(135deg,var(--bl-or,#49439b),#7a5af5);color:#fff;box-shadow:0 12px 30px rgba(73,67,155,.25)}
+.bl-page .bl-bienvenue>svg{flex:none;margin-top:2px}
+.bl-page .bl-bienvenue h2{margin:0 0 6px;font:600 18px/1.3 Poppins,system-ui,sans-serif;color:#fff}
+.bl-page .bl-bienvenue p{margin:0;color:rgba(255,255,255,.92);font:400 14px/1.6 Poppins,system-ui,sans-serif}
+.bl-page .bl-bienvenue-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:14px}
+:root:root:root[data-apparence] .bl-page .bl-bienvenue .bl-principal{background:#fff;border-color:#fff;color:#2d2780}
+.bl-page .bl-bienvenue-actions>a:not(.bl-principal){color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+.bl-page .bl-achat-complet{display:inline-flex;align-items:center;min-height:44px;margin:-6px 0 8px;color:var(--bl-or,#49439b);font:600 13px/1.6 Poppins,system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px}

@@ -3,19 +3,19 @@
  * « il doit créer un compte avec WhatsApp ou un e-mail avant de pouvoir accéder à ces contenus gratuits »).
  * Intention fermée : seules les pages du livre ci-dessous peuvent servir de destination.
  */
-export type FormatSuiteLivre = 'pdf' | 'audio';
+export type FormatSuiteLivre = 'pdf' | 'audio' | 'bibliotheque';
 
 const CLE = 'seneve:suite-livre:v1';
 const DUREE_MS = 24 * 60 * 60 * 1000;
-const CHEMIN_AUTORISE = /^\/livre\/(?:pdf|audio)(?:\?lang=en)?$/;
+const CHEMIN_AUTORISE = /^\/(?:livre\/(?:pdf|audio)|bibliotheque)(?:\?lang=en)?$/;
 
-/** Lit « suite=livre-pdf » ou « suite=livre-audio » dans l'adresse de la page de connexion. */
+/** Lit « suite=livre-pdf », « suite=livre-audio » ou « suite=bibliotheque » dans l'adresse de la page de connexion. */
 export function formatSuiteLivre(valeur: string | null): FormatSuiteLivre | null {
-  return valeur === 'livre-pdf' ? 'pdf' : valeur === 'livre-audio' ? 'audio' : null;
+  return valeur === 'livre-pdf' ? 'pdf' : valeur === 'livre-audio' ? 'audio' : valeur === 'bibliotheque' ? 'bibliotheque' : null;
 }
 
 export function cheminSuiteLivre(format: FormatSuiteLivre, langue: 'fr' | 'en'): string {
-  return `/livre/${format}${langue === 'en' ? '?lang=en' : ''}`;
+  return `${format === 'bibliotheque' ? '/bibliotheque' : `/livre/${format}`}${langue === 'en' ? '?lang=en' : ''}`;
 }
 
 /** Garde la page du livre pour la reprendre après la confirmation de l'e-mail (même appareil). */

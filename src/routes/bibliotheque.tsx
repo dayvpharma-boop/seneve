@@ -6,7 +6,9 @@ import './livre-pdf.css';
 import {useEnLigne} from '@/lib/hors-ligne';
 import {AvatarParticipant} from '@/components/AvatarParticipant';
 import {IconeRayonnage} from '@/components/IconeRayonnage';
-import {useEffect} from 'react';
+import {useEffect,useState} from 'react';
+import {accesLivreAvecCopie} from '@/lib/livre-hors-ligne-service';
+import type {MesLivres} from '@/lib/livre-fichiers';
 import {Link,useSearchParams} from 'react-router-dom';
 import {IconeBibliotheque as I} from '@/components/IconeBibliotheque';
 import {LIVRE,BOOK,FORMATS_LIVRE,SOMMAIRE_LIVRE,SOMMAIRE_BOOK,DECALAGE_PAGES_PDF,sommaireAudio} from '@/lib/livre';
@@ -27,6 +29,10 @@ export function Bibliotheque({detail=false,format}:{detail?:boolean;format?:'aud
  const[params,setParams]=useSearchParams();const filtre=params.get('format');const actif=filtre==='audio'||filtre==='pdf'?filtre:'tous';
  const en=params.get('lang')==='en';const lang=en?'en':'fr';const L=en?BOOK:LIVRE;const suffixe=en?'?lang=en':'';
  useEffect(()=>{document.title=`${format?(format==='audio'?(en?'Audiobook':'Livre audio'):(en?'Digital book · PDF':'Livre numérique · PDF'))+' · '+L.titre:detail?L.titre:(en?'Library':'Bibliothèque')} — SÉNEVÉ`;document.documentElement.lang=lang;},[detail,format,L.titre,en,lang]);
+ // Droits lus pour adapter la bibliothèque aux nouveaux venus (demande du 17/12/2026 : tout voir d'abord, puis choisir).
+ const [acces,setAcces]=useState<{userId:string;droits:MesLivres}|null>(null);
+ useEffect(()=>{if(detail)return;let actif=true;void accesLivreAvecCopie().then(a=>{if(actif)setAcces({userId:a.userId,droits:a.droits});},()=>undefined);return()=>{actif=false;};},[detail]);
+ const achete=(f:'audio'|'pdf')=>!!acces?.droits[`${f}_${lang}`];const acheteur=achete('audio')||achete('pdf');const sansCompte=!!acces&&!acces.userId;const suite=`suite=bibliotheque${en?'&lang=en':''}`;
  const formatNom=format==='audio'?(en?'Audiobook':'Livre audio'):(en?'Digital book · PDF':'Livre numérique · PDF');
  return <main className={detail?`bl-page ios bl-fiche${format==='audio'?' bl-audio':format==='pdf'?' bl-pdf':''}`:'bl-page ios'}>
   <header className="bl-header">
@@ -37,10 +43,12 @@ export function Bibliotheque({detail=false,format}:{detail?:boolean;format?:'aud
   <div className="bl-contenu">
    {!enLigne&&<aside className="bl-hors-ligne" role="status"><I nom="lock" taille={20}/><div><strong>{detail?(en?'Book details offline':'Fiche du livre hors connexion'):(en?'Offline library':'Bibliothèque hors connexion')}</strong><p>{en?'Formats kept in SÉNEVÉ remain available on this device. Reconnect to prepare a new copy.':'Les formats gardés dans SÉNEVÉ restent accessibles sur cet appareil. Reconnecte-toi pour préparer une nouvelle copie.'}</p></div></aside>}
    {!detail?<>
+    {acces&&!acheteur&&<aside className="bl-bienvenue" aria-label={en?'Welcome':'Bienvenue'}><IconeRayonnage taille={26}/><div><h2>{en?'Welcome to SÉNEVÉ':'Bienvenue dans SÉNEVÉ'}</h2><p>{sansCompte?(en?'Create your free account with WhatsApp or your email, then choose: listen to the opening of the book or read its first pages.':'Crée ton compte gratuit avec WhatsApp ou ton e-mail, puis choisis : écouter le début du livre ou lire ses premières pages.'):(en?'Choose where to start: listen to the opening and Chapter 1, or read the first pages of the book.':'Choisis par où commencer : écoute l’ouverture et le chapitre 1, ou lis les premières pages du livre.')}</p>{sansCompte&&<div className="bl-bienvenue-actions"><Link className="bl-principal" to={`/connexion?${suite}`}>{en?'Create my account':'Créer mon compte'}<I nom="east" taille={20}/></Link><Link to={`/connexion?mode=signin&${suite}`}>{en?'I already have an account':'J’ai déjà un compte'}</Link></div>}</div></aside>}
     <div className="bl-intro"><p className="bl-label"><IconeRayonnage taille={18}/>{en?'The book and its formats':'Le livre et ses formats'}</p><h1>{en?'My library':'Ma bibliothèque'}</h1><p className="bl-soustitre">{en?'Read, listen, and walk a little further.':'Lire, écouter et avancer un peu plus loin.'}</p></div>
     <nav className="bl-filtres" aria-label={en?'Book formats':'Formats du livre'}>{(['tous','audio','pdf'] as const).map(f=><button key={f} type="button" aria-pressed={actif===f} onClick={()=>setParams(p=>{const n=new URLSearchParams(p);if(f==='tous')n.delete('format');else n.set('format',f);return n;})}>{f==='tous'?(en?'All':'Tous'):f==='audio'?'Audio':'PDF'}</button>)}</nav>
-    <div className="bl-rayonnage"><div className="bl-ouvrages"><article className="bl-card bl-livre-carte"><div className="bl-livre-identite"><Couverture petite en={en}/><div><span className="bl-label">{en?'English edition':'Édition française'}</span><h2>{L.titre}</h2><p>{L.auteur}</p><span className="bl-statut"><I nom="lock" taille={16}/>{en?'PDF and audio for buyers':'PDF et audio pour les acheteurs'}</span></div></div>
-     <div className="bl-liste-formats">{FORMATS_LIVRE.filter(f=>actif==='tous'||f.id===actif).map(f=><Link key={f.id} to={`/livre/${f.id}${suffixe}`}><I nom={f.icone}/><span><strong>{f.id==='audio'?(en?'Audiobook':'Livre audio'):(en?'Digital book · PDF':'Livre numérique · PDF')}</strong><small>{en?'For buyers':'Pour les acheteurs'}</small></span><I nom="chevron_right"/></Link>)}</div>
+    <div className="bl-rayonnage"><div className="bl-ouvrages"><article className="bl-card bl-livre-carte"><div className="bl-livre-identite"><Couverture petite en={en}/><div><span className="bl-label">{en?'English edition':'Édition française'}</span><h2>{L.titre}</h2><p>{L.auteur}</p><span className="bl-statut"><I nom={acheteur?'menu_book':'lock'} taille={16}/>{acheteur?(en?'Your book is open':'Ton livre est ouvert'):(en?'Free excerpt available':'Extrait gratuit offert')}</span></div></div>
+     <div className="bl-liste-formats">{FORMATS_LIVRE.filter(f=>actif==='tous'||f.id===actif).map(f=><Link key={f.id} to={`/livre/${f.id}${suffixe}`}><I nom={f.icone}/><span><strong>{achete(f.id)?(f.id==='audio'?(en?'Audiobook':'Livre audio'):(en?'Digital book · PDF':'Livre numérique · PDF')):f.id==='audio'?(en?'Listen to the excerpt':'Écouter l’extrait'):(en?'Read the excerpt':'Lire l’extrait')}</strong><small>{achete(f.id)?(en?'Your format: open':'Ton format : ouvrir'):f.id==='audio'?(en?'Free: opening and Chapter 1':'Gratuit : ouverture et chapitre 1'):(en?'Free: the first pages':'Gratuit : les premières pages')}{sansCompte&&(en?' · with an account':' · avec un compte')}</small></span><I nom="chevron_right"/></Link>)}</div>
+     {acces&&!acheteur&&<Link className="bl-achat-complet" to={`/offres${suffixe}`}>{en?'Buy the full book':'Acheter le livre complet'} →</Link>}
      <Link className="bl-principal" to={`/livre${suffixe}`}>{en?'Discover the book':'Découvrir le livre'}<I nom="east" taille={20}/></Link>
     </article>
     {/* Habitudes & Défis présenté comme le livre (demande du 02/11/2026) ; les filtres Audio et PDF ne concernent que le livre. */}
