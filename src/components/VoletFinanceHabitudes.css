@@ -69,11 +69,22 @@
 /* Onglets repliés au départ (15/12/2026) : « Toutes les fonctions » colle à la barre quand aucun onglet n'est ouvert. */
 :root:root:root:root .vf > .vf-segment + .vf-plier{margin-top:0}
 
-/* Fonctions en grille (15/12/2026) : 6 tuiles, 3 par ligne, icône et nom court, sous « Toutes les fonctions ». */
-:root:root:root .vf-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;border-radius:0 0 14px 14px;background:var(--ios-carte,#fff);border-top:.5px solid var(--ios-ligne,#e5e5ea)}
-:root:root:root .vf-grille :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:8px 4px;border:0;border-radius:12px;background:rgb(118 118 128 / .12);font:inherit;color:var(--ios-encre,#1c1c1e);text-decoration:none;cursor:pointer}
-:root:root:root .vf-grille :is(a,button):active{background:rgb(118 118 128 / .24)}
-:root:root:root .vf-grille button[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px var(--ios-accent,#5b4ee8)}
-:root:root:root .vf-grille .vf-tuile{width:34px;height:34px;border-radius:9px}
-:root:root:root .vf-grille-nom{font-size:13px;font-weight:500;line-height:1.2;text-align:center;color:var(--ios-encre,#1c1c1e)}
+/* Fonctions en tuiles de couleur, style Apple (app Raccourcis), 2 par ligne (17/12/2026) :
+   dégradé, icône blanche dans un rond clair, nom en gras et une ligne d'explication ; elles apparaissent l'une après l'autre. */
+:root:root:root .vf-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px;border-radius:0 0 14px 14px;background:var(--ios-carte,#fff);border-top:.5px solid var(--ios-ligne,#e5e5ea)}
+:root:root:root .vf-grille .vf-carte{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:10px;min-height:108px;padding:13px;border:0;border-radius:18px;background:linear-gradient(155deg,var(--de) 0%,var(--a) 100%);box-shadow:0 6px 16px rgb(0 0 0 / .18);font:inherit;color:#fff;text-align:left;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,.7,.4,1),box-shadow .2s ease;animation:vf-monte .38s cubic-bezier(.2,.8,.2,1) both}
+:root:root:root .vf-grille .vf-carte:active{transform:scale(.96)}
+:root:root:root .vf-grille .vf-carte:focus-visible{outline:3px solid var(--ios-accent,#0a84ff);outline-offset:2px}
+:root:root:root .vf-grille button.vf-carte[aria-expanded="true"]{box-shadow:0 0 0 3px var(--ios-carte,#fff),0 0 0 5px var(--de)}
+:root:root:root .vf-carte-icone{display:grid;place-items:center;width:34px;height:34px;border-radius:999px;background:rgb(255 255 255 / .22);color:#fff}
+:root:root:root .vf-carte-texte{display:flex;flex-direction:column;gap:1px;min-width:0}
+:root:root:root .vf-carte-texte b{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.2;color:#fff!important;-webkit-text-fill-color:#fff!important}
+:root:root:root .vf-carte-texte small{font-size:13px;font-weight:500;line-height:1.3;color:rgb(255 255 255 / .92)!important;-webkit-text-fill-color:rgb(255 255 255 / .92)!important}
+:root:root:root .vf-grille > :nth-child(2){animation-delay:.04s}
+:root:root:root .vf-grille > :nth-child(3){animation-delay:.08s}
+:root:root:root .vf-grille > :nth-child(4){animation-delay:.12s}
+:root:root:root .vf-grille > :nth-child(5){animation-delay:.16s}
+:root:root:root .vf-grille > :nth-child(6){animation-delay:.2s}
+@keyframes vf-monte{from{opacity:0;transform:translateY(12px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){:root:root:root .vf-grille .vf-carte{animation:none;transition:none}}
 :root:root:root:root .vf > .vf-grille + .sim-ios-dans-volet{margin-top:12px;margin-bottom:0}
