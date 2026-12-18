@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter,Route,Routes,useLocation} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 const mock=vi.hoisted(()=>({actif:true,signin:vi.fn(),signup:vi.fn(),resend:vi.fn()}));
@@ -21,13 +21,19 @@ it('une erreur de connexion laisse le formulaire et ne redirige pas',async()=>{m
 it('une création de compte avec session immédiate retrouve la préinscription',async()=>{ouvrir('/connexion?mode=signup&suite=habitudes&lang=fr');fireEvent.change(screen.getByLabelText('Ton prénom'),{target:{value:'Recette'}});envoyer();await screen.findByText('Destination : /habitudes/inscription?lang=fr');expect(mock.signup).toHaveBeenCalledTimes(1);});
 
 it.each(['fr','en'])('la confirmation et son renvoi retrouvent HD dans la langue %s sans démarrer l’essai',async(langue)=>{
+ vi.useFakeTimers({shouldAdvanceTime:true});
  mock.signup.mockResolvedValue({data:{user:{identities:[{}]},session:null},error:null});
  ouvrir(`/connexion?mode=signup&suite=habitudes&lang=${langue}`);
  const en=langue==='en';fireEvent.change(screen.getByLabelText(en?'Your first name':'Ton prénom'),{target:{value:'Recette'}});envoyer(en);
- const renvoi=await screen.findByRole('button',{name:en?'Resend the confirmation email':"Renvoyer l'e-mail de confirmation"});
+ // Supabase n'accepte un nouvel envoi qu'après une minute : le bouton attend 60 s avant de servir.
+ const renvoi=await screen.findByRole('button',{name:en?/^Resend the confirmation email/:/^Renvoyer l'e-mail de confirmation/});
+ expect(renvoi).toBeDisabled();
+ for(let i=0;i<61;i++)await act(async()=>{await vi.advanceTimersByTimeAsync(1000);});vi.useRealTimers();
+ const renvoiPret=screen.getByRole('button',{name:en?'Resend the confirmation email':"Renvoyer l'e-mail de confirmation"});
+ expect(renvoiPret).toBeEnabled();
  expect(mock.signup).toHaveBeenCalledWith(expect.objectContaining({options:expect.objectContaining({emailRedirectTo:`habitudes/inscription?lang=${langue}`})}));
  expect(screen.queryByText(/Destination :/)).toBeNull();expect(mock.signin).not.toHaveBeenCalled();
- fireEvent.click(renvoi);
+ fireEvent.click(renvoiPret);
  await screen.findByText(en?/New email sent/:/Nouvel e-mail envoyé/);
  expect(mock.resend).toHaveBeenCalledWith({type:'signup',email:'recette@example.invalid',options:{emailRedirectTo:`habitudes/inscription?lang=${langue}`}});
 });
@@ -35,6 +41,6 @@ it.each([['habitudes',false],['https://example.invalid',true]])('la confirmation
  mock.actif=actif;mock.signup.mockResolvedValue({data:{user:{identities:[{}]},session:null},error:null});
  ouvrir(`/connexion?mode=signup&suite=${encodeURIComponent(suite)}&lang=fr`);
  fireEvent.change(screen.getByLabelText('Ton prénom'),{target:{value:'Recette'}});envoyer();
- await screen.findByRole('button',{name:"Renvoyer l'e-mail de confirmation"});
+ await screen.findByRole('button',{name:/^Renvoyer l'e-mail de confirmation/});
  expect(mock.signup).toHaveBeenCalledWith(expect.objectContaining({options:expect.objectContaining({emailRedirectTo:'espace'})}));
 });

@@ -47,7 +47,7 @@ const TEXTES = {
     creer: 'Créer un compte', connecter: 'Se connecter', prenom: 'Ton prénom', email: 'E-mail', mdp: 'Mot de passe',
     achat: 'Tu as acheté le livre ou un parcours\u00A0? Utilise la même adresse e-mail que pour l’achat\u00A0: c’est elle qui ouvre ton accès.',
     afficher: 'Afficher', masquer: 'Masquer', aideMdp: 'Au moins 8 caractères.', patienter: 'Un instant…', oubli: 'Mot de passe oublié ?',
-    envoye: "Nous t'avons envoyé un e-mail. Ouvre-le et clique sur le lien pour confirmer ton adresse, puis reviens te connecter.",
+    envoye: "Nous t'avons envoyé un e-mail. Ouvre-le et clique sur le lien pour confirmer ton adresse : tu reviendras ici. Regarde aussi dans les courriers indésirables. Pour entrer tout de suite, tu peux aussi continuer avec WhatsApp ou Google.",
     oubliSansEmail: 'Indique ton e-mail ci-dessus, puis appuie sur « Mot de passe oublié ? ».',
     oubliEnvoye: "Si un compte existe pour cette adresse, nous t'avons envoyé un e-mail pour choisir un nouveau mot de passe.",
     age: 'En créant un compte, tu confirmes avoir au moins 18\u00A0ans. ', confidentialite: 'Comment nous protégeons tes données',
@@ -61,7 +61,7 @@ const TEXTES = {
     creer: 'Create an account', connecter: 'Sign in', prenom: 'Your first name', email: 'Email', mdp: 'Password',
     achat: 'Did you buy the book or a journey? Use the same email address as for your purchase: it is what opens your access.',
     afficher: 'Show', masquer: 'Hide', aideMdp: 'At least 8 characters.', patienter: 'Just a moment…', oubli: 'Forgot your password?',
-    envoye: 'We have sent you an email. Open it and click the link to confirm your address, then come back to sign in.',
+    envoye: 'We have sent you an email. Open it and click the link to confirm your address: you will come back here. Please also check your spam folder. To get in right away, you can also continue with WhatsApp or Google.',
     oubliSansEmail: 'Enter your email above, then tap “Forgot your password?”.',
     oubliEnvoye: 'If an account exists for this address, we have sent you an email to choose a new password.',
     age: 'By creating an account, you confirm that you are at least 18 years old. ', confidentialite: 'How we protect your data',
@@ -100,10 +100,11 @@ export function Connexion() {
   const [aConfirmer, setAConfirmer] = useState<string | null>(null);
   const [attente, setAttente] = useState(0);
   const [renvoi, setRenvoi] = useState(false);
+  const [numeroWhatsApp, setNumeroWhatsApp] = useState<string | undefined>(undefined);
   useEffect(() => {
     if (attente <= 0) return;
-    const t = window.setTimeout(() => setAttente(a => a - 1), 1000);
-    return () => window.clearTimeout(t);
+    const t = setTimeout(() => setAttente(a => a - 1), 1000);
+    return () => clearTimeout(t);
   }, [attente]);
 
   async function renvoyer() {
@@ -134,7 +135,7 @@ export function Connexion() {
         });
         if (error) { setError(authError(error.message, langue)); return; }
         if (data.user && data.user.identities?.length === 0) { setError(ERREURS[langue].deja); return; }
-        if (!data.session) { if (suiteLivre) retenirSuiteLivre(suiteLivre); setInfo(T.envoye); setAConfirmer(email); return; }
+        if (!data.session) { if (suiteLivre) retenirSuiteLivre(suiteLivre); setInfo(T.envoye); setAConfirmer(email); setAttente(60); return; }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
@@ -155,7 +156,9 @@ export function Connexion() {
     navigate(`/mot-de-passe-oublie${langue === 'en' ? '?lang=en' : ''}`, { state: { email } });
   }
 
-  function choose(next: 'signup' | 'signin') { setTab(next); setError(''); setInfo(''); setAConfirmer(null); }
+  function choose(next: 'signup' | 'signin') { setTab(next); setError(''); setInfo(''); setAConfirmer(null); setNumeroWhatsApp(undefined); }
+  // Numéro sans compte saisi sur « Se connecter » : on ouvre « Créer un compte » avec le même numéro.
+  function creerAvecNumero(numero: string) { choose('signup'); setNumeroWhatsApp(numero); }
 
   return <main className={`wrap connexion auth-maquette auth-${tab} ios`}>
     <header className="auth-header">
@@ -175,7 +178,7 @@ export function Connexion() {
       <button id="auth-signup" type="button" role="tab" aria-selected={tab === 'signup'} aria-controls="auth-form" onClick={() => choose('signup')}>{tab === 'signup' && <IconeConnexion nom="person_add" taille={18} />}{T.creer}</button>
       <button id="auth-signin" type="button" role="tab" aria-selected={tab === 'signin'} aria-controls="auth-form" onClick={() => choose('signin')}>{tab === 'signup' && <IconeConnexion nom="login" taille={18} />}{T.connecter}</button>
     </div>
-    {connexionWhatsAppActivee() && <ConnexionWhatsApp key={tab + langue} creation={tab === 'signup'} langue={langue} enLigne={enLigne} onConnexion={() => {
+    {connexionWhatsAppActivee() && <ConnexionWhatsApp key={tab + langue + (numeroWhatsApp ?? '')} creation={tab === 'signup'} langue={langue} enLigne={enLigne} numeroInitial={numeroWhatsApp} avis={numeroWhatsApp ? (langue === 'en' ? 'This number has no account yet. Add your first name to create it.' : 'Ce numéro n’a pas encore de compte. Ajoute ton prénom pour le créer.') : undefined} onPasDeCompte={creerAvecNumero} onConnexion={() => {
       const retour = location.state?.retourJournal ?? location.state?.retour;
       navigate(typeof retour === 'string' && /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(retour) ? retour : suiteHabitudes ? `/habitudes/inscription?lang=${langue}` : (suiteLivre && reprendreSuiteLivre(), suiteLivre) ?? (langue === 'en' ? '/espace?lang=en' : '/espace'), { replace: true, state: { citationBiblique: location.state?.citationBiblique } });
     }} />}
@@ -197,7 +200,7 @@ export function Connexion() {
       </div>
       <p className="connexion-achat"><span className="auth-achat-icon"><IconeConnexion nom={tab === 'signup' ? 'auto_stories_filled' : 'auto_stories'} taille={20} /></span><span>{T.achat}</span></p>
       {aConfirmer && aConfirmer === email && <button type="button" className="link connexion-renvoi" disabled={renvoi || attente > 0 || !enLigne} onClick={() => void renvoyer()}><IconeConnexion nom="mail" taille={16} />{attente > 0 ? T.renvoyerDans(attente) : renvoi ? T.patienter : T.renvoyer}</button>}
-      <button className="btn moment-btn" type="submit" disabled={busy || !enLigne}>{busy ? T.patienter : tab === 'signup' ? T.creer : T.connecter}{tab === 'signup' ? <IconeConnexion nom="arrow_forward" taille={18} /> : <IconeConnexion nom="east" taille={18} />}</button>
+      <button className="btn moment-btn" type="submit" disabled={busy || !enLigne || (tab === 'signup' && aConfirmer === email)}>{busy ? T.patienter : tab === 'signup' ? T.creer : T.connecter}{tab === 'signup' ? <IconeConnexion nom="arrow_forward" taille={18} /> : <IconeConnexion nom="east" taille={18} />}</button>
     </form>
     {(suiteHabitudes || suiteLivre || /^\/(?:(?:journal|admin(?:\/securite)?)(?:\?|$)|reglages(?:\?lang=(?:fr|en))?#email-achats$)/.test(location.state?.retourJournal ?? location.state?.retour ?? '')) && <p className="auth-retour">{langue === 'en' ? 'After sign-in, you will return to the requested page.' : 'Après la connexion, tu retrouveras la page demandée.'}</p>}
     <div className="connexion-suite">

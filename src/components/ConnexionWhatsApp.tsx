@@ -42,13 +42,17 @@ const TEXTES = {
   },
 } as const;
 
-export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion }: {
+export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, numeroInitial, avis, onPasDeCompte }: {
   creation: boolean; langue: 'fr' | 'en'; enLigne: boolean; onConnexion: () => void;
+  /** Numéro déjà saisi sur l'autre onglet (passage automatique « Se connecter » → « Créer un compte »). */
+  numeroInitial?: string; avis?: string;
+  /** Appelé quand on demande un code pour se connecter avec un numéro qui n'a pas encore de compte. */
+  onPasDeCompte?: (numero: string) => void;
 }) {
   const en = langue === 'en';
   const T = TEXTES[en ? 'en' : 'fr'];
-  const [ouvert, setOuvert] = useState(false);
-  const [telephone, setTelephone] = useState('');
+  const [ouvert, setOuvert] = useState(Boolean(numeroInitial));
+  const [telephone, setTelephone] = useState(numeroInitial ?? '');
   const [prenom, setPrenom] = useState('');
   const [destination, setDestination] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -80,7 +84,11 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion }: {
     try {
       const { error } = await demanderCodeWhatsApp(phone, creation, prenom, langue);
       if (courant !== revision.current) return;
-      if (error) { setErreur(erreurWhatsApp(error.message, en)); return; }
+      if (error) {
+        // Numéro inconnu sur l'onglet « Se connecter » : on passe directement à la création, numéro gardé.
+        if (!creation && onPasDeCompte && /signups not allowed|otp_disabled/i.test(error.message ?? '')) { setProchainEnvoi(0); onPasDeCompte(phone); return; }
+        setErreur(erreurWhatsApp(error.message, en)); return;
+      }
       setDestination(phone); setCode('');
     } catch { if (courant === revision.current) setErreur(erreurWhatsApp('network', en)); }
     finally { verrou.current = false; if (courant === revision.current) setOccupe(false); }
@@ -117,6 +125,7 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion }: {
     <ol className="wa-progression" aria-label={en ? 'Steps' : 'Étapes'}>
       {T.etapes.map((nom, i) => <li key={nom} className={i + 1 < etape ? 'fait' : i + 1 === etape ? 'actuelle' : undefined} aria-current={i + 1 === etape ? 'step' : undefined}><span>{i + 1 < etape ? '✓' : i + 1}</span>{nom}</li>)}
     </ol>
+    {avis && !erreur && !destination && <p role="status" className="wa-avis">{avis}</p>}
     {erreur && <p role="alert" className="error wa-erreur">{erreur}</p>}
     {!destination ? <form className="wa-formulaire" onSubmit={e => void envoyer(e)} aria-busy={occupe}>
       {creation && <label className="wa-champ"><span>{T.prenom}</span><input value={prenom} placeholder={T.prenomExemple} onChange={e => setPrenom(e.target.value)} autoComplete="given-name" required disabled={occupe} /></label>}

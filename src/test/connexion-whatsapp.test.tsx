@@ -97,4 +97,22 @@ describe('Connexion WhatsApp', () => {
     expect(screen.getByLabelText('Ton code à 6 chiffres')).toHaveValue('123456');
     expect(api.verify).not.toHaveBeenCalled();
   });
+
+  it('sur « Se connecter », un numéro sans compte passe à la création au lieu d’afficher une erreur', async () => {
+    api.send.mockResolvedValue({ data: {}, error: { message: 'Signups not allowed for otp' } });
+    const pasDeCompte = vi.fn();
+    render(<ConnexionWhatsApp creation={false} langue="fr" enLigne onConnexion={vi.fn()} onPasDeCompte={pasDeCompte} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer avec WhatsApp' }));
+    fireEvent.change(screen.getByLabelText(/Ton numéro WhatsApp/), { target: { value: '+243 812 345 678' } });
+    fireEvent.click(screen.getByRole('button', { name: /Recevoir mon code/ }));
+    await waitFor(() => expect(pasDeCompte).toHaveBeenCalledWith('+243812345678'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('ouvre la création avec le numéro déjà saisi et un mot d’explication', () => {
+    render(<ConnexionWhatsApp creation langue="fr" enLigne onConnexion={vi.fn()} numeroInitial="+243812345678" avis="Ce numéro n’a pas encore de compte. Ajoute ton prénom pour le créer." />);
+    expect(screen.getByLabelText(/Ton numéro WhatsApp/)).toHaveValue('+243812345678');
+    expect(screen.getByRole('status')).toHaveTextContent('Ajoute ton prénom pour le créer');
+    expect(screen.getByLabelText('Ton prénom')).toBeInTheDocument();
+  });
 });

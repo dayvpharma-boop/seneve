@@ -70,3 +70,4 @@
 .wa-email-compte {display:grid;gap:12px;min-width:0;overflow-wrap:anywhere;}
 .wa-email-compte button,.wa-email-compte a {min-height:44px;white-space:normal;}
 .wa-email-compte input {min-width:0;max-width:100%;box-sizing:border-box;}
+.wa-avis{margin:0;padding:10px 12px;border-radius:12px;background:var(--accent-doux,#eee8fc);color:var(--accent-fonce,#2f2889);font-weight:600}

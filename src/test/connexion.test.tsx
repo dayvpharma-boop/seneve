@@ -100,11 +100,12 @@ describe('Renvoi de l’e-mail de confirmation', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'marie@example.invalid' } });
     fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'motdepasse-essai' } });
     fireEvent.click(screen.getByRole('button', { name: /^Créer un compte/ }));
-    const bouton = await screen.findByRole('button', { name: "Renvoyer l'e-mail de confirmation" });
-    fireEvent.click(bouton);
-    expect(await screen.findByText(/Nouvel e-mail envoyé à marie@example.invalid/)).toBeInTheDocument();
-    expect(appels).toContain('resend:signup:marie@example.invalid');
-    expect(screen.getByRole('button', { name: /Renvoyer l'e-mail de confirmation \(60/ })).toBeDisabled();
+    // Supabase refuse un second envoi avant une minute : le renvoi attend, et le formulaire ne se renvoie pas.
+    expect(await screen.findByRole('button', { name: /Renvoyer l'e-mail de confirmation \(60/ })).toBeDisabled();
+    const envoi = screen.getAllByRole('button', { name: /^Créer un compte/ }).find(b => b.getAttribute('type') === 'submit');
+    expect(envoi).toBeDisabled();
+    expect(screen.getByText(/courriers indésirables/)).toBeInTheDocument();
+    expect(appels.filter(a => a === 'signUp')).toHaveLength(1);
   });
 
   it('sans adresse en attente, aucun bouton de renvoi', () => {
