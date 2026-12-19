@@ -50,7 +50,7 @@ describe('Connexion WhatsApp', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     const lien = await screen.findByRole('link', { name: 'Ouvrir WhatsApp et envoyer CODE' });
     expect(lien).toHaveAttribute('href', 'https://wa.me/243844211119?text=CODE');
-    expect(screen.getByText(/envoie le mot/)).toHaveTextContent('Ouvre WhatsApp sur le +243 ••• ••• 678 et envoie le mot CODE à SÉNEVÉ. SÉNEVÉ te répond avec ton code à 6 chiffres : tape-le juste en dessous.');
+    expect(screen.getByText(/envoie le mot/)).toHaveTextContent('Ouvre WhatsApp sur le +243 ••• ••• 678 et envoie le mot CODE à SÉNEVÉ. SÉNEVÉ te répond avec ton code à 6 chiffres : tape-le juste en dessous.Si tu as deux WhatsApp, choisis celui du +243 ••• ••• 678.');
   });
 
   it('explique clairement qu’aucun compte n’utilise ce numéro', () => {
