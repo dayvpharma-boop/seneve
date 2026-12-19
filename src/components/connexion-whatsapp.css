@@ -84,3 +84,4 @@
 .wa-dans-connexion .wa-principal-auth{width:100%;margin:4px 0 0}
 .wa-dans-connexion .auth-input input.wa-code{text-align:center;letter-spacing:.5em;font-weight:600}
 .wa-dans-connexion .wa-note{padding-top:14px}
+:root:root:root .wa-dans-connexion .auth-input input:not(.wa-code){padding-left:16px!important}
