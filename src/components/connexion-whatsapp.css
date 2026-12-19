@@ -76,3 +76,11 @@
 .wa-email-compte button,.wa-email-compte a {min-height:44px;white-space:normal;}
 .wa-email-compte input {min-width:0;max-width:100%;box-sizing:border-box;}
 .wa-avis{margin:0;padding:10px 12px;border-radius:12px;background:var(--accent-doux,#eee8fc);color:var(--accent-fonce,#2f2889);font-weight:600}
+
+/* Page de connexion (19/12/2026) : le parcours WhatsApp prend la même largeur et les mêmes champs, boutons et
+   tailles de texte que le formulaire e-mail (classes auth-field, auth-input, moment-btn). Mes réglages ne change pas. */
+.wa-panneau.wa-dans-connexion{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;gap:18px}
+.wa-dans-connexion .wa-formulaire{gap:18px}
+.wa-dans-connexion .wa-principal-auth{width:100%;margin:4px 0 0}
+.wa-dans-connexion .auth-input input.wa-code{text-align:center;letter-spacing:.5em;font-weight:600}
+.wa-dans-connexion .wa-note{padding-top:14px}

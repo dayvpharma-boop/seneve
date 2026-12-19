@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { demanderCodeWhatsApp, erreurWhatsApp, lienDemandeCode, normaliserTelephone, verifierCodeWhatsApp } from '@/lib/connexion-whatsapp';
 import { maskPhone } from '@/lib/liaison';
 import { LogoWhatsApp } from './LogoWhatsApp';
@@ -53,6 +53,7 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
 }) {
   const en = langue === 'en';
   const T = TEXTES[en ? 'en' : 'fr'];
+  const ids = useId();
   const [ouvert, setOuvert] = useState(Boolean(numeroInitial));
   const [telephone, setTelephone] = useState(numeroInitial ?? '');
   const [prenom, setPrenom] = useState('');
@@ -118,7 +119,7 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
   </div>;
 
   const etape = destination ? 2 : 1;
-  return <section className="wa-panneau connexion-whatsapp" aria-label={T.bouton}>
+  return <section className="wa-panneau connexion-whatsapp wa-dans-connexion" aria-label={T.bouton}>
     <header className="wa-tete">
       <span className="wa-pastille"><LogoWhatsApp taille={22} blanc /></span>
       <div><h2>{T.titre}</h2><p>{T.sousTitre}</p></div>
@@ -130,9 +131,9 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
     {avis && !erreur && !destination && <p role="status" className="wa-avis">{avis}</p>}
     {erreur && <p role="alert" className="error wa-erreur">{erreur}</p>}
     {!destination ? <form className="wa-formulaire" onSubmit={e => void envoyer(e)} aria-busy={occupe}>
-      {creation && <label className="wa-champ"><span>{T.prenom}</span><input value={prenom} placeholder={T.prenomExemple} onChange={e => setPrenom(e.target.value)} autoComplete="given-name" required disabled={occupe} /></label>}
-      <label className="wa-champ"><span>{T.numero} <small>{T.numeroAide}</small></span><input type="tel" autoComplete="tel" inputMode="tel" placeholder="+243 81 234 5678" value={telephone} onChange={e => setTelephone(e.target.value)} required disabled={occupe} /></label>
-      <button className="wa-principal" disabled={occupe || !enLigne || attente > 0}>{occupe ? T.envoi : attente ? T.renvoyerDans(attente) : T.recevoir}</button>
+      {creation && <div className="auth-field wa-champ-auth"><label className="field" htmlFor={ids + 'prenom'}>{T.prenom}</label><div className="auth-input"><input id={ids + 'prenom'} value={prenom} placeholder={T.prenomExemple} onChange={e => setPrenom(e.target.value)} autoComplete="given-name" required disabled={occupe} /></div></div>}
+      <div className="auth-field wa-champ-auth"><label className="field" htmlFor={ids + 'numero'}>{T.numero}</label><span className="auth-hint">{T.numeroAide}</span><div className="auth-input"><input id={ids + 'numero'} type="tel" autoComplete="tel" inputMode="tel" placeholder="+243 81 234 5678" value={telephone} onChange={e => setTelephone(e.target.value)} required disabled={occupe} /></div></div>
+      <button className="btn moment-btn wa-principal-auth" disabled={occupe || !enLigne || attente > 0}>{occupe ? T.envoi : attente ? T.renvoyerDans(attente) : T.recevoir}</button>
     </form> : <>
       <div className="wa-etape2" role="status">
         <h3>{T.titre2}</h3>
@@ -142,8 +143,8 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
         <a className="wa-ouvrir" href={lienDemandeCode()} target="_blank" rel="noopener noreferrer"><LogoWhatsApp taille={20} blanc /><span>{T.envoyerCode}</span></a>
       </div>
       <form className="wa-formulaire" onSubmit={verifier} aria-busy={occupe}>
-        <label className="wa-champ"><span>{T.code}</span><input className="wa-code" type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="······" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} required disabled={occupe} /></label>
-        <button className="wa-principal" disabled={occupe || !enLigne}>{occupe ? T.verification : creation ? T.validerCreation : T.valider}</button>
+        <div className="auth-field wa-champ-auth"><label className="field" htmlFor={ids + 'code'}>{T.code}</label><div className="auth-input"><input id={ids + 'code'} className="wa-code" type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="······" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} required disabled={occupe} /></div></div>
+        <button className="btn moment-btn wa-principal-auth" disabled={occupe || !enLigne}>{occupe ? T.verification : creation ? T.validerCreation : T.valider}</button>
       </form>
       <div className="wa-liens">
         <button type="button" className="link" disabled={occupe || !enLigne || attente > 0} onClick={() => void envoyer()}>{attente ? T.renvoyerDans(attente) : T.renvoyer}</button>
