@@ -40,12 +40,17 @@
 .wa-principal{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;width:100%;border:0;border-radius:14px;background:var(--auth-violet,var(--accent,#49439b));color:var(--auth-sur-violet,#fff);font:600 15px/1.2 Poppins,system-ui,sans-serif;cursor:pointer}
 .wa-principal:disabled{opacity:.55;cursor:default}
 
-.wa-etape2{display:grid;gap:10px;padding:16px;border-radius:16px;background:var(--wa-vert-doux)}
+.wa-etape2{display:grid;gap:14px;padding:20px 18px 22px;border-radius:18px;background:var(--wa-vert-doux)}
 .wa-etape2 h3{margin:0;font:600 15px/1.4 Poppins,system-ui,sans-serif;color:var(--wa-encre)}
-.wa-etape2 p{margin:0;font:400 13.5px/1.6 Poppins,system-ui,sans-serif;color:var(--wa-encre)}
-.wa-bulle{justify-self:end;display:flex;align-items:flex-end;gap:6px;padding:8px 12px;border-radius:14px 14px 4px 14px;background:#d9fdd3;color:#111b21;font:600 14px/1.2 Poppins,system-ui,sans-serif;box-shadow:0 1px 1px rgb(0 0 0 / .08)}
+.wa-etape2 p{margin:0;font:400 14px/1.65 Poppins,system-ui,sans-serif;color:var(--wa-encre)}
+.wa-etape2 .wa-astuce{padding:10px 12px;border-radius:12px;background:rgb(0 0 0 / .06);font-size:13.5px}
+:root[data-apparence="sombre"] .wa-etape2 .wa-astuce{background:rgb(255 255 255 / .06)}
+@media (prefers-color-scheme:dark){:root:not([data-apparence="clair"]) .wa-etape2 .wa-astuce{background:rgb(255 255 255 / .06)}}
+.wa-bulle{justify-self:end;margin:2px 0 4px;display:flex;align-items:flex-end;gap:6px;padding:8px 12px;border-radius:14px 14px 4px 14px;background:#d9fdd3;color:#111b21;font:600 14px/1.2 Poppins,system-ui,sans-serif;box-shadow:0 1px 1px rgb(0 0 0 / .08)}
 .wa-bulle small{font-size:10px;color:#53bdeb;letter-spacing:-2px}
-.wa-ouvrir{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 14px;text-align:center;border-radius:14px;background:var(--wa-vert);color:#fff!important;font:600 14px/1.25 Poppins,system-ui,sans-serif;text-decoration:none;box-shadow:0 8px 18px -10px rgb(31 138 76 / .9)}
+.wa-ouvrir{display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;padding:14px 18px;text-align:center;border-radius:14px;background:var(--wa-vert);color:#fff!important;font:600 14px/1.35 Poppins,system-ui,sans-serif;text-decoration:none;box-shadow:0 8px 18px -10px rgb(31 138 76 / .9)}
+.wa-ouvrir>svg{flex:none}
+.wa-ouvrir>span{text-wrap:balance}
 .wa-ouvrir:hover{background:#1a7a43}
 
 .wa-liens{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px}

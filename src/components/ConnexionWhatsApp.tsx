@@ -16,7 +16,8 @@ const TEXTES = {
     numero: 'Ton numéro WhatsApp', numeroAide: 'Celui de ton WhatsApp, avec l’indicatif',
     recevoir: 'Continuer', envoi: 'Un instant…',
     titre2: 'Envoie CODE depuis ce numéro',
-    explication: (n: string) => <>Ouvre WhatsApp sur le <strong>{n}</strong> et envoie le mot <strong>CODE</strong> à SÉNEVÉ. SÉNEVÉ te répond avec ton code à 6 chiffres : tape-le juste en dessous.<br/>Si tu as deux WhatsApp, choisis celui du <strong>{n}</strong>.</>,
+    explication: (n: string) => <>Ouvre WhatsApp sur le <strong>{n}</strong> et envoie le mot <strong>CODE</strong> à SÉNEVÉ. SÉNEVÉ te répond avec ton code à 6 chiffres : tape-le juste en dessous.</>,
+    deuxApplis: (n: string) => <>Si tu as deux WhatsApp, choisis celui du <strong>{n}</strong>.</>,
     envoyerCode: 'Ouvrir WhatsApp et envoyer CODE',
     code: 'Ton code à 6 chiffres, reçu sur WhatsApp', valider: 'Me connecter', validerCreation: 'Créer mon compte', verification: 'Vérification…',
     renvoyer: 'Recommencer avec un nouveau code', renvoyerDans: (s: number) => `Nouveau code possible dans ${s} s`, changer: 'Changer de numéro',
@@ -32,7 +33,8 @@ const TEXTES = {
     numero: 'Your WhatsApp number', numeroAide: 'Your WhatsApp number, with the country code',
     recevoir: 'Continue', envoi: 'One moment…',
     titre2: 'Send CODE from this number',
-    explication: (n: string) => <>Open WhatsApp on <strong>{n}</strong> and send the word <strong>CODE</strong> to SÉNEVÉ. SÉNEVÉ replies with your 6-digit code: type it just below.<br/>If you have two WhatsApp apps, choose the one for <strong>{n}</strong>.</>,
+    explication: (n: string) => <>Open WhatsApp on <strong>{n}</strong> and send the word <strong>CODE</strong> to SÉNEVÉ. SÉNEVÉ replies with your 6-digit code: type it just below.</>,
+    deuxApplis: (n: string) => <>If you have two WhatsApp apps, choose the one for <strong>{n}</strong>.</>,
     envoyerCode: 'Open WhatsApp and send CODE',
     code: 'Your 6-digit code, received on WhatsApp', valider: 'Sign in', validerCreation: 'Create my account', verification: 'Checking…',
     renvoyer: 'Get a new code', renvoyerDans: (s: number) => `New code in ${s} s`, changer: 'Change number',
@@ -135,6 +137,7 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
       <div className="wa-etape2" role="status">
         <h3>{T.titre2}</h3>
         <p>{T.explication(maskPhone(destination))}</p>
+        <p className="wa-astuce">{T.deuxApplis(maskPhone(destination))}</p>
         <div className="wa-bulle" aria-hidden="true"><span>CODE</span><small>✓✓</small></div>
         <a className="wa-ouvrir" href={lienDemandeCode()} target="_blank" rel="noopener noreferrer"><LogoWhatsApp taille={20} blanc /><span>{T.envoyerCode}</span></a>
       </div>
