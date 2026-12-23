@@ -1,0 +1,11 @@
+.bandeau-confirmation {
+  position: fixed; left: 12px; right: 12px; top: 12px; z-index: 1000;
+  display: flex; align-items: flex-start; gap: 12px;
+  max-width: 560px; margin: 0 auto; padding: 14px 16px;
+  background: #e8f5ec; color: #14532d; border: 1px solid #86c99a; border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .15); font-size: 15px; line-height: 1.45;
+}
+.bandeau-confirmation p { margin: 0; flex: 1; }
+.bandeau-confirmation button {
+  border: 0; background: transparent; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px;
+}

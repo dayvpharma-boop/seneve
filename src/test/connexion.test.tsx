@@ -104,7 +104,7 @@ describe('Renvoi de l’e-mail de confirmation', () => {
     expect(await screen.findByRole('button', { name: /Renvoyer l'e-mail de confirmation \(60/ })).toBeDisabled();
     const envoi = screen.getAllByRole('button', { name: /^Créer un compte/ }).find(b => b.getAttribute('type') === 'submit');
     expect(envoi).toBeDisabled();
-    expect(screen.getByText(/Il vient de « Supabase Auth »/)).toBeInTheDocument();
+    expect(screen.getByText(/un e-mail de « SÉNEVÉ » intitulé « Confirme ton adresse »/)).toBeInTheDocument();
     expect(appels.filter(a => a === 'signUp')).toHaveLength(1);
   });
 

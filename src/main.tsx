@@ -1,3 +1,6 @@
+// En premier : lit l'arrivée par le lien de confirmation avant que la connexion ne nettoie l'adresse.
+import './lib/arrivee-confirmation';
+import {BandeauConfirmation} from '@/components/BandeauConfirmation';
 import {AudioLivrePermanent} from '@/components/AudioLivrePermanent';
 import {PhotosParticipant} from '@/components/AvatarParticipant';
 import {suivrePreferencesVisuelles} from './lib/preferences-visuelles';
@@ -115,7 +118,7 @@ const root = document.getElementById('root');
 if (root) createRoot(root).render(
   <StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-      <AudioLivrePermanent><PhotosParticipant><GarderLangue /><PositionNavigation /><AfficheAnnonce />
+      <AudioLivrePermanent><PhotosParticipant><GarderLangue /><PositionNavigation /><AfficheAnnonce /><BandeauConfirmation />
       <Suspense fallback={<Attente />}><Routes>
         <Route path="/" element={<TestPage />} />
         <Route path="/p" element={<TestPage defaultSource="partage" />} />

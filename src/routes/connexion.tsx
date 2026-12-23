@@ -47,28 +47,28 @@ const TEXTES = {
     creer: 'Créer un compte', connecter: 'Se connecter', prenom: 'Ton prénom', email: 'E-mail', mdp: 'Mot de passe',
     achat: 'Tu as acheté le livre ou un parcours\u00A0? Utilise la même adresse e-mail que pour l’achat\u00A0: c’est elle qui ouvre ton accès.',
     afficher: 'Afficher', masquer: 'Masquer', aideMdp: 'Au moins 8 caractères.', patienter: 'Un instant…', oubli: 'Mot de passe oublié ?',
-    envoye: "Nous t'avons envoyé un e-mail. Il vient de « Supabase Auth » et il est en anglais : « Confirm your email address ». Ouvre-le et touche « Confirm email address » : tu reviendras ici. Regarde aussi dans Spam et Promotions. Pour entrer tout de suite, continue plutôt avec Google ou WhatsApp.",
+    envoye: "Nous t'avons envoyé un e-mail de « SÉNEVÉ » intitulé « Confirme ton adresse ». Ouvre-le et touche « Confirmer mon adresse » : ton espace s'ouvre. Tu ne le vois pas ? Regarde dans Spam et Promotions, ou continue avec Google pour entrer tout de suite.",
     oubliSansEmail: 'Indique ton e-mail ci-dessus, puis appuie sur « Mot de passe oublié ? ».',
     oubliEnvoye: "Si un compte existe pour cette adresse, nous t'avons envoyé un e-mail pour choisir un nouveau mot de passe.",
     age: 'En créant un compte, tu confirmes avoir au moins 18\u00A0ans. ', confidentialite: 'Comment nous protégeons tes données',
     autreLangue: 'English', titrePage: 'Mon espace — SÉNEVÉ',
     pasEncore: 'Pas encore de compte ?', securite: 'Connexion sécurisée · Données privées et préservées',
     renvoyer: "Renvoyer l'e-mail de confirmation", renvoyerDans: (s: number) => `Renvoyer l'e-mail de confirmation (${s} s)`,
-    renvoye: (e: string) => `Nouvel e-mail de « Supabase Auth » envoyé à ${e}. Regarde aussi dans Spam et Promotions.`,
+    renvoye: (e: string) => `Nouvel e-mail de « SÉNEVÉ » envoyé à ${e}. Regarde aussi dans Spam et Promotions.`,
   },
   en: {
     titre: 'Your space', onglet: 'Your space', intro: 'Your readings, actions and journal to put Kingdom principles into practice in everyday life.',
     creer: 'Create an account', connecter: 'Sign in', prenom: 'Your first name', email: 'Email', mdp: 'Password',
     achat: 'Did you buy the book or a journey? Use the same email address as for your purchase: it is what opens your access.',
     afficher: 'Show', masquer: 'Hide', aideMdp: 'At least 8 characters.', patienter: 'Just a moment…', oubli: 'Forgot your password?',
-    envoye: 'We have sent you an email from “Supabase Auth” titled “Confirm your email address”. Open it and tap “Confirm email address”: you will come back here. Please also check Spam and Promotions. To get in right away, continue with Google or WhatsApp instead.',
+    envoye: 'We have sent you an email from “SÉNEVÉ” titled “Confirm your email”. Open it and tap the confirmation button: your space opens. Can’t see it? Check Spam and Promotions, or continue with Google to get in right away.',
     oubliSansEmail: 'Enter your email above, then tap “Forgot your password?”.',
     oubliEnvoye: 'If an account exists for this address, we have sent you an email to choose a new password.',
     age: 'By creating an account, you confirm that you are at least 18 years old. ', confidentialite: 'How we protect your data',
     autreLangue: 'Français', titrePage: 'Your space — SÉNEVÉ',
     pasEncore: 'Don’t have an account yet?', securite: 'Secure connection · Your data stays private and protected',
     renvoyer: 'Resend the confirmation email', renvoyerDans: (s: number) => `Resend the confirmation email (${s} s)`,
-    renvoye: (e: string) => `New email from “Supabase Auth” sent to ${e}. Please also check Spam and Promotions.`,
+    renvoye: (e: string) => `New email from “SÉNEVÉ” sent to ${e}. Please also check Spam and Promotions.`,
   },
 };
 
@@ -85,7 +85,9 @@ export function Connexion() {
   const suiteLivre=formatLivre?cheminSuiteLivre(formatLivre,langue):null;
   // Gardée dès l'arrivée : une connexion Google ou un lien de confirmation revient par l'espace, qui rouvre l'extrait.
   useEffect(() => { if (suiteLivre) retenirSuiteLivre(suiteLivre); }, [suiteLivre]);
-  const retourConfirmation = siteUrl(suiteHabitudes ? `habitudes/inscription?lang=${langue}` : 'espace');
+  // Le lien de l'e-mail s'ouvre souvent dans un autre navigateur (Gmail, Chrome) que celui de l'inscription
+  // (navigateur intégré de WhatsApp ou Facebook) : la page du livre voyage donc aussi dans l'adresse de retour.
+  const retourConfirmation = siteUrl(suiteHabitudes ? `habitudes/inscription?lang=${langue}` : formatLivre ? `espace?suite=${formatLivre === 'bibliotheque' ? 'bibliotheque' : `livre-${formatLivre}`}${langue === 'en' ? '&lang=en' : ''}` : 'espace');
   const T = TEXTES[langue];
   useEffect(() => { document.title = T.titrePage; document.documentElement.lang = langue; }, [T, langue]);
   const [tab, setTab] = useState<'signup' | 'signin'>(() => search.get('mode') === 'signin' ? 'signin' : 'signup');

@@ -34,7 +34,7 @@ it.each(['fr','en'])('la confirmation et son renvoi retrouvent HD dans la langue
  expect(mock.signup).toHaveBeenCalledWith(expect.objectContaining({options:expect.objectContaining({emailRedirectTo:`habitudes/inscription?lang=${langue}`})}));
  expect(screen.queryByText(/Destination :/)).toBeNull();expect(mock.signin).not.toHaveBeenCalled();
  fireEvent.click(renvoiPret);
- await screen.findByText(en?/New email from “Supabase Auth” sent/:/Nouvel e-mail de « Supabase Auth » envoyé/);
+ await screen.findByText(en?/New email from “SÉNEVÉ” sent/:/Nouvel e-mail de « SÉNEVÉ » envoyé/);
  expect(mock.resend).toHaveBeenCalledWith({type:'signup',email:'recette@example.invalid',options:{emailRedirectTo:`habitudes/inscription?lang=${langue}`}});
 });
 it.each([['habitudes',false],['https://example.invalid',true]])('la confirmation ne détourne pas le parcours existant : %s, module %s',async(suite,actif)=>{
@@ -43,4 +43,12 @@ it.each([['habitudes',false],['https://example.invalid',true]])('la confirmation
  fireEvent.change(screen.getByLabelText('Ton prénom'),{target:{value:'Recette'}});envoyer();
  await screen.findByRole('button',{name:/^Renvoyer l'e-mail de confirmation/});
  expect(mock.signup).toHaveBeenCalledWith(expect.objectContaining({options:expect.objectContaining({emailRedirectTo:'espace'})}));
+});
+it.each([['livre-pdf','fr','espace?suite=livre-pdf'],['bibliotheque','en','espace?suite=bibliotheque&lang=en']])('venu du livre (%s), le lien de confirmation garde la page du livre dans son adresse',async(suite,langue,attendu)=>{
+ mock.signup.mockResolvedValue({data:{user:{identities:[{}]},session:null},error:null});
+ ouvrir(`/connexion?mode=signup&suite=${suite}&lang=${langue}`);
+ const en=langue==='en';
+ fireEvent.change(screen.getByLabelText(en?'Your first name':'Ton prénom'),{target:{value:'Recette'}});envoyer(en);
+ await screen.findByRole('button',{name:en?/^Resend the confirmation email/:/^Renvoyer l'e-mail de confirmation/});
+ expect(mock.signup).toHaveBeenCalledWith(expect.objectContaining({options:expect.objectContaining({emailRedirectTo:attendu})}));
 });
