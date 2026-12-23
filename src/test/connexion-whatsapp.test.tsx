@@ -30,6 +30,10 @@ describe('Connexion WhatsApp', () => {
     expect(normaliserTelephone('00243 812 345 678')).toBe('+243812345678');
     expect(normaliserTelephone('+000012345')).toBeNull();
     expect(normaliserTelephone('+243abc812345678')).toBeNull();
+    // 0 tapé par habitude après l'indicatif (vu le 23/12 : +235 0… et +235 … = deux comptes).
+    expect(normaliserTelephone('+243 0812 345 678')).toBe('+243812345678');
+    expect(normaliserTelephone('+235 0 65 68 50 16')).toBe('+23565685016');
+    expect(normaliserTelephone('+225 07 12 34 56 78')).toBe('+2250712345678');
   });
 
   it('demande un code WhatsApp sans créer de session ni naviguer', async () => {

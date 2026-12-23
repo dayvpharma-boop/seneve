@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { demanderCodeWhatsApp, erreurWhatsApp, lienDemandeCode, normaliserTelephone, verifierCodeWhatsApp } from '@/lib/connexion-whatsapp';
+import { demanderCodeWhatsApp, erreurWhatsApp, lienDemandeCode, lireDemande, memoriserDemande, normaliserTelephone, oublierDemande, verifierCodeWhatsApp } from '@/lib/connexion-whatsapp';
 import { maskPhone } from '@/lib/liaison';
 import { LogoWhatsApp } from './LogoWhatsApp';
 import './connexion-whatsapp.css';
@@ -20,7 +20,7 @@ const TEXTES = {
     deuxApplis: (n: string) => <>Si tu as deux WhatsApp, choisis celui du <strong>{n}</strong>.</>,
     envoyerCode: 'Ouvrir WhatsApp et envoyer CODE',
     code: 'Ton code à 6 chiffres, reçu sur WhatsApp', valider: 'Me connecter', validerCreation: 'Créer mon compte', verification: 'Vérification…',
-    renvoyer: 'Recommencer avec un nouveau code', renvoyerDans: (s: number) => `Nouveau code possible dans ${s} s`, changer: 'Changer de numéro',
+    renvoyer: 'Recevoir un nouveau code (l’ancien ne marchera plus)', renvoyerDans: (s: number) => `Nouveau code possible dans ${s} s`, changer: 'Changer de numéro',
     formatNumero: 'Indique ton numéro avec son indicatif, en commençant par +.', formatCode: 'Saisis les 6 chiffres reçus sur WhatsApp.',
     note: 'Ton numéro sert seulement à te connecter : il ne t’inscrit à aucun message WhatsApp.',
     noteEmail: 'Tu as déjà un compte avec ton e-mail ? Connecte-toi avec lui, puis ajoute ton numéro dans Mes réglages.',
@@ -37,7 +37,7 @@ const TEXTES = {
     deuxApplis: (n: string) => <>If you have two WhatsApp apps, choose the one for <strong>{n}</strong>.</>,
     envoyerCode: 'Open WhatsApp and send CODE',
     code: 'Your 6-digit code, received on WhatsApp', valider: 'Sign in', validerCreation: 'Create my account', verification: 'Checking…',
-    renvoyer: 'Get a new code', renvoyerDans: (s: number) => `New code in ${s} s`, changer: 'Change number',
+    renvoyer: 'Get a new code (the old one will stop working)', renvoyerDans: (s: number) => `New code in ${s} s`, changer: 'Change number',
     formatNumero: 'Enter your number with its country code, starting with +.', formatCode: 'Enter the 6 digits received on WhatsApp.',
     note: 'Your number is only used to sign in: it does not sign you up for any WhatsApp message.',
     noteEmail: 'Already have an account with your email? Sign in with it, then add your number in My settings.',
@@ -54,10 +54,12 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
   const en = langue === 'en';
   const T = TEXTES[en ? 'en' : 'fr'];
   const ids = useId();
-  const [ouvert, setOuvert] = useState(Boolean(numeroInitial));
-  const [telephone, setTelephone] = useState(numeroInitial ?? '');
+  // Demande en cours retrouvée après un rechargement (retour depuis WhatsApp) : on reste à l'étape 2.
+  const [demandeEnCours] = useState(() => lireDemande(creation));
+  const [ouvert, setOuvert] = useState(Boolean(numeroInitial || demandeEnCours));
+  const [telephone, setTelephone] = useState(numeroInitial ?? demandeEnCours ?? '');
   const [prenom, setPrenom] = useState('');
-  const [destination, setDestination] = useState<string | null>(null);
+  const [destination, setDestination] = useState<string | null>(demandeEnCours);
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
@@ -74,11 +76,13 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
   }, [prochainEnvoi]);
   const attente = Math.max(0, Math.ceil((prochainEnvoi - maintenant) / 1000));
 
-  async function envoyer(e?: FormEvent) {
+  async function envoyer(e?: FormEvent, nouveauCode = false) {
     e?.preventDefault();
     if (!enLigne || verrou.current || Date.now() < prochainEnvoi) return;
     const phone = normaliserTelephone(telephone);
     if (!phone) { setErreur(T.formatNumero); return; }
+    // Même numéro, code demandé il y a moins de 10 min : on ne le remplace pas, on retourne à l'étape 2.
+    if (!nouveauCode && lireDemande(creation) === phone) { setDestination(phone); setCode(''); setErreur(''); return; }
     if (creation && !prenom.trim()) return;
     verrou.current = true; setOccupe(true); setErreur('');
     const courant = revision.current;
@@ -92,7 +96,7 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
         if (!creation && onPasDeCompte && /signups not allowed|otp_disabled/i.test(error.message ?? '')) { setProchainEnvoi(0); onPasDeCompte(phone); return; }
         setErreur(erreurWhatsApp(error.message, en)); return;
       }
-      setDestination(phone); setCode('');
+      memoriserDemande(phone, creation); setDestination(phone); setCode('');
     } catch { if (courant === revision.current) setErreur(erreurWhatsApp('network', en)); }
     finally { verrou.current = false; if (courant === revision.current) setOccupe(false); }
   }
@@ -107,7 +111,7 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
       const { data, error } = await verifierCodeWhatsApp(destination, code);
       if (courant !== revision.current) return;
       if (error || !data.session) { setErreur(erreurWhatsApp(error?.message ?? 'invalid otp', en)); return; }
-      setCode(''); onConnexion();
+      oublierDemande(); setCode(''); onConnexion();
     } catch { if (courant === revision.current) setErreur(erreurWhatsApp('network', en)); }
     finally { verrou.current = false; if (courant === revision.current) setOccupe(false); }
   }
@@ -147,8 +151,8 @@ export function ConnexionWhatsApp({ creation, langue, enLigne, onConnexion, nume
         <button className="btn moment-btn wa-principal-auth" disabled={occupe || !enLigne}>{occupe ? T.verification : creation ? T.validerCreation : T.valider}</button>
       </form>
       <div className="wa-liens">
-        <button type="button" className="link" disabled={occupe || !enLigne || attente > 0} onClick={() => void envoyer()}>{attente ? T.renvoyerDans(attente) : T.renvoyer}</button>
-        <button type="button" className="link" disabled={occupe} onClick={() => { setDestination(null); setCode(''); setErreur(''); }}>{T.changer}</button>
+        <button type="button" className="link" disabled={occupe || !enLigne || attente > 0} onClick={() => void envoyer(undefined, true)}>{attente ? T.renvoyerDans(attente) : T.renvoyer}</button>
+        <button type="button" className="link" disabled={occupe} onClick={() => { oublierDemande(); setDestination(null); setCode(''); setErreur(''); }}>{T.changer}</button>
       </div>
     </>}
     <p className="wa-note">{creation ? (en ? 'After your code is verified, you will receive one WhatsApp welcome message with your account guide. This does not subscribe you to programme reminders.' : 'Après validation du code, tu recevras un seul message WhatsApp de bienvenue avec le guide de ton compte. Cela ne t’inscrit à aucun rappel de programme.') : T.note}{!creation && <> {T.noteEmail}</>}</p>
