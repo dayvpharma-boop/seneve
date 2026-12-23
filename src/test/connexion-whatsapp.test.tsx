@@ -6,7 +6,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: { auth: { signInWithOtp: api.send, 
 import { ConnexionWhatsApp } from '@/components/ConnexionWhatsApp';
 import { normaliserTelephone, connexionWhatsAppActivee, erreurWhatsApp } from '@/lib/connexion-whatsapp';
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllEnvs(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllEnvs(); localStorage.clear(); });
 const ouvrir = (creation = true, onConnexion = vi.fn()) => {
   api.send.mockResolvedValue({ data: {}, error: null });
   render(<ConnexionWhatsApp creation={creation} langue="fr" enLigne onConnexion={onConnexion} />);
@@ -112,6 +112,16 @@ describe('Connexion WhatsApp', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Continuer/ }));
     await waitFor(() => expect(pasDeCompte).toHaveBeenCalledWith('+243812345678'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('au retour de WhatsApp (page rechargée), reste à l’étape du code sans remplacer le code reçu', async () => {
+    ouvrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    await waitFor(() => expect(api.send).toHaveBeenCalledTimes(1));
+    cleanup();
+    render(<ConnexionWhatsApp creation langue="fr" enLigne onConnexion={vi.fn()} />);
+    expect(screen.getByLabelText('Ton code à 6 chiffres, reçu sur WhatsApp')).toBeInTheDocument();
+    expect(api.send).toHaveBeenCalledTimes(1);
   });
 
   it('ouvre la création avec le numéro déjà saisi et un mot d’explication', () => {
