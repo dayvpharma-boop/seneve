@@ -45,7 +45,7 @@ it('site réel : un mois payé en cours prime sur le mois gratuit terminé',asyn
   inscriptions:[{...catalogue.inscriptions[0]!,programme_id:'HABITUDES_DEFIS_30J_FR_V1'}],periodesGratuitesHabitudes:[gratuit,paye]});
  render(<MemoryRouter><AccesRecetteHabitudes reel/></MemoryRouter>);
  expect(await screen.findByText('Ton mois 2 sur 6 est en cours.')).toBeInTheDocument();
- expect(screen.getByText('Ce mois est inclus dans ton abonnement Continuité.')).toBeInTheDocument();
+ expect(screen.getByText('Ce mois est inclus dans ton accès payant.')).toBeInTheDocument();
  expect(screen.queryByText(/30 jours gratuits sont terminés/)).toBeNull();
 });
 
@@ -79,8 +79,19 @@ it.each(['revoque','expire'] as const)('site réel : un mois payé aligné mais 
  mock.charger.mockResolvedValue({...catalogue,droits:[{entitlement_id:'D2',offre_id:'CONTINUITE_MENSUEL_FR',etat,debut:paye.debut,fin:paye.fin_exclue}],
   inscriptions:[{...catalogue.inscriptions[0]!,programme_id:'HABITUDES_DEFIS_30J_FR_V1'}],periodesGratuitesHabitudes:[paye]});
  render(<MemoryRouter><AccesRecetteHabitudes reel/></MemoryRouter>);
- await screen.findByText(etat==='revoque'?'Ton mois 2 est fermé.':'Ton mois 2 est terminé. Le mois suivant s’ouvre seulement avec un abonnement Continuité actif.');
+ await screen.findByText(etat==='revoque'?'Ton mois 2 est fermé.':'Ton mois 2 est terminé. Le mois suivant nécessite un accès payant compatible.');
  expect(screen.queryByRole('heading',{name:'Ma journée'})).toBeNull();
+ expect(screen.queryByTestId('planning')).toBeNull();
+});
+
+it('site réel : une période expirée invite à voir les abonnements',async()=>{
+ const maintenant=Date.now(),iso=(h:number)=>new Date(maintenant+h*3600000).toISOString();
+ const paye={enrollment_id:'E1',entitlement_id:'D2',debut:iso(-730),fin_exclue:iso(-10),mois:2};
+ mock.charger.mockResolvedValue({...catalogue,droits:[{entitlement_id:'D2',offre_id:'CONTINUITE_MENSUEL_FR',etat:'actif',debut:paye.debut,fin:paye.fin_exclue}],
+  inscriptions:[{...catalogue.inscriptions[0]!,programme_id:'HABITUDES_DEFIS_30J_FR_V1',etat:'terminee'}],periodesGratuitesHabitudes:[paye]});
+ render(<MemoryRouter><AccesRecetteHabitudes reel/></MemoryRouter>);
+ expect(await screen.findByRole('link',{name:'Voir les abonnements'})).toHaveAttribute('href','/reglages/abonnement');
+ expect(screen.getByRole('link',{name:'Déjà renouvelé ? Vérifier mes accès'})).toHaveAttribute('href','/acces');
  expect(screen.queryByTestId('planning')).toBeNull();
 });
 
@@ -136,7 +147,7 @@ it('sans réseau, l’écran réel affiche la journée gardée sur l’appareil 
 });
 
 it.each([true,false])('affiche le mois Sénévé quand seul le droit Habitudes après expiration est confirmé : %s',async(accord)=>{
- const iso=(h:number)=>new Date(Date.now()+h*3600000).toISOString();
+ const maintenant=Date.now(),iso=(h:number)=>new Date(maintenant+h*3600000).toISOString();
  const p={enrollment_id:'E1',entitlement_id:'D2',debut:iso(-10),fin_exclue:iso(710),mois:2};
  mock.charger.mockResolvedValue({...catalogue,droits:[{entitlement_id:'D2',offre_id:'ABONNEMENT_PLUS_MOIS_FR',etat:'expire',debut:iso(-740),fin:iso(-20)}],
   inscriptions:[{...catalogue.inscriptions[0]!,programme_id:'HABITUDES_DEFIS_30J_FR_V1'}],periodesGratuitesHabitudes:[p]});

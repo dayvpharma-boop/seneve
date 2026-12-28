@@ -468,6 +468,13 @@ function EspaceDuCompte({ userId }: { userId: string }) {
     const repereHabitudes=<p className="today-parcours today-hd-repere">{enr.nom} · {T.jourSur(current,total)} · {en?'Week':'Semaine'} {Math.ceil(current/7)}</p>;
     const periodesEnr=data.periodesHabitudes?.[enr.enrollment_id];
     const periodeCourante=periodesEnr?.find(p=>Date.parse(p.debut)<=Date.now()&&Date.now()<Date.parse(p.fin_exclue));
+    // Une échéance confirmée n'est pas une panne du planning : les jours déjà ouverts restent consultables.
+    // Ne jamais proposer un achat à partir d'une période inconnue, à venir, en pause ou d'une copie hors ligne.
+    const dernierePeriode=periodesEnr?.length&&periodesEnr.every(p=>Number.isFinite(Date.parse(p.fin_exclue)))
+      ? [...periodesEnr].sort((a,b)=>Date.parse(b.fin_exclue)-Date.parse(a.fin_exclue))[0] : undefined;
+    const accesHdExpire=estProgrammeHdReel(enr.programme_id)&&!horsLigne&&!relecture&&!paused
+      &&Boolean(dernierePeriode&&Date.parse(dernierePeriode.fin_exclue)<=Date.now()&&(cloture||finished));
+    const cycleHdTermine=accesHdExpire&&dernierePeriode?.mois===6;
     const date_locale=periodesEnr?.length?dateDuJourHabitudes(enr.date_debut,calendrierPeriodes(enr.date_debut,periodesEnr,data.fuseauHabitudes??'Africa/Kinshasa',enr.duree).debuts,current)
       :new Date(Date.UTC(Number(enr.date_debut.slice(0,4)),Number(enr.date_debut.slice(5,7))-1,Number(enr.date_debut.slice(8,10))+current-1)).toISOString().slice(0,10);
     const duJour=contents.filter(c=>c.jour===current&&c.langue===enr.langue).sort((a,b)=>a.numero_message-b.numero_message);
@@ -487,14 +494,22 @@ function EspaceDuCompte({ userId }: { userId: string }) {
       return page(enr.langue,<>{header()}{tabs}<div className="hd-stitch bg-hd-background rounded-2xl overflow-hidden">
         <ActivitesJourRecette key={`${enr.enrollment_id}:${copieHd.dateLocale}:hors-ligne`} enrollmentId={enr.enrollment_id} participantId={copieHd.participantId} dateLocale={copieHd.dateLocale} langue={enr.langue} fuseau={copieHd.fuseau} finExclue={copieHd.finExclue} copie={copieHd} avantDefis={<RaccourcisHabitudes titre={en?'My habits':'Mes habitudes'} liens={raccourcisHabitudes(en, enr.enrollment_id, false, true)}/>}/>
       </div>{footer(enr.langue)}</>,'journee-nouvelle ios');
-    return page(enr.langue,<>{header()}{accueil}{tabs}{repereHabitudes}<section><p className="tag">{enr.nom}</p>
+    return page(enr.langue,<>{header()}{accueil}{tabs}{repereHabitudes}
+      {accesHdExpire&&<section className="card" aria-labelledby="hd-fin-acces">
+        <h2 id="hd-fin-acces">{cycleHdTermine?(en?'Your six-month journey is complete.':'Ton parcours de six mois est terminé.'):(en?'Your Habits & Challenges access has ended.':'Ton accès Habitudes & Défis est arrivé à expiration.')}</h2>
+        <p>{cycleHdTermine?(en?'Your progress is saved. Explore the available plans to continue your journey.':'Ta progression est conservée. Découvre les formules disponibles pour poursuivre ton chemin.'):(en?'To continue your habits and challenges, renew your access or choose a subscription. Your progress is saved.':'Pour continuer tes habitudes et défis, renouvelle ton accès ou choisis un abonnement. Ta progression est conservée.')}</p>
+        <Link className="oa-primary" to={en?'/reglages/abonnement?lang=en':'/reglages/abonnement'}>{en?'View subscriptions':'Voir les abonnements'}</Link>
+        <Link className="oa-secondary" to={en?'/offres?lang=en':'/offres'}>{en?'View other offers':'Voir les autres offres'}</Link>
+        <Link className="oa-link" to={en?'/acces?lang=en':'/acces'}>{en?'Already renewed? Check my access':'Déjà renouvelé ? Vérifier mes accès'}</Link>
+      </section>}
+      <section><p className="tag">{enr.nom}</p>
 <h2>{current===day?(en?'My activities today':'Mes activités du jour'):(en?`My activities — day ${current}`:`Mes activités — jour ${current}`)}</h2>
-      {!horsLigne&&<Link className="oa-secondary" to={`/reglages?parcours=${encodeURIComponent(enr.enrollment_id)}${en?'&lang=en':''}`}>{en?'Adjust my habit schedule':'Régler mes horaires d’habitudes'}</Link>}
+      {!horsLigne&&!accesHdExpire&&<Link className="oa-secondary" to={`/reglages?parcours=${encodeURIComponent(enr.enrollment_id)}${en?'&lang=en':''}`}>{en?'Adjust my habit schedule':'Régler mes horaires d’habitudes'}</Link>}
       {!horsLigne&&<label className="hd-jour-choix">{en?'Journey day':'Jour du parcours'}<select value={current} onChange={e=>setSelected(Number(e.target.value))}>{Array.from({length:maxOpen},(_,k)=><option key={k+1} value={k+1}>{en?'Day':'Jour'} {k+1}</option>)}</select></label>}
-      {!horsLigne&&data.participantId&&<PlanningJourHabitudes key={enr.enrollment_id} enrollmentId={enr.enrollment_id} participantId={data.participantId} dateLocale={date_locale} langue={enr.langue}/>}
+      {!horsLigne&&!accesHdExpire&&data.participantId&&<PlanningJourHabitudes key={enr.enrollment_id} enrollmentId={enr.enrollment_id} participantId={data.participantId} dateLocale={date_locale} langue={enr.langue}/>}
       {horsLigne&&<p role="status">{en?'Offline: your habits for today can be reread and recorded on the Habits screen, if this device has already opened it today.':'Hors connexion : ta journée d’habitudes se relit et se note sur l’écran Habitudes, si cet appareil l’a déjà ouvert aujourd’hui.'} <Link to={en?'/habitudes/aujourdhui?lang=en':'/habitudes/aujourdhui'}>{en?'Open my habits':'Ouvrir mes habitudes'}</Link></p>}
       {relecture&&<p role="status">{en?'Loading…':'Chargement…'}</p>}
-      {!horsLigne&&!relecture&&occurrences.length===0&&<p role="status">{en?'No activity is currently available.':'Aucune activité n’est disponible pour le moment.'}</p>}
+      {!horsLigne&&!relecture&&!accesHdExpire&&occurrences.length===0&&<p role="status">{en?'No activity is currently available.':'Aucune activité n’est disponible pour le moment.'}</p>}
       {!horsLigne&&duJour.map(c=><LectureTexteHabitude key={c.content_id} titre={c.theme||(en?`Reading ${c.numero_message}`:`Lecture ${c.numero_message}`)} texte={c.texte_officiel} langue={enr.langue}/>)}
       {!horsLigne&&occurrences.map(o=>{const a=data.activities.find(a=>a.activity_id===o.occurrence_id)!;const st=etatDe(a);return <DeclarationHabitude key={`${userId}:${enr.enrollment_id}:${o.occurrence_id}`} userId={userId} occurrence={o} consigne={a.consigne} critere={a.critere_realisation} langue={enr.langue} lectureSeule={lectureSeule||enr.etat!=='active'}
         etat={st?{...o,etat:st.etat as 'non_commencee'|'preparee'|'partielle'|'realisee',aide_demandee:st.aide_demandee??false,synchronisation:horsLigne?'local':'synchronise'}:undefined}

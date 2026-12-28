@@ -163,3 +163,34 @@ it.each([false,true])('relit un accès HD nouveau malgré l’ancienne copie apr
  render(<MemoryRouter><Espace/></MemoryRouter>);
  expect(await screen.findByRole('heading',{name:'Mes activités du jour'})).toBeInTheDocument();
 });
+
+describe('expiration confirmée de Habitudes & Défis',()=>{
+ const preparer=(langue:'fr'|'en',fin:string,etat='terminee')=>{
+  const programme_id='HABITUDES_DEFIS_30J_'+langue.toUpperCase()+'_V1';
+  tables.enrollments=[{enrollment_id:eid,programme_id,version:1,langue,date_debut:'2026-10-26',date_fin_prevue:'2026-12-25',etat}];
+  tables.programmes=[{programme_id,nom:'Habitudes & Défis',duree_jours:30}];
+  tables.hd_programme_links=[{programme_id,version:1,langue}];
+  tables.hd_access_periods=[{enrollment_id:eid,mois:1,debut:'2026-10-26T20:42:00Z',fin_exclue:'2026-11-25T20:42:00Z'},{enrollment_id:eid,mois:2,debut:'2026-11-25T20:42:00Z',fin_exclue:fin}];
+  tables.contents=tables.contents!.map(c=>({...c as Record<string,unknown>,programme_id,langue}));
+  tables.activity_state=[{enrollment_id:eid,activity_id:aid(1),etat:'realisee',aide_demandee:false}];
+  vi.setSystemTime(new Date('2026-12-28T06:16:00Z'));
+ };
+ it.each(['fr','en'] as const)('invite à renouveler après le mois 2 sans appeler le planning (%s)',async langue=>{
+  preparer(langue,'2026-12-25T20:42:00Z');
+  render(<MemoryRouter initialEntries={[`/espace?jour=1&lang=${langue}`]}><Espace/></MemoryRouter>);
+  expect(await screen.findByRole('heading',{name:langue==='en'?'Your Habits & Challenges access has ended.':'Ton accès Habitudes & Défis est arrivé à expiration.'})).toBeVisible();
+  expect(screen.getByRole('link',{name:langue==='en'?'View subscriptions':'Voir les abonnements'})).toHaveAttribute('href',langue==='en'?'/reglages/abonnement?lang=en':'/reglages/abonnement');
+  expect(screen.getByRole('link',{name:langue==='en'?'Already renewed? Check my access':'Déjà renouvelé ? Vérifier mes accès'})).toHaveAttribute('href',langue==='en'?'/acces?lang=en':'/acces');
+  expect(screen.queryByText(/Mes repères horaires|My schedule/)).toBeNull();
+  expect(screen.queryByRole('link',{name:/Régler mes horaires|Adjust my habit schedule/})).toBeNull();
+  expect(document.querySelectorAll('.hd-lecture')).toHaveLength(3);
+  expect(appels).toHaveLength(0);
+ });
+ it('ne propose pas un achat lorsque la période suivante est déjà programmée',async()=>{
+  preparer('fr','2026-12-25T20:42:00Z','active');
+  tables.hd_access_periods!.push({enrollment_id:eid,mois:3,debut:'2026-12-30T20:42:00Z',fin_exclue:'2027-01-29T20:42:00Z'});
+  render(<MemoryRouter initialEntries={['/espace?jour=1']}><Espace/></MemoryRouter>);
+  await screen.findByRole('heading',{name:'Mes activités — jour 1'});
+  expect(screen.queryByRole('heading',{name:'Ton accès Habitudes & Défis est arrivé à expiration.'})).toBeNull();
+ });
+});
