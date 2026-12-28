@@ -158,3 +158,14 @@ it.each([true,false])('affiche le mois Sénévé quand seul le droit Habitudes a
  if(accord)expect(screen.getByRole('heading',{name:'Ma journée'})).toBeInTheDocument();
  else expect(screen.queryByTestId('planning')).toBeNull();
 });
+
+it('présente le mois administratif comme offert et non comme un achat',async()=>{
+ const maintenant=Date.now(),iso=(h:number)=>new Date(maintenant+h*3600000).toISOString();
+ const p={enrollment_id:'E1',entitlement_id:'ADMIN',debut:iso(-10),fin_exclue:iso(710),mois:3};
+ mock.charger.mockResolvedValue({...catalogue,droits:[{entitlement_id:'ADMIN',offre_id:'HABITUDES_DEFIS_ADMIN_30J_FR_V1',origine:'manuel',etat:'actif',debut:p.debut,fin:p.fin_exclue}],
+  inscriptions:[{...catalogue.inscriptions[0]!,programme_id:'HABITUDES_DEFIS_30J_FR_V1'}],periodesGratuitesHabitudes:[p]});
+ render(<MemoryRouter><AccesRecetteHabitudes reel/></MemoryRouter>);
+ expect(await screen.findByText('Ton mois 3 sur 6 est en cours.')).toBeVisible();
+ expect(screen.getByText('Ce mois est offert à ton compte administrateur.')).toBeVisible();
+ expect(screen.queryByText('Ce mois est inclus dans ton accès payant.')).toBeNull();
+});
