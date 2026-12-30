@@ -23,8 +23,12 @@ jobs:
           cd mobile/focus/android
           javac -d /tmp/focus-tests app/src/main/java/com/seneve/focus/FocusRules.java tests/FocusRulesTest.java
           java -cp /tmp/focus-tests com.seneve.focus.FocusRulesTest
-      - name: Compiler le pilote Android
-        run: gradle -p mobile/focus/android :app:assembleDebug --no-daemon
+      - name: Installer la plateforme Android 36
+        run: sdkmanager "platforms;android-36"
+      - name: Compiler le pilote et le bundle de release non signé
+        run: gradle -p mobile/focus/android :app:assembleDebug :app:bundleRelease --no-daemon
+      - name: Vérifier la présence du bundle
+        run: test -s mobile/focus/android/app/build/outputs/bundle/release/app-release.aab
   ios:
     runs-on: macos-15
     timeout-minutes: 15

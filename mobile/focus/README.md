@@ -1,4 +1,4 @@
-# SÉNEVÉ Focus — pilote natif 0.1.0
+# SÉNEVÉ Focus — pilote natif 0.1.1
 
 Application complémentaire à Habitudes & Défis, **hors production**. Le site React/Vite installé en PWA ne peut pas bloquer les autres apps. Le pilote est autonome, sans compte, sans abonnement, sans backend, ni modifications de la base ou du site. La page de retour ouvre SÉNEVÉ ; un véritable raccordement au module pourra être ajouté après les essais mobiles.
 
@@ -13,11 +13,20 @@ Application complémentaire à Habitudes & Défis, **hors production**. Le site 
 
 ## Android — test
 
-Android 8 (API 26) minimum. Projet Gradle avec compile/target SDK 35. Compiler via Android Studio ou Gradle 8.11.1 avec JDK 17 et Android SDK 35. Exécuter `gradle -p android :app:assembleDebug`. Ne pas publier cette signature de test. L'autorisation d'accessibilité s'active volontairement au moyen du réglage Android après la boîte de consentement. Si Android refuse cette autorisation pour une app installée hors Play Store, ne pas contourner les protections : utiliser une distribution de test approuvée et le parcours de consentement système.
+Android 8 (API 26) minimum. Projet Gradle avec compile/target SDK 36. Compiler via Android Studio ou Gradle 8.11.1 avec JDK 17 et Android SDK 36. Exécuter `gradle -p android :app:assembleDebug`. Ne pas publier cette signature de test. L'autorisation d'accessibilité s'active volontairement au moyen du réglage Android après la boîte de consentement. Si Android refuse cette autorisation pour une app installée hors Play Store, ne pas contourner les protections : utiliser une distribution de test approuvée et le parcours de consentement système.
 
 Test des règles locales : `javac -d /tmp/focus-tests android/app/src/main/java/com/seneve/focus/FocusRules.java android/tests/FocusRulesTest.java && java -cp /tmp/focus-tests com.seneve.focus.FocusRulesTest`.
 
 Google Play exige une déclaration du service d'accessibilité et un examen avant diffusion (cette application n'est pas un outil d'accessibilité pour handicap) : https://support.google.com/googleplay/android-developer/answer/10964491?hl=fr . Aucun automatisme décisionnel, aucune désactivation forcée des réglages du système.
+
+## Distribution privée Android — à préparer uniquement si le propriétaire choisit Google Play
+
+- Google exige target SDK 36+ pour la soumission d'une nouvelle app mobile : https://support.google.com/googleplay/android-developer/answer/11926878?hl=fr . Le pilote 0.1.1 relève compileSdk et targetSdk à 36 sans augmenter minSdk (26).
+- Vérifier la compilation et les règles locales ; la CI produit un APK de débogage et un AAB de release **non signé**, sans distribution.
+- Lorsque le propriétaire dispose d'un compte Google Play Console vérifié, réserver le nom de paquet, établir la signature de téléversement et conserver la clé et ses mots de passe hors du dépôt et des journaux. Le propriétaire conserve la clé. Générer un AAB signé avec Android Studio (Generate Signed Bundle / APK > Android App Bundle), vérifier son nom de paquet, versionCode et target SDK, puis l'envoyer au canal de test interne après autorisation explicite.
+- Compléter les déclarations d'accessibilité, de confidentialité et de sécurité des données de manière exacte, fournir les informations et la vidéo de démonstration demandées par Google. Un essai interne n'est pas une approbation de l'usage du service d'accessibilité. Ne pas présenter le pilote comme approuvé ni le diffuser au public avant examen.
+- Tester d'abord l'installation par lien de test privé, sans désactiver la protection Samsung. Pour un nouveau compte personnel, le test fermé demandé pour accéder à la production (12 testeurs inscrits en continu pendant 14 jours selon les règles actuelles) est distinct du premier test interne : https://support.google.com/googleplay/android-developer/answer/14151465?hl=fr .
+- Si les comptes ne sont pas encore ouverts, ne payer ni créer un compte à la place du propriétaire. Le mode Concentration natif du Samsung peut servir gratuitement pour essayer la discipline, mais il ne teste pas SÉNEVÉ Focus.
 
 ## iPhone — étapes nécessaires
 
@@ -41,4 +50,4 @@ Source SwiftUI, iOS 16+, FamilyControls (autorisation individuelle), ManagedSett
 - Connexion à Habitudes & Défis : seulement après validation native, via lien vers le compagnon, sans changement des accès et paiements existants.
 
 ## État au 30 décembre 2026
-30 tests JVM des règles Android réussis ; APK expérimental compilé en local avec les outils Android 35, bytecode et signature vérifiés. Aucun essai sur téléphone réel. Projet iOS préparé ; compilation, signature, droit Apple et tests réels à confirmer. Pas de publication dans une boutique ni changement en production.
+Version 0.1.0 : 30 tests JVM réussis, Android et iOS compilés en CI (iOS sans signature), APK de test signé localement. Le Samsung du propriétaire a bloqué l’installation hors boutique : aucune validation physique. Version 0.1.1 : passage à API 36 et validation de compilation/AAB à réaliser par la CI. Aucun compte développeur créé, aucun AAB signé pour distribution et aucune publication ni fusion en production.
