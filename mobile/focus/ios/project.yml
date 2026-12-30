@@ -1,0 +1,54 @@
+name: SeneveFocus
+options:
+  bundleIdPrefix: com.seneve
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  SeneveFocus:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: SÉNEVÉ Focus
+        UILaunchScreen: {}
+    entitlements:
+      path: App/Focus.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.seneve.focus]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.seneve.focus
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: FocusMonitor
+        embed: true
+  FocusMonitor:
+    type: app-extension
+    platform: iOS
+    sources: [Monitor, Shared]
+    info:
+      path: Monitor/Info.plist
+      properties:
+        CFBundleDisplayName: SÉNEVÉ Focus Monitor
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FocusMonitor
+    entitlements:
+      path: Monitor/Focus.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.seneve.focus]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.seneve.focus.monitor
+        APPLICATION_EXTENSION_API_ONLY: YES

@@ -1,0 +1,11 @@
+android/.gradle/
+android/local.properties
+android/app/build/
+ios/*.xcodeproj/
+ios/App/Info.plist
+ios/App/Focus.entitlements
+ios/Monitor/Info.plist
+ios/Monitor/Focus.entitlements
+*.apk
+*.jks
+*.keystore

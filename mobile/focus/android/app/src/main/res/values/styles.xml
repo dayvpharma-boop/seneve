@@ -1,0 +1,12 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#17674C</item>
+        <item name="android:windowBackground">#F5F4EC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#F5F4EC</item>
+        <item name="android:navigationBarColor">#F5F4EC</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <string name="service_description">Blocage volontaire des applications choisies pendant les périodes Focus. Le service utilise uniquement le nom de l’application ouverte, ne lit pas les messages ni le contenu affiché et ne transmet aucune donnée. Désactivable dans les réglages.</string>
+</resources>
