@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +23,8 @@ jobs:
           cd mobile/focus/android
           javac -d /tmp/focus-tests app/src/main/java/com/seneve/focus/FocusRules.java tests/FocusRulesTest.java
           java -cp /tmp/focus-tests com.seneve.focus.FocusRulesTest
-      - name: Installer la plateforme Android 36
-        run: sdkmanager "platforms;android-36"
+      - name: Vérifier la plateforme Android 36 préinstallée
+        run: test -f "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms/android-36/android.jar"
       - name: Compiler le pilote et le bundle de release non signé
         run: gradle -p mobile/focus/android :app:assembleDebug :app:bundleRelease --no-daemon
       - name: Vérifier la présence du bundle
