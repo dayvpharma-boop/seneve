@@ -83,7 +83,7 @@ begin
   if jsonb_typeof(p_resumes) <> 'array' or jsonb_array_length(p_resumes) > 5000 then
     raise exception 'Liste de résumés invalide.' using errcode = '22023';
   end if;
-  delete from seneve.gw_equipe_resumes;
+  delete from seneve.gw_equipe_resumes where membre_id is not null; -- pg_safeupdate exige un WHERE (voir 20270101230000)
   insert into seneve.gw_equipe_resumes(membre_id, periode, resume)
   select (x->>'membre_id')::uuid, to_date(x->>'periode', 'YYYY-MM'), x->'resume'
   from jsonb_array_elements(p_resumes) x
