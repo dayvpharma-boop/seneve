@@ -22,6 +22,9 @@ export type MembreGw = {
   est_moi: boolean;
   cree_le?: string;
   modifie_le?: string;
+  /** Compte SÉNEVÉ relié (espace membre) et son adresse ou numéro, vus par l'administrateur seulement. */
+  auth_user_id?: string | null;
+  compte?: string | null;
 };
 
 /** Achat personnel (PBV) d'un membre pour une période. periode : « AAAA-MM » (clôture le 25 de ce mois). */
@@ -410,3 +413,36 @@ export function estimerBonus(r: ResultatPeriodeGw, valeurBv: number): BonusGw | 
 }
 
 export const ETOILES = (r: number) => (r <= 0 ? 'Sans rang' : `${r}★`);
+
+// ---------- Espace membre ----------
+
+/** Ce qu'un membre voit de lui-même : sa fiche et des totaux de son groupe, jamais d'autres noms ni les bonus de l'administrateur. */
+export type ResumeMembreGw = {
+  version: 1;
+  nom: string;
+  code: string;
+  periode: string;
+  rang: number;
+  pbvMois: number;
+  pbvCumule: number;
+  cbv: number;
+  gbvMois: number;
+  minimum: number;
+  filleulsDirects: number;
+  alertes: AlerteGw[];
+  prochain: { rang: number; options: OptionRangGw[] } | null;
+  historique: { periode: string; bv: number }[];
+};
+
+export function resumeMembre(r: ResultatPeriodeGw, membre: MembreGw, achats: AchatGw[]): ResumeMembreGw | null {
+  const e = r.membres.get(membre.membre_id);
+  if (!e) return null;
+  const a = (n: number) => arrondir(n);
+  return {
+    version: 1, nom: membre.nom, code: membre.code_distributeur, periode: r.periode, rang: e.rang,
+    pbvMois: a(e.pbvMois), pbvCumule: a(e.pbvCumule), cbv: a(e.cbv), gbvMois: a(e.gbvMois), minimum: pbvMinimum(e.rang),
+    filleulsDirects: e.filleuls.length, alertes: e.alertes.map(x => ({ ...x })),
+    prochain: e.prochain ? { rang: e.prochain.rang, options: e.prochain.options.map(o => ({ libelle: o.libelle, progression: o.progression, criteres: o.criteres.map(c => ({ libelle: c.libelle, actuel: a(c.actuel), requis: c.requis })) })) } : null,
+    historique: achats.filter(x => x.membre_id === membre.membre_id && x.periode <= r.periode).sort((x, y) => y.periode.localeCompare(x.periode)).slice(0, 12).map(x => ({ periode: x.periode, bv: a(x.bv) })),
+  };
+}

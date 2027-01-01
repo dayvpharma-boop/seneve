@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { CoqueBureauAdmin } from '@/components/CoqueBureauAdmin';
 import { apiEquipeGw, type DonneesEquipeGw, type FicheMembreGw } from '@/lib/equipe-gw-api';
+import { dollars, fmt, meilleureOption as meilleure, OptionsRang, Progres, Rang, texteAlertes, texteManque, titreMaj } from '@/components/EquipeGwUi';
 import {
   arrondir, bornesPeriode, calculerPeriode, dateCourte, estimerBonus, ETOILES, joursAvantCloture, nomPeriode,
-  periodeDecalee, periodeDuJour, pbvMinimum, pourcentDirect, RANG_MAX,
-  type EtatMembreGw, type MembreGw, type OptionRangGw, type ResultatPeriodeGw,
+  periodeDecalee, periodeDuJour, pbvMinimum, pourcentDirect, RANG_MAX, resumeMembre,
+  type EtatMembreGw, type MembreGw, type ResultatPeriodeGw,
 } from '@/lib/equipe-gw';
 import './admin-equipe-gw.css';
 
@@ -14,9 +15,6 @@ type Etat = 'chargement' | 'connexion' | 'refuse' | 'erreur' | 'pret';
 type Onglet = 'mois' | 'membres' | 'arbre' | 'bonus';
 type Ecran = null | { type: 'fiche'; id: string | null; moi?: boolean; parrain?: string | null } | { type: 'detail'; id: string } | { type: 'saisie' };
 
-const fmt = (n: number) => arrondir(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
-const dollars = (n: number) => `${arrondir(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
-const titreMaj = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Équipe Green World de l'administrateur (1er janvier 2027) : membres, rangs, BV du mois et bonus estimés.
  *  Réservé aux administrateurs : la base vérifie le rôle à chaque lecture et écriture (fonctions staff_gw_equipe*). */
@@ -93,6 +91,17 @@ function Equipe({ donnees, recharger }: { donnees: DonneesEquipeGw; recharger: (
   useEffect(() => { try { window.scrollTo?.({ top: 0 }); } catch { /* jsdom */ } }, [ecran, onglet]);
 
   const apres = async (message: string) => { await recharger(); setAnnonce(message); };
+  // Espace membre : chaque fiche reliée à un compte reçoit son résumé de la période en cours (sans les autres fiches ni tes bonus).
+  const [publication, setPublication] = useState<'ok' | 'erreur'>('ok');
+  useEffect(() => {
+    const relies = membres.filter(m => m.auth_user_id);
+    if (!relies.length) return;
+    const courante = calculerPeriode(membres, achats, periodeDuJour(new Date()));
+    const resumes = relies.flatMap(m => { const r = resumeMembre(courante, m, achats); return r ? [{ membre_id: m.membre_id, periode: courante.periode, resume: r }] : []; });
+    let actif = true;
+    apiEquipeGw.publierResumes(resumes).then(() => { if (actif) setPublication('ok'); }, () => { if (actif) setPublication('erreur'); });
+    return () => { actif = false; };
+  }, [membres, achats]);
   const ctx: Ctx = { res, parId, nom, periode, moi, ouvrir: setEcran };
 
   if (ecran?.type === 'fiche') {
@@ -101,7 +110,7 @@ function Equipe({ donnees, recharger }: { donnees: DonneesEquipeGw; recharger: (
       enregistre={async (m, nouveau) => { await apres(nouveau ? `${m.nom} ajouté.` : 'Fiche enregistrée.'); setEcran(m.est_moi ? null : { type: 'detail', id: m.membre_id }); }} /></Cadre>;
   }
   if (ecran?.type === 'detail' && parId.has(ecran.id)) {
-    return <Cadre><DetailMembre ctx={ctx} id={ecran.id} achats={achats} fermer={() => setEcran(null)}
+    return <Cadre><DetailMembre ctx={ctx} id={ecran.id} achats={achats} fermer={() => setEcran(null)} change={apres}
       supprime={async () => { await apres('Membre supprimé.'); setEcran(null); }} /></Cadre>;
   }
   if (ecran?.type === 'saisie') {
@@ -125,6 +134,7 @@ function Equipe({ donnees, recharger }: { donnees: DonneesEquipeGw; recharger: (
       </nav>
     </header>
     {annonce && <p className="gwe-annonce" role="status">{annonce}</p>}
+    {publication === 'erreur' && <p className="gwe-alerte" role="alert">Les fiches de l’espace membre n’ont pas pu être mises à jour. Recharge la page pour réessayer.</p>}
     {!moi ? <section className="gwe-carte gwe-accueil">
       <h2>Commence par ta propre fiche</h2>
       <p>Ton équipe se range sous toi. Indique ton rang actuel chez Green World et tes achats déjà faits, puis ajoute tes filleuls.</p>
@@ -141,29 +151,8 @@ type Ctx = { res: ResultatPeriodeGw; parId: Map<string, MembreGw>; nom: (id: str
 
 function Cadre({ children }: { children: ReactNode }) { return <div className="gwe" id="equipe-gw" lang="fr"><div className="gwe-page">{children}</div></div>; }
 
-function Rang({ r }: { r: number }) { return <span className={`gwe-rang r${Math.min(RANG_MAX, Math.max(0, r))}`}>{ETOILES(r)}</span>; }
-
-function Progres({ valeur }: { valeur: number }) {
-  const p = Math.round(Math.min(1, Math.max(0, valeur)) * 100);
-  return <span className="gwe-progres" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${p}%` }} /></span>;
-}
-
-const meilleureOption = (e: EtatMembreGw): OptionRangGw | null => e.prochain ? [...e.prochain.options].sort((a, b) => b.progression - a.progression)[0] ?? null : null;
-
-function texteManque(o: OptionRangGw): string {
-  const manques = o.criteres.filter(c => c.actuel + 1e-9 < c.requis).map(c => {
-    const reste = c.requis - c.actuel;
-    if (c.libelle === 'Kit d’affaires') return 'le kit d’affaires';
-    if (c.libelle.startsWith('Réseaux')) return `${reste} réseau${reste > 1 ? 'x' : ''} ${c.libelle.slice(c.libelle.indexOf('avec'))} de plus`;
-    if (c.libelle === 'Volume cumulé du groupe') return `${fmt(reste)} BV de plus dans le groupe`;
-    return `${fmt(reste)} BV personnels de plus`;
-  });
-  return manques.length ? `Manque : ${manques.join(' et ')}` : 'Conditions remplies';
-}
-
-function texteAlerte(e: EtatMembreGw): string[] {
-  return e.alertes.map(a => a.type === 'minimum' ? `Achat du mois : ${fmt(a.bv)} BV sur les ${a.requis} demandés à ${ETOILES(e.rang)}` : `${a.mois} mois sans achat : risque de suspension`);
-}
+const meilleureOption = (e: EtatMembreGw) => meilleure(e.prochain?.options);
+const texteAlerte = (e: EtatMembreGw) => texteAlertes(e.alertes, e.rang);
 
 function LigneMembre({ ctx, id, droite, sous }: { ctx: Ctx; id: string; droite?: ReactNode; sous?: ReactNode }) {
   const e = ctx.res.membres.get(id);
@@ -221,7 +210,7 @@ function Membres({ ctx }: { ctx: Ctx }) {
         : <ul className="gwe-liste">{liste.map(m => {
           const e = ctx.res.membres.get(m.membre_id);
           return <LigneMembre key={m.membre_id} ctx={ctx} id={m.membre_id}
-            sous={e ? `${fmt(e.pbvMois)} BV ce mois · parrain : ${ctx.nom(e.parrainCalcul)}${e.alertes.length ? ' · ⚠' : ''}` : 'Pas encore entré à cette période'}
+            sous={e ? `${fmt(e.pbvMois)} BV ce mois · parrain : ${ctx.nom(e.parrainCalcul)}${m.auth_user_id ? ' · voit sa fiche' : ''}${e.alertes.length ? ' · ⚠' : ''}` : 'Pas encore entré à cette période'}
             droite={e ? <Rang r={e.rang} /> : <span className="gwe-discret">—</span>} />;
         })}</ul>}
     </section>
@@ -303,7 +292,35 @@ function Bonus({ ctx, valeurBv, enregistre }: { ctx: Ctx; valeurBv: number; enre
   </>;
 }
 
-function DetailMembre({ ctx, id, achats, fermer, supprime }: { ctx: Ctx; id: string; achats: DonneesEquipeGw['achats']; fermer: () => void; supprime: () => Promise<void> }) {
+function CompteMembre({ m, change }: { m: MembreGw; change: (message: string) => Promise<void> }) {
+  const [saisie, setSaisie] = useState('');
+  const [erreur, setErreur] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const agir = async (ev?: FormEvent) => {
+    ev?.preventDefault(); setErreur('');
+    if (!m.auth_user_id && !saisie.trim()) { setErreur('Indique l’adresse e-mail ou le numéro de son compte SÉNEVÉ.'); return; }
+    setEnvoi(true);
+    try {
+      if (m.auth_user_id) { await apiEquipeGw.delierCompte(m.membre_id); await change('Lien retiré : ce compte ne voit plus la fiche.'); }
+      else { await apiEquipeGw.lierCompte(m.membre_id, saisie.trim()); setSaisie(''); await change(`${m.nom} peut maintenant voir sa fiche dans SÉNEVÉ.`); }
+    } catch (e) { setErreur((e as Error).message); } finally { setEnvoi(false); }
+  };
+  return <section className="gwe-carte">
+    <h2>Espace membre</h2>
+    {m.auth_user_id ? <>
+      <p>Relié au compte SÉNEVÉ <strong>{m.compte ?? 'sans adresse'}</strong>. {m.est_moi ? 'Tu vois' : 'Il voit'} seulement cette fiche : rang, achats, ce qui manque pour le rang suivant. Ni les autres membres, ni tes bonus.</p>
+      <p className="gwe-discret">Dans SÉNEVÉ : Mes réglages, puis Mon suivi Green World.</p>
+      <button type="button" className="gwe-bouton-second" disabled={envoi} onClick={() => void agir()}>{envoi ? 'Un instant…' : 'Retirer le lien'}</button>
+    </> : <form className="gwe-fiche" onSubmit={agir} noValidate>
+      <p className="gwe-discret">Relie cette fiche au compte SÉNEVÉ de {m.est_moi ? 'ton choix' : 'ce membre'} pour qu’il voie son rang et ce qui lui manque, sans voir les autres ni tes bonus.</p>
+      <label><span>Adresse e-mail ou numéro de son compte SÉNEVÉ</span><input value={saisie} onChange={e => setSaisie(e.target.value)} autoComplete="off" inputMode="email" /></label>
+      <button type="submit" className="gwe-bouton" disabled={envoi}>{envoi ? 'Un instant…' : 'Relier'}</button>
+    </form>}
+    {erreur && <p role="alert" className="gwe-alerte">{erreur}</p>}
+  </section>;
+}
+
+function DetailMembre({ ctx, id, achats, fermer, supprime, change }: { ctx: Ctx; id: string; achats: DonneesEquipeGw['achats']; fermer: () => void; supprime: () => Promise<void>; change: (message: string) => Promise<void> }) {
   const m = ctx.parId.get(id)!;
   const e = ctx.res.membres.get(id);
   const [erreur, setErreur] = useState('');
@@ -328,15 +345,12 @@ function DetailMembre({ ctx, id, achats, fermer, supprime }: { ctx: Ctx; id: str
       </dl>
       {m.notes && <p className="gwe-notes">{m.notes}</p>}
     </section>
+    <CompteMembre m={m} change={change} />
     {e && e.alertes.length > 0 && <section className="gwe-carte"><h2>À surveiller</h2><ul className="gwe-puces">{texteAlerte(e).map(t => <li key={t}>{t}</li>)}</ul></section>}
     {!e && <p className="gwe-discret">Ce membre n’était pas encore entré en {nomPeriode(ctx.periode)}.</p>}
     {e?.prochain && <section className="gwe-carte">
       <h2>Vers {ETOILES(e.prochain.rang)}</h2>
-      {e.prochain.options.length > 1 && <p className="gwe-discret">Une seule de ces voies suffit.</p>}
-      {e.prochain.options.map(o => <div key={o.libelle} className="gwe-option">
-        <p><strong>{o.libelle}</strong></p><Progres valeur={o.progression} />
-        <ul className="gwe-criteres">{o.criteres.map(c => <li key={c.libelle}><span>{c.libelle}</span><b>{c.libelle === 'Kit d’affaires' ? (c.actuel >= 1 ? 'fait' : 'à faire') : `${fmt(c.actuel)} / ${fmt(c.requis)}`}</b></li>)}</ul>
-      </div>)}
+      <OptionsRang options={e.prochain.options} />
     </section>}
     <section className="gwe-carte">
       <h2>{m.est_moi ? 'Tes filleuls directs' : 'Ses filleuls directs'}</h2>

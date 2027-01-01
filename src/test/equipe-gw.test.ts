@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import reference from './equipe-gw-reference.json';
-import { bornesPeriode, calculerPeriode, estimerBonus, joursAvantCloture, periodeDuJour, type AchatGw, type MembreGw } from '@/lib/equipe-gw';
+import { bornesPeriode, calculerPeriode, estimerBonus, joursAvantCloture, periodeDuJour, resumeMembre, type AchatGw, type MembreGw } from '@/lib/equipe-gw';
 
 // Données FICTIVES. Les valeurs attendues sont calculées à la main depuis la brochure (voir docs/EQUIPE_GREEN_WORLD.md).
 const M = (id: string, parrain: string | null, extra: Partial<MembreGw> = {}): MembreGw => ({
@@ -125,4 +125,22 @@ describe('recoupement avec la seconde implémentation', () => {
     if (cas.attendu.bonus === null) { expect(b).toBeNull(); return; }
     for (const [cle, v] of Object.entries(cas.attendu.bonus)) expect(Math.abs(lignes(b)[cle]! - v)).toBeLessThan(0.011);
   }));
+});
+
+describe('espace membre', () => {
+  it('le résumé d’un membre ne contient que sa fiche et des totaux, sans autre nom ni bonus', () => {
+    const m = [M('moi', null, { est_moi: true, rang_initial: 4, nom: 'Administrateur Fictif' }), M('a', 'moi', { nom: 'Alice Fictive', code_distributeur: 'GW-A' }), M('b', 'a', { nom: 'Bruno Fictif' })];
+    const achats = [A('moi', '2027-01', 50), A('a', '2026-12', 30), A('a', '2027-01', 40), A('b', '2027-01', 20)];
+    const r = calculerPeriode(m, achats, '2027-01');
+    const resume = resumeMembre(r, m[1]!, achats)!;
+    expect(resume).toMatchObject({ nom: 'Alice Fictive', code: 'GW-A', periode: '2027-01', rang: 1, pbvMois: 40, pbvCumule: 70, gbvMois: 60, filleulsDirects: 1 });
+    expect(resume.historique).toEqual([{ periode: '2027-01', bv: 40 }, { periode: '2026-12', bv: 30 }]);
+    expect(resume.prochain!.rang).toBe(2);
+    const texte = JSON.stringify(resume);
+    for (const interdit of ['Bruno', 'Administrateur', 'bonus', 'membre_id', '"b"', 'moi']) expect(texte).not.toContain(interdit);
+  });
+  it('pas de résumé pour un membre pas encore entré à cette période', () => {
+    const m = [M('moi', null, { est_moi: true }), M('x', 'moi', { date_entree: '2027-03-01' })];
+    expect(resumeMembre(calculerPeriode(m, [], '2027-01'), m[1]!, [])).toBeNull();
+  });
 });

@@ -70,7 +70,7 @@ export function Profil({vue='profil'}:{vue?:'profil'|'reglages'}){
  const[ouvert,setOuvert]=useState<string|null>(null);const[resumeRappels,setResumeRappels]=useState<string|null>(null);const[resumeEmail,setResumeEmail]=useState<string|null>(null);const[resumeWhatsApp,setResumeWhatsApp]=useState<string|null>(null);const[resumeConnexionWA,setResumeConnexionWA]=useState<string|null>(null);const[params,setParams]=useSearchParams();const enLigne=useEnLigne();
  const[data,setData]=useState<Donnees|null>(null);const[etat,setEtat]=useState<'chargement'|'pret'|'erreur'>('chargement');const[copie,setCopie]=useState<string|null>(null);const[relecture,setRelecture]=useState(false);
  const[editing,setEditing]=useState(false);const[prenom,setPrenom]=useState('');const[busy,setBusy]=useState(false);const[message,setMessage]=useState('');const[erreur,setErreur]=useState('');
- const[equipe,setEquipe]=useState(false);const generation=useRef(0);const userId=useRef<string|null>(null);const en=(params.get('lang')??data?.langue)==='en';const langue=en?'en':'fr';
+ const[equipe,setEquipe]=useState(false);const[suiviGw,setSuiviGw]=useState(false);const generation=useRef(0);const userId=useRef<string|null>(null);const en=(params.get('lang')??data?.langue)==='en';const langue=en?'en':'fr';
  const refresh=useCallback(async()=>{const ticket=++generation.current;setEtat('chargement');setBusy(false);setErreur('');setMessage('');setData(null);setCopie(null);setEditing(false);setRelecture(false);
   try{const s=await supabase.auth.getSession();if(ticket!==generation.current)return;if(s.error)throw s.error;const u=s.data.session?.user;if(!u){effacerProfils();navigate('/connexion',{replace:true});return;}userId.current=u.id;effacerProfils(u.id);
    const cache=lireProfil(u.id);if(navigator.onLine===false){if(!cache)throw Error('Aucune copie');setData(cache.profil);setCopie(cache.le);setEtat('pret');return;}
@@ -84,6 +84,8 @@ export function Profil({vue='profil'}:{vue?:'profil'|'reglages'}){
  useEffect(()=>{const{data:subscription}=supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(userId.current&&session?.user.id!==userId.current)){generation.current++;setData(null);setCopie(null);setEditing(false);effacerEspaces();effacerProfils();userId.current=null;if(!session)navigate('/connexion',{replace:true});else queueMicrotask(()=>void refresh());}});return()=>subscription.subscription.unsubscribe();},[navigate,refresh]);
  // Administration déplacée du bas de l'espace vers le profil (demande du 24/10/2026) : visible seulement pour l'équipe.
  useEffect(()=>{if(!data||copie||relecture||vue!=='reglages')return;let actif=true;void Promise.resolve().then(()=>supabase.rpc('staff_me')).then(r=>{const d=r?.data as {admin?:boolean;roles?:string[]}|null|undefined;if(actif)setEquipe(Boolean(d&&(d.admin||d.roles?.length)));}).catch(()=>undefined);return()=>{actif=false;};},[data?.userId,copie,relecture,vue]);
+ // Espace membre Green World (01/01/2027) : lien visible seulement si une fiche est reliée à ce compte.
+ useEffect(()=>{if(!data||copie||relecture||vue!=='reglages')return;let actif=true;void Promise.resolve().then(()=>supabase.rpc('gw_equipe_mon_suivi')).then(r=>{const d=r?.data as {lie?:boolean}|null|undefined;if(actif)setSuiviGw(d?.lie===true);}).catch(()=>undefined);return()=>{actif=false;};},[data?.userId,copie,relecture,vue]);
  useEffect(()=>{document.title=`${vue==='reglages'?(en?'My settings':'Mes réglages'):(en?'My profile':'Mon profil')} — SÉNEVÉ`;document.documentElement.lang=langue;},[en,langue,vue]);
  // « Mes pas » : actions déclarées, chargées en ligne seulement (aucun chiffre inventé hors connexion).
  const[pas,setPas]=useState<Pas[]|null|'indisponible'>(null);const[graines,setGraines]=useState(lireGraines);const[filtre,setFiltre]=useState<Filtre>('tout');
@@ -140,6 +142,7 @@ export function Profil({vue='profil'}:{vue?:'profil'|'reglages'}){
    </Reglage>}
    <LigneLien to={`/reglages/abonnement${suffixe}`} icone="graine">{en?'My subscription':'Mon abonnement'}</LigneLien>
    <LigneLien to={`/acces?lang=${langue}`} icone="cle">{en?'My access and purchases':'Mes accès et achats'}</LigneLien>
+   {suiviGw&&<LigneLien to="/mon-suivi-gw" icone="parcours">{en?'My Green World tracker':'Mon suivi Green World'}</LigneLien>}
    {equipe&&<LigneLien to="/admin" icone="equipe" className="pv-admin">Administration</LigneLien>}
   </div>
 

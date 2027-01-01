@@ -10,6 +10,8 @@ vi.mock('@/lib/supabase',()=>({supabase:{rpc:async(nom:string,args?:Record<strin
   if(m.refusBase)return{data:null,error:{code:'42501',message:'Accès réservé aux administrateurs.'}};
   if(nom==='staff_gw_equipe')return{data:m.donnees,error:null};
   if(nom==='staff_gw_equipe_membre_enregistrer'){const a=args!;const f={membre_id:a.p_membre_id??'nouveau-'+m.donnees.membres.length,modifie_le:'2027-01-01T00:00:00Z',nom:a.p_nom,telephone:a.p_telephone,code_distributeur:a.p_code_distributeur,parrain_id:a.p_parrain_id,date_entree:a.p_date_entree,kit_achete:a.p_kit_achete,rang_initial:a.p_rang_initial,bv_initial:a.p_bv_initial,notes:a.p_notes,est_moi:a.p_est_moi};m.donnees.membres=[...m.donnees.membres.filter(x=>x.membre_id!==f.membre_id),f];return{data:f,error:null};}
+  if(nom==='staff_gw_equipe_membre_lier'){const x=m.donnees.membres.find(y=>y.membre_id===args!.p_membre_id)!;x.auth_user_id='compte-fictif';x.compte=args!.p_compte;return{data:x,error:null};}
+  if(nom==='staff_gw_equipe_resumes_publier')return{data:(args!.p_resumes as unknown[]).length,error:null};
   if(nom==='staff_gw_equipe_bv_enregistrer'){const l=args!.p_lignes as {membre_id:string;bv:number|null}[];for(const x of l){m.donnees.achats=m.donnees.achats.filter(a=>!(a.membre_id===x.membre_id&&a.periode===P));if(x.bv)m.donnees.achats.push({membre_id:x.membre_id,periode:P,bv:x.bv});}return{data:l.length,error:null};}
   return{data:null,error:null};},
  auth:{getSession:async()=>({data:{session:m.connecte?{user:{id:'FICTIF',user_metadata:{prenom:'Test'}}}:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe:()=>{}}}})}}}));
@@ -47,4 +49,16 @@ it('sur ordinateur, la page est dans le cadre de l’administration avec le menu
  window.matchMedia=((q:string)=>({matches:q.includes('1024'),media:q,addEventListener:()=>{},removeEventListener:()=>{},addListener:()=>{},removeListener:()=>{},onchange:null,dispatchEvent:()=>false})) as unknown as typeof window.matchMedia;
  try{ouvrir();expect(await screen.findByRole('link',{name:'Équipe Green World'})).toHaveAttribute('aria-current','page');expect(screen.getByRole('link',{name:'Protocoles Green World'})).not.toHaveAttribute('aria-current');}
  finally{window.matchMedia=avant;}
+});
+it('relier une fiche à un compte, puis ne publier que le résumé de cette fiche, sans bonus',async()=>{ouvrir();fireEvent.click(await screen.findByRole('button',{name:'Membres'}));fireEvent.click(await screen.findByText('Alice Fictive'));
+ expect(await screen.findByRole('heading',{name:'Espace membre'})).toBeInTheDocument();
+ expect(m.appels.some(a=>a.nom==='staff_gw_equipe_resumes_publier')).toBe(false);// aucune fiche reliée : rien à publier
+ fireEvent.change(screen.getByLabelText('Adresse e-mail ou numéro de son compte SÉNEVÉ'),{target:{value:'alice@exemple.invalid'}});
+ fireEvent.click(screen.getByRole('button',{name:'Relier'}));
+ await waitFor(()=>expect(m.appels.find(a=>a.nom==='staff_gw_equipe_membre_lier')?.args).toEqual({p_membre_id:'a',p_compte:'alice@exemple.invalid'}));
+ expect(await screen.findByText('alice@exemple.invalid')).toBeInTheDocument();
+ await waitFor(()=>expect(m.appels.some(a=>a.nom==='staff_gw_equipe_resumes_publier')).toBe(true));
+ const envoi=m.appels.filter(a=>a.nom==='staff_gw_equipe_resumes_publier').at(-1)!.args!.p_resumes as {membre_id:string;resume:Record<string,unknown>}[];
+ expect(envoi.map(x=>x.membre_id)).toEqual(['a']);
+ const texte=JSON.stringify(envoi);expect(texte).toContain('Alice Fictive');for(const interdit of ['Bruno','Moi Fictif','bonus'])expect(texte).not.toContain(interdit);
 });
