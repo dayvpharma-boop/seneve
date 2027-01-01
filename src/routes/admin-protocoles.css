@@ -8,3 +8,7 @@
 .protocoles-action{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:0;border-radius:14px;background:#5b4ee8;color:#fff!important;font-weight:600;font-size:16px;font-family:inherit;text-decoration:none;cursor:pointer}
 :root[data-theme=dark] .protocoles-etat{color:#f2f2f7}
 :root[data-theme=dark] .protocoles-etat a,:root[data-theme=dark] .protocoles-surtitre{color:#b1a8ff}
+/* Ordinateur : la page Protocoles dans le cadre de l'administration (barre latérale surlignée) */
+.af-menu nav a.af-protocoles.af-actif{background:#000;color:#fff;font-weight:500;border-radius:inherit}
+:root[data-theme=dark] .af-menu nav a.af-protocoles.af-actif{background:#f2f2f7;color:#111}
+.af-coque-protocoles .protocoles-hote{min-height:calc(100vh - 96px)}

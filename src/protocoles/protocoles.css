@@ -328,3 +328,23 @@ main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .patient .btn.xadd{margin-top:0;min-height:44px;font-size:15px}
 .xwarn{margin:8px 0 0;font-size:14px}
 .xwarn ul{margin:4px 0 0;padding-left:18px}
+
+/* Ordinateur : la page dans le cadre de l'administration, onglets en haut du contenu */
+:host(.bureau){display:flex;flex-direction:column;background:transparent;padding-bottom:40px;border-radius:16px}
+:host(.bureau.hasfab){padding-bottom:110px}
+:host(.bureau) header{order:1;padding:8px 0 0}
+:host(.bureau) nav.tabs{order:2;position:sticky;top:64px;left:auto;right:auto;bottom:auto;z-index:30;width:calc(100% - 32px);max-width:1120px;margin:6px auto 4px;justify-content:flex-start;gap:4px;padding:6px;border:1px solid var(--sep);border-radius:14px;background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+:host(.bureau) nav.tabs a{flex:none;max-width:none;flex-direction:row;gap:8px;min-height:40px;padding:8px 16px;border-radius:10px;font:500 14px var(--police);align-items:center}
+:host(.bureau) nav.tabs a.on{background:var(--accent-doux);color:var(--accent-txt)}
+:host(.bureau) nav.tabs svg{width:18px;height:18px}
+:host(.bureau) .sbar{order:3;position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:host(.bureau)>.wrap{order:4}
+:host(.bureau) main{order:5}
+:host(.bureau) .wrap,:host(.bureau) main{max-width:1120px}
+:host(.bureau) main{padding-bottom:40px}
+:host(.bureau.hasfab) main{padding-bottom:40px}
+:host(.bureau) .retour{display:none}
+:host(.bureau) .tiles:not(.two){grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+:host(.bureau) .hstats{grid-template-columns:repeat(3,minmax(0,220px))}
+:host(.bureau) .fab{bottom:24px;right:32px}
+:host(.bureau) .patient{max-width:720px}

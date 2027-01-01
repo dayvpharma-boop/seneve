@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { apiProtocoles, chargerModulePdf } from '@/lib/protocoles';
 import { demarrerProtocoles } from '@/protocoles/moteur';
+import { CoqueBureauAdmin } from '@/components/CoqueBureauAdmin';
 import './admin-protocoles.css';
 
 type Etat = 'chargement' | 'connexion' | 'refuse' | 'vide' | 'erreur' | 'pret';
@@ -13,6 +14,10 @@ type Etat = 'chargement' | 'connexion' | 'refuse' | 'vide' | 'erreur' | 'pret';
 export function ProtocolesAdministrateur() {
   const [etat, setEtat] = useState<Etat>('chargement');
   const [contenu, setContenu] = useState<Record<string, unknown> | null>(null);
+  const [prenom, setPrenom] = useState('');
+  // Ordinateur : même cadre que les autres menus de l'administration (même seuil que /admin).
+  const [ordinateur, setOrdinateur] = useState(() => window.matchMedia?.('(min-width:1024px)').matches ?? false);
+  useEffect(() => { const m = window.matchMedia?.('(min-width:1024px)'); if (!m) return; const changer = () => setOrdinateur(m.matches); m.addEventListener('change', changer); return () => m.removeEventListener('change', changer); }, []);
   const hote = useRef<HTMLDivElement>(null);
   const generation = useRef(0);
   const naviguer = useNavigate();
@@ -25,6 +30,8 @@ export function ProtocolesAdministrateur() {
       if (n !== generation.current) return;
       if (session.error) throw session.error;
       if (!session.data.session) { setContenu(null); setEtat('connexion'); return; }
+      const meta = session.data.session.user?.user_metadata;
+      setPrenom(typeof meta?.prenom === 'string' ? meta.prenom : '');
       const me = await supabase.rpc('staff_me');
       if (n !== generation.current) return;
       if (me.error) throw me.error;
@@ -58,9 +65,12 @@ export function ProtocolesAdministrateur() {
   useEffect(() => {
     if (etat !== 'pret' || !contenu || !hote.current) return;
     return demarrerProtocoles(hote.current, contenu, apiProtocoles(() => naviguer('/admin')));
-  }, [etat, contenu, naviguer]);
+  }, [etat, contenu, naviguer, ordinateur]);
 
-  if (etat === 'pret') return <div ref={hote} className="protocoles-hote" data-testid="protocoles" />;
+  if (etat === 'pret') {
+    if (ordinateur) return <CoqueBureauAdmin prenom={prenom}><div ref={hote} className="protocoles-hote bureau" data-testid="protocoles" /></CoqueBureauAdmin>;
+    return <div ref={hote} className="protocoles-hote" data-testid="protocoles" />;
+  }
 
   return <main className="protocoles-etat" lang="fr">
     <p className="protocoles-surtitre">Administration SÉNEVÉ</p>

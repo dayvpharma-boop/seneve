@@ -602,7 +602,7 @@ function printPanel(id) {
     '<div class="extras"><label>Produits ajoutés (facultatif)</label><p class="note">En plus du protocole : ils seront imprimés dans « Produits complémentaires ».</p><div class="xlist" id="pxl-' + id + '"></div>' +
     '<button class="btn ghost xadd" type="button" id="pxa-' + id + '">+ Ajouter un produit</button><div class="warnp xwarn" id="pxw-' + id + '" role="status" hidden></div></div>' +
     '<button class="btn big" type="button" id="pg-' + id + '">' + PRN + '<span>Imprimer l’ordonnance</span></button>' +
-    '<p class="note pmsg" id="pm-' + id + '" role="status"></p><a class="btn ghost dl" id="pl-' + id + '" hidden>Télécharger l’ordonnance</a></section>';
+    '<button class="btn ghost dl" type="button" id="pl-' + id + '">Télécharger l’ordonnance</button><p class="note pmsg" id="pm-' + id + '" role="status"></p></section>';
 }
 let fabObs = null;
 function setFab(id) {
@@ -676,51 +676,88 @@ function bindExtras(id, getRx) {
 }
 function bindPrint(id, getRx) {
   bindExtras(id, getRx);
-  const b = $('pg-' + id); if (!b) return;
+  const b = $('pg-' + id), bdl = $('pl-' + id); if (!b) return;
   let warnedName = false;
   $('pn-' + id).addEventListener('input', () => { warnedName = false; $('pn-' + id).classList.remove('need'); });
-  b.addEventListener('click', async () => {
-    const msg = $('pm-' + id), link = $('pl-' + id);
-    msg.className = 'note pmsg'; link.hidden = true;
+  const lancer = async mode => {
+    const msg = $('pm-' + id);
+    msg.className = 'note pmsg';
     if (!$('pn-' + id).value.trim() && !warnedName) {
       warnedName = true; $('pn-' + id).classList.add('need'); $('pn-' + id).focus();
-      msg.textContent = 'Le nom du patient est vide. Écrivez-le, ou appuyez encore sur Imprimer pour laisser la ligne vide et l’écrire à la main.';
+      msg.textContent = 'Le nom du patient est vide. Écrivez-le, ou appuyez encore sur le bouton pour laisser la ligne vide et l’écrire à la main.';
       msg.className = 'warnp pmsg'; return;
     }
-    if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger.'; return; }
+    if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger. Fermez puis rouvrez la page.'; return; }
     const pat = {nom: $('pn-' + id).value, age: $('pa-' + id).value, date: $('pd-' + id).value, heure: heureFr(new Date()), rem: $('pr-' + id).value};
     let doc, rx;
     try { rx = Object.assign({}, getRx(), {extra: lireExtras(id)}); doc = makePdf(rx, pat, getCab()); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
     const fname = nomFichier(rx, pat);
-    const ouvert = ouvrirPdf(doc, fname, link);
-    msg.textContent = ouvert ? 'Ordonnance ouverte : choisissez Imprimer (ou Partager pour l’envoyer). ' : 'Appuyez sur « Télécharger l’ordonnance » pour l’ouvrir et l’imprimer. ';
     warnedName = false;
-    /* Garder l'ordonnance dans l'historique (une seule fois pour la même fiche) */
+    /* Garder l'ordonnance dans l'historique avant tout (une seule fois pour la même fiche) */
     const cab = getCab();
     const fiche = {patient_nom: pat.nom.trim(), patient_age: pat.age.trim(), date: dateIso(pat.date), probleme: rx.problem, profil: rx.profile, protocole: rx, cabinet: cab, remarques: pat.rem.trim()};
     const sig = JSON.stringify([fiche.patient_nom, fiche.patient_age, fiche.date, fiche.profil, fiche.remarques, rx.extra]);
-    if (dejaGardees.has(sig)) { msg.append('Elle est déjà dans l’historique.'); return; }
+    const info = document.createElement('span');
     const garder = async () => {
-      const suite = document.createElement('span'); suite.textContent = 'Enregistrement dans l’historique…'; msg.append(suite);
-      try { await api.enregistrer(fiche); dejaGardees.add(sig); suite.innerHTML = 'Enregistrée dans l’<a href="#historique">historique</a>.'; }
+      if (dejaGardees.has(sig)) { info.textContent = 'Elle est dans l’historique.'; return; }
+      info.textContent = 'Enregistrement dans l’historique…';
+      try { await api.enregistrer(fiche); dejaGardees.add(sig); info.innerHTML = 'Enregistrée dans l’<a href="#historique">historique</a>.'; }
       catch (e) {
-        suite.textContent = 'Elle n’a pas pu être enregistrée dans l’historique. ';
+        info.textContent = 'Elle n’a pas pu être enregistrée dans l’historique. ';
         const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'link'; b2.textContent = 'Réessayer l’enregistrement';
-        b2.addEventListener('click', () => { suite.remove(); b2.remove(); void garder(); }, {once: true}); msg.append(b2);
+        b2.addEventListener('click', () => { b2.remove(); void garder(); }, {once: true}); info.append(b2);
       }
     };
-    await garder();
-  });
+    /* Le partage doit partir tout de suite après l'appui, avant l'attente du serveur */
+    const sortie = mode === 'fichier' ? telechargerPdf(doc, fname) : Promise.resolve(ouvrirPdf(doc) ? 'ouvert' : 'bloque');
+    const enreg = garder();
+    const r = await sortie;
+    msg.textContent = r === 'ouvert' ? 'Ordonnance ouverte : choisissez Imprimer (ou Partager). '
+      : r === 'bloque' ? 'Le téléphone n’a pas ouvert le PDF. Appuyez sur « Télécharger l’ordonnance ». '
+      : r === 'partage' ? 'Ordonnance prête : choisissez où l’enregistrer ou l’envoyer. '
+      : r === 'annule' ? 'Partage annulé. '
+      : r === 'fichier' ? 'Ordonnance téléchargée (dossier Téléchargements). '
+      : 'Le téléchargement n’a pas pu se faire. ';
+    msg.append(info);
+    await enreg;
+  };
+  b.addEventListener('click', () => { void lancer('ouvrir'); });
+  if (bdl) bdl.addEventListener('click', () => { void lancer('fichier'); });
 }
 const dejaGardees = new Set();
 function nomFichier(rx, pat) {
   return ('Ordonnance ' + rx.problem + (pat.nom ? ' ' + pat.nom : '') + ' ' + pat.date).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120) + '.pdf';
 }
-/* Ouvre le PDF dans un nouvel onglet (le téléphone propose Imprimer ou Partager) et prépare le lien de secours */
-function ouvrirPdf(doc, fname, link) {
+/* Ouvre le PDF dans un nouvel onglet (le téléphone propose Imprimer ou Partager) */
+function ouvrirPdf(doc) {
+  try {
+    const url = URL.createObjectURL(doc.output('blob'));
+    if (lastUrl) URL.revokeObjectURL(lastUrl); lastUrl = url;
+    return !!window.open(url, '_blank');
+  } catch (e) { return false; }
+}
+/* Télécharger : sur téléphone, la feuille de partage (Enregistrer dans Fichiers, Drive, WhatsApp, Imprimer) ; sur ordinateur, un vrai fichier */
+const surTelephone = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
+async function telechargerPdf(doc, fname) {
   const blob = doc.output('blob');
-  try { if (lastUrl) URL.revokeObjectURL(lastUrl); lastUrl = URL.createObjectURL(blob); link.href = lastUrl; link.download = fname; link.hidden = false; } catch (e) { return false; }
-  try { return !!window.open(lastUrl, '_blank'); } catch (e) { return false; }
+  let fichier = null;
+  try { fichier = new File([blob], fname, {type: 'application/pdf'}); } catch (e) {}
+  const nav = navigator;
+  const peutPartager = !!(fichier && nav.share && nav.canShare && (() => { try { return nav.canShare({files: [fichier]}); } catch (e) { return false; } })());
+  if (peutPartager && surTelephone()) {
+    try { await nav.share({files: [fichier], title: fname}); return 'partage'; }
+    catch (e) { if (e && e.name === 'AbortError') return 'annule'; }
+  }
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return 'fichier';
+  } catch (e) {}
+  if (peutPartager) { try { await nav.share({files: [fichier], title: fname}); return 'partage'; } catch (e) { if (e && e.name === 'AbortError') return 'annule'; } }
+  return 'echec';
 }
 /* « 01/01/2027 », « 1/1/27 » ou « 2027-01-01 » vers 2027-01-01 ; null si la date ne se lit pas */
 function dateIso(t) {
@@ -794,21 +831,25 @@ async function viewOrdonnance(id) {
     '<label for="or">Remarques</label><textarea class="field" id="or" rows="2">' + esc(o.remarques) + '</textarea>' +
     '<button class="btn big" type="button" id="o-print">' + PRN + '<span>Réimprimer l’ordonnance</span></button>' +
     '<button class="btn ghost" type="button" id="o-save">Enregistrer les changements</button>' +
-    '<p class="note pmsg" id="o-msg" role="status"></p><a class="btn ghost dl" id="o-dl" hidden>Télécharger l’ordonnance</a></section>' +
+    '<button class="btn ghost dl" type="button" id="o-dl">Télécharger l’ordonnance</button><p class="note pmsg" id="o-msg" role="status"></p></section>' +
     (o.protocole && o.protocole.total ? '<section class="durbox"><div class="dl">Durée totale du traitement</div><div class="dv">' + esc(o.protocole.total) + '</div></section>' : '') +
     '<h3 class="pick">Protocole prescrit</h3>' + rxHtml(o.protocole) +
     '<p class="note">Ordonnance faite le ' + esc(avecHeure(o)) + '.</p>' +
     '<button class="link danger" type="button" id="o-del">Supprimer cette ordonnance</button>';
   const msg = $('o-msg');
   const lirePat = () => ({nom: $('on').value, age: $('oa').value, date: dateFr($('od').value) || dateFr(rec.date_ordonnance), heure: heureFr(rec.cree_le), rem: $('or').value});
-  $('o-print').addEventListener('click', () => {
+  const sortir = async mode => {
     msg.className = 'note pmsg';
-    if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger.'; return; }
+    if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger. Fermez puis rouvrez la page.'; return; }
     const pat = lirePat();
     const cab = rec.cabinet && Object.keys(rec.cabinet).length ? Object.assign({}, CAB_DEF, rec.cabinet) : getCab();
     let doc; try { doc = makePdf(rec.protocole, pat, cab); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
-    msg.textContent = ouvrirPdf(doc, nomFichier(rec.protocole, pat), $('o-dl')) ? 'Ordonnance ouverte : choisissez Imprimer (ou Partager).' : 'Appuyez sur « Télécharger l’ordonnance » pour l’ouvrir et l’imprimer.';
-  });
+    if (mode === 'ouvrir') { msg.textContent = ouvrirPdf(doc) ? 'Ordonnance ouverte : choisissez Imprimer (ou Partager).' : 'Le téléphone n’a pas ouvert le PDF. Appuyez sur « Télécharger l’ordonnance ».'; return; }
+    const r = await telechargerPdf(doc, nomFichier(rec.protocole, pat));
+    msg.textContent = r === 'partage' ? 'Ordonnance prête : choisissez où l’enregistrer ou l’envoyer.' : r === 'annule' ? 'Partage annulé.' : r === 'fichier' ? 'Ordonnance téléchargée (dossier Téléchargements).' : 'Le téléchargement n’a pas pu se faire.';
+  };
+  $('o-print').addEventListener('click', () => { void sortir('ouvrir'); });
+  $('o-dl').addEventListener('click', () => { void sortir('fichier'); });
   $('o-save').addEventListener('click', async () => {
     msg.className = 'note pmsg'; msg.textContent = 'Enregistrement…';
     try { rec = Object.assign({}, rec, await api.modifier(rec.ordonnance_id, rec.modifie_le, {patient_nom: $('on').value.trim(), patient_age: $('oa').value.trim(), date: $('od').value || null, remarques: $('or').value.trim()})); msg.textContent = 'Changements enregistrés.'; }
