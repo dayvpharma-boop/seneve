@@ -533,7 +533,8 @@ function drawPdf(rx, pat, cab, k) {
   header(true);
   font('bold', 13.5); doc.text('PROTOCOLE NATUREL', W / 2, y, {align: 'center'}); y += 7.5 * k;
   const pl = (lab, val, x, xe) => { font('bold', 10.5); doc.text(lab, x, y); const lw = doc.getTextWidth(lab) + 2; font('normal', 10.5); if (val) doc.text(val, x + lw, y, {maxWidth: xe - x - lw}); else { doc.setLineWidth(0.2); doc.line(x + lw, y + 0.8, xe, y + 0.8); } };
-  pl('Patient :', clean(pat.nom), L, L + 92); pl('Âge :', clean(pat.age) + (pat.age && /^\d+$/.test(pat.age.trim()) ? ' ans' : ''), L + 95, L + 121); pl('Date :', clean(pat.date) + (pat.date && pat.heure ? ' à ' + pat.heure : ''), L + 124, R); y += 8 * k;
+  pl('Patient :', clean(pat.nom), L, L + 110); pl('Âge :', clean(pat.age) + (pat.age && /^\d+$/.test(pat.age.trim()) ? ' ans' : ''), L + 113, L + 142); pl('Poids :', clean(pat.poids || '') + (pat.poids && /^\d+([.,]\d+)?$/.test(String(pat.poids).trim()) ? ' kg' : ''), L + 145, R); y += 6.5 * k;
+  pl('Date :', clean(pat.date) + (pat.date && pat.heure ? ' à ' + pat.heure : ''), L, L + 100); y += 8 * k;
   doc.setFillColor(238, 238, 238); doc.setDrawColor(0); doc.setLineWidth(0.3);
   font('bold', 11); const pls = doc.splitTextToSize(rx.problem + (rx.profile ? ' - ' + rx.profile : ''), CW - 8);
   font('normal', 10); const tls = rx.total ? doc.splitTextToSize('Durée totale du traitement : ' + rx.total, CW - 8) : [];
@@ -596,7 +597,7 @@ function printPanel(id) {
     '<p class="note">Remplissez la fiche du patient, puis appuyez sur le bouton violet.</p>' +
     (miss ? '<p class="warnp">Le téléphone du cabinet manque sur l’ordonnance. Vous pouvez l’ajouter dans <a href="#reglages">Réglages</a>.</p>' : '') +
     '<label for="pn-' + id + '">Nom du patient</label><input class="field" id="pn-' + id + '" autocomplete="off" placeholder="Nom et prénom">' +
-    '<div class="row2"><div><label for="pa-' + id + '">Âge</label><input class="field" id="pa-' + id + '" inputmode="numeric" autocomplete="off" placeholder="ans"></div>' +
+    '<div class="row3"><div><label for="pa-' + id + '">Âge</label><input class="field" id="pa-' + id + '" inputmode="numeric" autocomplete="off" placeholder="ans"></div><div><label for="pk-' + id + '">Poids</label><input class="field" id="pk-' + id + '" inputmode="decimal" autocomplete="off" placeholder="kg"></div>' +
     '<div><label for="pd-' + id + '">Date</label><input class="field" id="pd-' + id + '" value="' + today() + '"></div></div>' +
     '<label for="pr-' + id + '">Remarques (facultatif)</label><textarea class="field" id="pr-' + id + '" rows="2" placeholder="Une consigne en plus pour ce patient"></textarea>' +
     '<div class="extras"><label>Produits ajoutés (facultatif)</label><p class="note">En plus du protocole : ils seront imprimés dans « Produits complémentaires ».</p><div class="xlist" id="pxl-' + id + '"></div>' +
@@ -688,15 +689,15 @@ function bindPrint(id, getRx) {
       msg.className = 'warnp pmsg'; return;
     }
     if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger. Fermez puis rouvrez la page.'; return; }
-    const pat = {nom: $('pn-' + id).value, age: $('pa-' + id).value, date: $('pd-' + id).value, heure: heureFr(new Date()), rem: $('pr-' + id).value};
+    const pat = {nom: $('pn-' + id).value, age: $('pa-' + id).value, poids: $('pk-' + id).value.trim(), date: $('pd-' + id).value, heure: heureFr(new Date()), rem: $('pr-' + id).value};
     let doc, rx;
-    try { rx = Object.assign({}, getRx(), {extra: lireExtras(id)}); doc = makePdf(rx, pat, getCab()); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
+    try { rx = Object.assign({}, getRx(), {extra: lireExtras(id), poids: pat.poids}); doc = makePdf(rx, pat, getCab()); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
     const fname = nomFichier(rx, pat);
     warnedName = false;
     /* Garder l'ordonnance dans l'historique avant tout (une seule fois pour la même fiche) */
     const cab = getCab();
     const fiche = {patient_nom: pat.nom.trim(), patient_age: pat.age.trim(), date: dateIso(pat.date), probleme: rx.problem, profil: rx.profile, protocole: rx, cabinet: cab, remarques: pat.rem.trim()};
-    const sig = JSON.stringify([fiche.patient_nom, fiche.patient_age, fiche.date, fiche.profil, fiche.remarques, rx.extra]);
+    const sig = JSON.stringify([fiche.patient_nom, fiche.patient_age, pat.poids, fiche.date, fiche.profil, fiche.remarques, rx.extra]);
     const info = document.createElement('span');
     const garder = async () => {
       if (dejaGardees.has(sig)) { info.textContent = 'Elle est dans l’historique.'; return; }
@@ -826,7 +827,7 @@ async function viewOrdonnance(id) {
   $('o-box').innerHTML = '<div class="hero"><div class="hico">' + esc((o.patient_nom || '?').charAt(0).toUpperCase()) + '</div><h2 class="vt">' + esc(o.patient_nom || 'Sans nom') + '</h2><p class="kicker">' + esc(o.probleme + (o.profil ? ' · ' + o.profil : '')) + '</p><p class="kicker">' + esc(avecHeure(o)) + '</p></div>' +
     '<section class="patient"><h3 class="ph">' + PRN + ' Fiche du patient</h3>' +
     '<label for="on">Nom du patient</label><input class="field" id="on" autocomplete="off" value="' + esc(o.patient_nom) + '">' +
-    '<div class="row2"><div><label for="oa">Âge</label><input class="field" id="oa" inputmode="numeric" autocomplete="off" value="' + esc(o.patient_age) + '"></div>' +
+    '<div class="row3"><div><label for="oa">Âge</label><input class="field" id="oa" inputmode="numeric" autocomplete="off" value="' + esc(o.patient_age) + '"></div><div><label for="ok">Poids</label><input class="field" id="ok" readonly value="' + esc(o.protocole && o.protocole.poids ? o.protocole.poids : '') + '" placeholder="—"></div>' +
     '<div><label for="od">Date</label><input class="field" id="od" type="date" value="' + esc(String(o.date_ordonnance || '').slice(0, 10)) + '"></div></div>' +
     '<label for="or">Remarques</label><textarea class="field" id="or" rows="2">' + esc(o.remarques) + '</textarea>' +
     '<button class="btn big" type="button" id="o-print">' + PRN + '<span>Réimprimer l’ordonnance</span></button>' +
@@ -837,7 +838,7 @@ async function viewOrdonnance(id) {
     '<p class="note">Ordonnance faite le ' + esc(avecHeure(o)) + '.</p>' +
     '<button class="link danger" type="button" id="o-del">Supprimer cette ordonnance</button>';
   const msg = $('o-msg');
-  const lirePat = () => ({nom: $('on').value, age: $('oa').value, date: dateFr($('od').value) || dateFr(rec.date_ordonnance), heure: heureFr(rec.cree_le), rem: $('or').value});
+  const lirePat = () => ({nom: $('on').value, age: $('oa').value, poids: rec.protocole && rec.protocole.poids || '', date: dateFr($('od').value) || dateFr(rec.date_ordonnance), heure: heureFr(rec.cree_le), rem: $('or').value});
   const sortir = async mode => {
     msg.className = 'note pmsg';
     if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger. Fermez puis rouvrez la page.'; return; }

@@ -390,3 +390,7 @@ nav.tabs a.on svg{color:var(--accent)}
 .btn.ghost,:host([data-apparence=sombre]) .btn.ghost{background:#ececf1;color:#1c1c1e;border:1px solid #d1d1d6;box-shadow:none}
 :host([data-apparence=sombre]) .btn.ghost{background:#2c2c2e;color:#fff;border-color:#48484a}
 .btn:disabled{opacity:.6}
+/* Âge, poids et date sur une ligne */
+.row3{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px}
+.row3 .field{padding-left:10px;padding-right:8px}
+.field[readonly]{opacity:.85}
