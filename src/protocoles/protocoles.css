@@ -361,3 +361,28 @@ main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 :host([data-apparence=sombre]) .tile .ico{background:color-mix(in srgb,var(--c1) 30%,#1c1c1e);color:color-mix(in srgb,#fff 55%,var(--c1))}
 .tile .ico{font-weight:800;font-size:17px}
 .pcard span,.tiles.two .tile span{font-weight:500}
+
+/* Règle du praticien (1er janv. 2027, soir) : jamais de texte mauve ou teinté sur un fond coloré.
+   Texte noir net en mode clair, blanc net en mode sombre ; la couleur reste dans les fonds et les icônes. */
+:host{--accent-txt:#1c1c1e}
+:host([data-apparence=sombre]){--accent-txt:#fff}
+a,.lbl,.retour,.link,.patient .ph,.print summary,.btn.ghost,.dose,:host(.bureau) nav.tabs a.on{color:var(--label)}
+:host([data-apparence=sombre]) .dose{color:var(--label)}
+.link{text-decoration:underline;text-underline-offset:3px}
+.pick,main>h3,.notes h3,.composed h3,details.more summary,.hstat b{color:var(--label)}
+.sh h3,:host([data-apparence=sombre]) .sh h3{color:var(--label)}
+.tile,.hero,.qchips button,.chip,.tile .ico,.hero .hico,.hero .crumb a,.tiles.two .tile .ico,.pcard .ico{color:var(--label)}
+:host([data-apparence=sombre]) .tile,:host([data-apparence=sombre]) .hero,:host([data-apparence=sombre]) .qchips button,:host([data-apparence=sombre]) .chip,:host([data-apparence=sombre]) .tile .ico,:host([data-apparence=sombre]) .hero .hico,:host([data-apparence=sombre]) .hero .crumb a,:host([data-apparence=sombre]) .tiles.two .tile .ico,:host([data-apparence=sombre]) .pcard .ico{color:#fff}
+.tile b,.hero .vt{color:var(--label)}
+:host([data-apparence=sombre]) .tile b,:host([data-apparence=sombre]) .hero .vt{color:#fff}
+.tile span{color:#3a3a3c}
+:host([data-apparence=sombre]) .tile span{color:#e5e5ea}
+.hero .kicker,.hero p{color:#3a3a3c}
+:host([data-apparence=sombre]) .hero .kicker,:host([data-apparence=sombre]) .hero p{color:#e5e5ea}
+.hero::after,.hero::before{display:none}
+/* Boutons mauves : fond mauve foncé et texte blanc, en clair comme en sombre */
+.go,.btn:not(.ghost),.btn.big,.fab,:host([data-apparence=sombre]) .go,:host([data-apparence=sombre]) .btn:not(.ghost),:host([data-apparence=sombre]) .btn.big,:host([data-apparence=sombre]) .fab{background:#4f43d6;color:#fff}
+/* Onglets du bas : libellé noir ou blanc, seule l'icône de l'onglet actif est en couleur */
+nav.tabs a.on{color:var(--label);font-weight:700}
+nav.tabs a.on svg{color:var(--accent)}
+:host([data-apparence=sombre]) .urg,:host([data-apparence=sombre]) .urg b{color:#fff}
