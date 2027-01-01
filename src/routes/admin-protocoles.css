@@ -1,0 +1,10 @@
+/* Protocoles Green World : écrans d'attente et de refus. La page elle-même a ses styles isolés (src/protocoles/protocoles.css). */
+.protocoles-hote{display:block;min-height:100vh}
+.protocoles-etat{box-sizing:border-box;min-height:100vh;max-width:640px;margin:0 auto;padding:48px 20px;display:flex;flex-direction:column;gap:14px;align-items:flex-start;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;color:#1c1c1e}
+.protocoles-etat h1{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:0}
+.protocoles-etat p{margin:0;font-size:17px;line-height:1.45}
+.protocoles-etat a{color:#4b3fd6;font-weight:600}
+.protocoles-surtitre{font-size:13px!important;font-weight:600;color:#4b3fd6;text-transform:uppercase;letter-spacing:.06em}
+.protocoles-action{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:0;border-radius:14px;background:#5b4ee8;color:#fff!important;font-weight:600;font-size:16px;font-family:inherit;text-decoration:none;cursor:pointer}
+:root[data-theme=dark] .protocoles-etat{color:#f2f2f7}
+:root[data-theme=dark] .protocoles-etat a,:root[data-theme=dark] .protocoles-surtitre{color:#b1a8ff}

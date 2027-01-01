@@ -86,6 +86,8 @@ const NewPassword = lazy(() => import('@/routes/nouveau-mot-de-passe').then(m =>
 const ForgotPassword = lazy(() => import('@/routes/mot-de-passe-oublie').then(m => ({ default: m.ForgotPassword })));
 const Admin = lazy(() => import('@/routes/admin').then(m => ({ default: m.Admin })));
 const SecuriteAdministrateur = lazy(() => import('@/routes/admin-securite').then(m => ({ default: m.SecuriteAdministrateur })));
+// Protocoles Green World et ordonnances du cabinet (1er janvier 2027) : réservé aux administrateurs, contrôlé par la base.
+const ProtocolesAdministrateur = lazy(() => import('@/routes/admin-protocoles').then(m => ({ default: m.ProtocolesAdministrateur })));
 const bible = () => import('@/routes/bible');
 const BibleAccueil = lazy(() => bible().then(m => ({ default: m.BibleAccueil })));
 const BibleLivres = lazy(() => bible().then(m => ({ default: m.BibleLivres })));
@@ -156,6 +158,7 @@ if (root) createRoot(root).render(
         <Route path="/installer" element={<Installer />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/admin/securite" element={<SecuriteAdministrateur />} />
+        <Route path="/admin/protocoles" element={<ProtocolesAdministrateur />} />
         <Route path="/coach" element={<Coach />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/progres" element={<Progres />} />
