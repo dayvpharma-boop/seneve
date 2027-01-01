@@ -348,3 +348,16 @@ main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 :host(.bureau) .hstats{grid-template-columns:repeat(3,minmax(0,220px))}
 :host(.bureau) .fab{bottom:24px;right:32px}
 :host(.bureau) .patient{max-width:720px}
+
+/* Textes plus nets (1er janv. 2027, soir) : plus de contraste, plus de rond décoratif derrière les titres */
+:host{--sec:#55555a;text-rendering:optimizeLegibility}
+:host([data-apparence=sombre]){--sec:#c2c2c8}
+.tile::after{display:none}
+.tile b{font-size:18px;font-weight:700;letter-spacing:0;color:var(--label)}
+.tile span{font-size:14px;font-weight:500;color:color-mix(in srgb,var(--label) 72%,var(--c2))}
+:host([data-apparence=sombre]) .tile{--doux-f:12%;background:color-mix(in srgb,var(--c1) 12%,#1c1c1e)}
+:host([data-apparence=sombre]) .tile b{color:#fff}
+:host([data-apparence=sombre]) .tile span{color:color-mix(in srgb,#fff 82%,var(--c1))}
+:host([data-apparence=sombre]) .tile .ico{background:color-mix(in srgb,var(--c1) 30%,#1c1c1e);color:color-mix(in srgb,#fff 55%,var(--c1))}
+.tile .ico{font-weight:800;font-size:17px}
+.pcard span,.tiles.two .tile span{font-weight:500}
