@@ -13,7 +13,7 @@ Page réservée aux administrateurs : `/admin/equipe-gw` (lien « Équipe Green 
 - **Membres** : recherche, fiche (nom, téléphone, code distributeur, parrain, date d'entrée, kit, rang déjà atteint, BV déjà cumulés, notes), filleuls, achats des 12 derniers mois, rang suivant avec chaque voie possible.
 - **Arbre** : toute l'équipe par génération, avec BV du mois du membre et de son groupe.
 - **Mes bonus** : estimation en BV et en dollars (valeur du BV réglable, 0,8 $ au départ).
-- **Saisie des BV** : un champ par membre pour la période affichée ; seuls les chiffres changés sont envoyés ; vide ou 0 efface.
+- **Ajouter des BV** : les cases partent vides ; on tape seulement le nouvel achat, qui s'ajoute au total du mois (voir « Saisie par ajout »).
 
 ## Espace membre (ajouté le 1er janvier 2027, soir)
 
@@ -23,6 +23,21 @@ Page réservée aux administrateurs : `/admin/equipe-gw` (lien « Équipe Green 
 - Le résumé est calculé par la page de l'administrateur (période en cours) à chaque ouverture ou changement, et rangé dans `seneve.gw_equipe_resumes`. Le membre le lit par `seneve.gw_equipe_mon_suivi()`, qui ne renvoie que la fiche reliée à son propre compte. Aucune table n'a de droit direct.
 - Migration : `supabase/migrations/20270101220000_gw_equipe_espace_membre.sql`.
 - Retour en arrière de cette partie : `drop function seneve.gw_equipe_mon_suivi(), seneve.staff_gw_equipe_resumes_publier(jsonb), seneve.staff_gw_equipe_membre_delier(uuid), seneve.staff_gw_equipe_membre_lier(uuid,text); drop table seneve.gw_equipe_resumes; alter table seneve.gw_equipe_membres drop column auth_user_id;` puis remettre `seneve._gw_equipe_membre_json` de la migration 20270101200000.
+
+## Compte SÉNEVÉ dans la fiche (1er janvier 2027, nuit)
+
+- Champ « E-mail ou numéro SÉNEVÉ (facultatif) » dans Nouveau membre et dans la modification d'une fiche pas encore reliée.
+- Si un compte unique correspond, la fiche est reliée tout de suite. Sinon la valeur est gardée dans `compte_attendu` et la fiche se relie quand un compte avec cette adresse ou ce numéro **confirmé** existe : à l'ouverture de « Mon suivi » ou des réglages par la personne (`gw_equipe_mon_suivi()`), ou à l'ouverture de la page par l'administrateur (`staff_gw_equipe_rattacher_attendus()`).
+- Migration : `supabase/migrations/20270101233000_gw_equipe_compte_attendu.sql`.
+- Retour en arrière : `drop function seneve.staff_gw_equipe_rattacher_attendus(), seneve.staff_gw_equipe_compte_attendu(uuid,text), seneve._gw_equipe_compte_de(text,boolean); alter table seneve.gw_equipe_membres drop column compte_attendu;` puis remettre `_gw_equipe_membre_json` et `gw_equipe_mon_suivi` de la migration 20270101220000.
+
+## Saisie par ajout (1er janvier 2027, nuit)
+
+- Chaque achat saisi est une ligne datée de `seneve.gw_equipe_achat_lignes` ; le total du mois (`gw_equipe_achats`, lu par la page et l'espace membre) est toujours la somme des lignes, recalculée par la base.
+- `staff_gw_equipe_bv_ajouter(periode, [{membre_id, bv}])` ajoute ; `staff_gw_equipe_achat_retirer(ligne_id)` retire un achat saisi par erreur (fiche du membre > Achats du mois > Retirer, avec confirmation). Aucune fonction ne remplace un total.
+- Les totaux saisis avant ce changement sont repris comme une première ligne (`reprise = true`, « Total déjà enregistré »). L'ancienne `staff_gw_equipe_bv_enregistrer` répond « La saisie des BV a changé : actualise SÉNEVÉ. »
+- Migration : `supabase/migrations/20270101234500_gw_equipe_achat_lignes.sql`.
+- Retour en arrière (les totaux restent) : `drop function seneve.staff_gw_equipe_achat_retirer(uuid), seneve.staff_gw_equipe_bv_ajouter(date,jsonb), seneve._gw_equipe_total_recalculer(uuid,date); drop table seneve.gw_equipe_achat_lignes;` puis remettre `staff_gw_equipe()` et `staff_gw_equipe_bv_enregistrer` de la migration 20270101200000.
 
 ## Règles appliquées (src/lib/equipe-gw.ts)
 

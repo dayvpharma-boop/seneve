@@ -3,7 +3,9 @@
 import { supabase } from '@/lib/supabase';
 import type { AchatGw, MembreGw, ResumeMembreGw } from '@/lib/equipe-gw';
 
-export type DonneesEquipeGw = { membres: MembreGw[]; achats: AchatGw[]; valeurBv: number };
+/** Un achat saisi. reprise : total du mois saisi avant la saisie par ajout, repris tel quel. */
+export type LigneAchatGw = { ligne_id: string; membre_id: string; periode: string; bv: number; reprise: boolean; cree_le: string };
+export type DonneesEquipeGw = { membres: MembreGw[]; achats: AchatGw[]; lignes: LigneAchatGw[]; valeurBv: number };
 export type FicheMembreGw = Omit<MembreGw, 'membre_id' | 'cree_le' | 'modifie_le' | 'auth_user_id' | 'compte' | 'compte_attendu'>;
 export type MonSuiviGw = { lie: false } | { lie: true; periode: string | null; resume: ResumeMembreGw | null; maj_le: string | null };
 
@@ -23,6 +25,8 @@ const MESSAGES_CONNUS = [
   'Plusieurs comptes correspondent : utilise l’adresse e-mail.',
   'Ce compte est déjà relié à une autre fiche',
   'Cette fiche n’existe plus. Recharge la page.',
+  'Cet achat n’existe plus. Recharge la page.',
+  'La saisie des BV a changé : actualise SÉNEVÉ.',
 ];
 
 export class ErreurEquipe extends Error { constructor(message: string, readonly code?: string) { super(message); } }
@@ -53,10 +57,11 @@ export const apiEquipeGw = {
   async lire(): Promise<DonneesEquipeGw> {
     const r = await supabase.rpc('staff_gw_equipe');
     lever(r.error);
-    const d = (r.data ?? {}) as { membres?: Record<string, unknown>[]; achats?: { membre_id: string; periode: string; bv: unknown }[]; reglages?: { valeur_bv?: unknown } };
+    const d = (r.data ?? {}) as { membres?: Record<string, unknown>[]; achats?: { membre_id: string; periode: string; bv: unknown }[]; lignes?: Record<string, unknown>[]; reglages?: { valeur_bv?: unknown } };
     return {
       membres: (d.membres ?? []).map(normaliserMembre),
       achats: (d.achats ?? []).map(a => ({ membre_id: String(a.membre_id), periode: String(a.periode), bv: nombre(a.bv) })),
+      lignes: (d.lignes ?? []).map(l => ({ ligne_id: String(l.ligne_id), membre_id: String(l.membre_id), periode: String(l.periode), bv: nombre(l.bv), reprise: l.reprise === true, cree_le: String(l.cree_le ?? '') })),
       valeurBv: nombre(d.reglages?.valeur_bv) || 0.8,
     };
   },
@@ -73,9 +78,15 @@ export const apiEquipeGw = {
     const r = await supabase.rpc('staff_gw_equipe_membre_supprimer', { p_membre_id: id });
     lever(r.error);
   },
-  /** periode « AAAA-MM » ; bv null ou 0 efface l'achat du mois. */
-  async enregistrerBv(periode: string, lignes: { membre_id: string; bv: number | null }[]): Promise<void> {
-    const r = await supabase.rpc('staff_gw_equipe_bv_enregistrer', { p_periode: `${periode}-01`, p_lignes: lignes });
+  /** periode « AAAA-MM » : chaque BV est un nouvel achat, ajouté au total du mois (rien n'est remplacé). Renvoie le nombre d'achats ajoutés. */
+  async ajouterBv(periode: string, lignes: { membre_id: string; bv: number }[]): Promise<number> {
+    const r = await supabase.rpc('staff_gw_equipe_bv_ajouter', { p_periode: `${periode}-01`, p_lignes: lignes });
+    lever(r.error);
+    return Number(r.data) || 0;
+  },
+  /** Retire un achat saisi par erreur ; la base recalcule le total du mois. */
+  async retirerAchat(ligneId: string): Promise<void> {
+    const r = await supabase.rpc('staff_gw_equipe_achat_retirer', { p_ligne_id: ligneId });
     lever(r.error);
   },
   async lierCompte(id: string, compte: string): Promise<MembreGw> {

@@ -108,3 +108,11 @@
 /* Ordinateur : l'élément de menu actif */
 .af-menu nav a.af-equipe-gw.af-actif{background:#000;color:#fff;font-weight:500;border-radius:inherit}
 :root[data-apparence="sombre"] .af-menu nav a.af-equipe-gw.af-actif{background:#f2f2f7;color:#111}
+/* Achats du mois (saisie par ajout) : texte normal, lien « Retirer » souligné, jamais de couleur sur couleur. */
+#equipe-gw .gwe-achats{list-style:none;margin:0;padding:0}
+#equipe-gw .gwe-achats li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:.5px solid var(--gwe-sep);font-size:15px;color:var(--gwe-texte)}
+#equipe-gw .gwe-achats li>span{flex:1;color:var(--gwe-texte)}
+#equipe-gw .gwe-achats li>b{font-weight:700;white-space:nowrap}
+#equipe-gw .gwe-petit-lien{background:none;border:0;padding:6px 2px;min-height:36px;color:var(--gwe-texte);font:500 14px var(--gwe-police);text-decoration:underline;text-decoration-color:#c8102e;text-underline-offset:3px;cursor:pointer}
+#equipe-gw .gwe-retrait{flex:1;display:flex;flex-direction:column;gap:8px}
+#equipe-gw .gwe-retrait p{margin:0;color:var(--gwe-texte)}

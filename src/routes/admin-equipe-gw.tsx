@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { CoqueBureauAdmin } from '@/components/CoqueBureauAdmin';
-import { apiEquipeGw, type DonneesEquipeGw, type FicheMembreGw } from '@/lib/equipe-gw-api';
+import { apiEquipeGw, type DonneesEquipeGw, type FicheMembreGw, type LigneAchatGw } from '@/lib/equipe-gw-api';
 import { dollars, fmt, meilleureOption as meilleure, OptionsRang, Progres, Rang, texteAlertes, texteManque, titreMaj } from '@/components/EquipeGwUi';
 import {
   arrondir, bornesPeriode, calculerPeriode, dateCourte, estimerBonus, ETOILES, joursAvantCloture, nomPeriode,
@@ -81,7 +81,7 @@ function Equipe({ donnees, recharger }: { donnees: DonneesEquipeGw; recharger: (
   const [onglet, setOnglet] = useState<Onglet>('mois');
   const [ecran, setEcran] = useState<Ecran>(null);
   const [annonce, setAnnonce] = useState('');
-  const { membres, achats, valeurBv } = donnees;
+  const { membres, achats, lignes, valeurBv } = donnees;
   const res = useMemo(() => calculerPeriode(membres, achats, periode), [membres, achats, periode]);
   const bonus = useMemo(() => estimerBonus(res, valeurBv), [res, valeurBv]);
   const parId = useMemo(() => new Map(membres.map(m => [m.membre_id, m])), [membres]);
@@ -117,11 +117,11 @@ function Equipe({ donnees, recharger }: { donnees: DonneesEquipeGw; recharger: (
       enregistre={async (m, nouveau, message) => { await apres(message ?? (nouveau ? `${m.nom} ajouté.` : 'Fiche enregistrée.')); setEcran(m.est_moi ? null : { type: 'detail', id: m.membre_id }); }} /></Cadre>;
   }
   if (ecran?.type === 'detail' && parId.has(ecran.id)) {
-    return <Cadre>{annonce && <p className="gwe-annonce" role="status">{annonce}</p>}<DetailMembre ctx={ctx} id={ecran.id} achats={achats} fermer={() => setEcran(null)} change={apres}
+    return <Cadre>{annonce && <p className="gwe-annonce" role="status">{annonce}</p>}<DetailMembre ctx={ctx} id={ecran.id} achats={achats} lignes={lignes} fermer={() => setEcran(null)} change={apres}
       supprime={async () => { await apres('Membre supprimé.'); setEcran(null); }} /></Cadre>;
   }
   if (ecran?.type === 'saisie') {
-    return <Cadre><SaisieBv ctx={ctx} achats={achats} fermer={() => setEcran(null)} enregistre={async n => { await apres(n ? `BV de ${nomPeriode(periode)} enregistrés.` : 'Rien n’a changé.'); setEcran(null); }} /></Cadre>;
+    return <Cadre><SaisieBv ctx={ctx} achats={achats} fermer={() => setEcran(null)} enregistre={async n => { await apres(`${n > 1 ? `${n} achats ajoutés` : 'Achat ajouté'} aux BV de ${nomPeriode(periode)}.`); setEcran(null); }} /></Cadre>;
   }
 
   const b = bornesPeriode(periode);
@@ -181,7 +181,7 @@ function CeMois({ ctx, bonusTotal, allerBonus }: { ctx: Ctx; bonusTotal: number 
       <div><small>Nouveaux</small><strong>{t.nouveaux.length}</strong><span>entrés ce mois</span></div>
       <button type="button" onClick={allerBonus}><small>Tes bonus estimés</small><strong>{bonusTotal === null ? '—' : dollars(bonusTotal)}</strong><span>estimation, voir le détail</span></button>
     </section>
-    <button type="button" className="gwe-bouton gwe-large" onClick={() => ctx.ouvrir({ type: 'saisie' })}>Saisir les BV de {nomPeriode(ctx.periode)}</button>
+    <button type="button" className="gwe-bouton gwe-large" onClick={() => ctx.ouvrir({ type: 'saisie' })}>Ajouter des BV · {nomPeriode(ctx.periode)}</button>
     {moiEtat && <section className="gwe-carte">
       <h2>Ton rang : <Rang r={moiEtat.rang} /></h2>
       {moiEtat.prochain && opt ? <><p>Vers {ETOILES(moiEtat.prochain.rang)}, le plus proche : {opt.libelle.toLowerCase()}.</p><Progres valeur={opt.progression} /><p className="gwe-discret">{texteManque(opt)}</p></> : <p>Tu es au rang le plus haut du plan.</p>}
@@ -328,7 +328,7 @@ function CompteMembre({ m, change }: { m: MembreGw; change: (message: string) =>
   </section>;
 }
 
-function DetailMembre({ ctx, id, achats, fermer, supprime, change }: { ctx: Ctx; id: string; achats: DonneesEquipeGw['achats']; fermer: () => void; supprime: () => Promise<void>; change: (message: string) => Promise<void> }) {
+function DetailMembre({ ctx, id, achats, lignes, fermer, supprime, change }: { ctx: Ctx; id: string; achats: DonneesEquipeGw['achats']; lignes: LigneAchatGw[]; fermer: () => void; supprime: () => Promise<void>; change: (message: string) => Promise<void> }) {
   const m = ctx.parId.get(id)!;
   const e = ctx.res.membres.get(id);
   const [erreur, setErreur] = useState('');
@@ -365,8 +365,9 @@ function DetailMembre({ ctx, id, achats, fermer, supprime, change }: { ctx: Ctx;
       {filleuls.length === 0 ? <p className="gwe-discret">Aucun pour l’instant.</p> : <ul className="gwe-liste">{filleuls.map(f => <LigneMembre key={f.membre_id} ctx={ctx} id={f.membre_id} />)}</ul>}
       <button type="button" className="gwe-bouton-second" onClick={() => ctx.ouvrir({ type: 'fiche', id: null, parrain: m.est_moi ? null : id })}>Ajouter un filleul</button>
     </section>
+    <AchatsDuMois ctx={ctx} lignes={lignes.filter(l => l.membre_id === id && l.periode === ctx.periode)} change={change} />
     <section className="gwe-carte">
-      <h2>Achats des derniers mois</h2>
+      <h2>Totaux des derniers mois</h2>
       {historique.length === 0 ? <p className="gwe-discret">Aucun achat saisi.</p> : <ul className="gwe-criteres">{historique.map(a => <li key={a.periode}><span>{titreMaj(nomPeriode(a.periode))}</span><b>{fmt(a.bv)} BV</b></li>)}</ul>}
     </section>
     <section className="gwe-carte gwe-danger">
@@ -449,25 +450,63 @@ function FicheMembre({ membres, id, moi, parrainDefaut, fermer, enregistre }: { 
   </form>;
 }
 
+const dateAchat = (l: LigneAchatGw) => {
+  const d = new Date(l.cree_le);
+  return Number.isNaN(d.getTime()) ? 'Achat' : d.toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+/** Achats saisis pour le mois affiché. Une erreur se corrige en retirant l'achat, jamais en réécrivant le total. */
+function AchatsDuMois({ ctx, lignes, change }: { ctx: Ctx; lignes: LigneAchatGw[]; change: (message: string) => Promise<void> }) {
+  const [aRetirer, setARetirer] = useState<string | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const total = lignes.reduce((s, l) => s + l.bv, 0);
+  const retirer = async (l: LigneAchatGw) => {
+    setErreur(''); setEnvoi(true);
+    try { await apiEquipeGw.retirerAchat(l.ligne_id); setARetirer(null); await change(`Achat de ${fmt(l.bv)} BV retiré.`); }
+    catch (e) { setErreur((e as Error).message); }
+    finally { setEnvoi(false); }
+  };
+  return <section className="gwe-carte">
+    <h2>Achats de {nomPeriode(ctx.periode)}</h2>
+    {lignes.length === 0 ? <p className="gwe-discret">Aucun achat saisi ce mois.</p> : <>
+      <ul className="gwe-achats">{lignes.map(l => <li key={l.ligne_id}>
+        {aRetirer === l.ligne_id ? <div className="gwe-retrait">
+          <p>Retirer cet achat de {fmt(l.bv)} BV ? Le total du mois passera à {fmt(arrondir(total - l.bv))} BV.</p>
+          <div className="gwe-outils"><button type="button" className="gwe-bouton gwe-fond-rouge" disabled={envoi} onClick={() => void retirer(l)}>{envoi ? 'Un instant…' : 'Oui, retirer'}</button><button type="button" className="gwe-bouton-second" onClick={() => setARetirer(null)}>Annuler</button></div>
+        </div> : <>
+          <span>{l.reprise ? 'Total déjà enregistré' : dateAchat(l)}</span>
+          <b>+ {fmt(l.bv)} BV</b>
+          <button type="button" className="gwe-petit-lien" aria-label={`Retirer l’achat de ${fmt(l.bv)} BV`} onClick={() => { setErreur(''); setARetirer(l.ligne_id); }}>Retirer</button>
+        </>}
+      </li>)}</ul>
+      <p className="gwe-total-saisie">Total du mois : <strong>{fmt(total)} BV</strong></p>
+    </>}
+    <p className="gwe-discret">« Retirer » sert seulement à corriger une erreur de saisie.</p>
+    {erreur && <p role="alert" className="gwe-alerte">{erreur}</p>}
+  </section>;
+}
+
+/** Saisie par ajout : les cases partent vides, chaque BV tapé est un nouvel achat ajouté au total du mois. */
 function SaisieBv({ ctx, achats, fermer, enregistre }: { ctx: Ctx; achats: DonneesEquipeGw['achats']; fermer: () => void; enregistre: (n: number) => Promise<void> }) {
   const actuels = useMemo(() => new Map(achats.filter(a => a.periode === ctx.periode).map(a => [a.membre_id, a.bv])), [achats, ctx.periode]);
   const liste = ctx.res.ordre;
-  const [valeurs, setValeurs] = useState<Record<string, string>>(() => Object.fromEntries(liste.map(id => [id, actuels.get(id) ? String(actuels.get(id)).replace('.', ',') : ''])));
+  const [valeurs, setValeurs] = useState<Record<string, string>>({});
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const lire = (s: string | undefined) => { const t = (s ?? '').replace(',', '.').replace(/\s/g, ''); return t ? Number(t) : 0; };
-  const total = liste.reduce((s, id) => s + (Number.isFinite(lire(valeurs[id])) ? lire(valeurs[id]) : 0), 0);
+  const total = liste.reduce((s, id) => s + (Number.isFinite(lire(valeurs[id])) && lire(valeurs[id]) > 0 ? lire(valeurs[id]) : 0), 0);
   const valider = async (ev: FormEvent) => {
     ev.preventDefault(); setErreur('');
-    const lignes: { membre_id: string; bv: number | null }[] = [];
+    const lignes: { membre_id: string; bv: number }[] = [];
     for (const id of liste) {
       const v = lire(valeurs[id]);
       if (!Number.isFinite(v) || v < 0) { setErreur(`Le BV de ${ctx.nom(id)} n’est pas un nombre valable.`); return; }
-      if (arrondir(v) !== arrondir(actuels.get(id) ?? 0)) lignes.push({ membre_id: id, bv: v > 0 ? v : null });
+      if (v > 0) lignes.push({ membre_id: id, bv: arrondir(v) });
     }
-    if (!lignes.length) { await enregistre(0); return; }
+    if (!lignes.length) { setErreur('Tape le BV du nouvel achat en face du bon nom.'); return; }
     setEnvoi(true);
-    try { await apiEquipeGw.enregistrerBv(ctx.periode, lignes); await enregistre(lignes.length); }
+    try { const n = await apiEquipeGw.ajouterBv(ctx.periode, lignes); await enregistre(n || lignes.length); }
     catch (e) { setErreur((e as Error).message); }
     finally { setEnvoi(false); }
   };
@@ -475,19 +514,19 @@ function SaisieBv({ ctx, achats, fermer, enregistre }: { ctx: Ctx; achats: Donne
   return <form className="gwe-fiche" onSubmit={valider} noValidate>
     <div className="gwe-barre-retour"><button type="button" onClick={fermer}>‹ Annuler</button></div>
     <section className="gwe-carte">
-      <h1>BV de {nomPeriode(ctx.periode)}</h1>
-      <p className="gwe-discret">Achats personnels de chacun du {dateCourte(b.debut)} au {dateCourte(b.fin)}. Laisse vide s’il n’a rien acheté.</p>
+      <h1>Ajouter des BV · {nomPeriode(ctx.periode)}</h1>
+      <p className="gwe-discret">Tape seulement le nouvel achat (du {dateCourte(b.debut)} au {dateCourte(b.fin)}). Il s’ajoute au total déjà enregistré : rien n’est effacé. Laisse vide pour les autres.</p>
       <ul className="gwe-saisie">{liste.map(id => {
         const e = ctx.res.membres.get(id)!;
-        const min = pbvMinimum(e.rang);
+        const deja = actuels.get(id) ?? 0;
         return <li key={id} style={{ ['--niveau' as string]: Math.min(e.generation, 6) }}>
-          <label htmlFor={`bv-${id}`}><strong>{ctx.nom(id)}{ctx.moi?.membre_id === id ? ' (toi)' : ''}</strong><small>{ETOILES(e.rang)}{min ? ` · minimum ${min} BV` : ''}</small></label>
-          <input id={`bv-${id}`} inputMode="decimal" placeholder="0" value={valeurs[id] ?? ''} onChange={ev => setValeurs(v => ({ ...v, [id]: ev.target.value }))} />
+          <label htmlFor={`bv-${id}`}><strong>{ctx.nom(id)}{ctx.moi?.membre_id === id ? ' (toi)' : ''}</strong><small>{ETOILES(e.rang)} · déjà {fmt(deja)} BV ce mois</small></label>
+          <input id={`bv-${id}`} inputMode="decimal" placeholder="+ BV" aria-label={`Nouvel achat de ${ctx.nom(id)}, en BV`} value={valeurs[id] ?? ''} onChange={ev => setValeurs(v => ({ ...v, [id]: ev.target.value }))} />
         </li>;
       })}</ul>
-      <p className="gwe-total-saisie">Total : <strong>{fmt(total)} BV</strong></p>
+      <p className="gwe-total-saisie">À ajouter : <strong>{fmt(total)} BV</strong></p>
     </section>
     {erreur && <p role="alert" className="gwe-alerte">{erreur}</p>}
-    <button type="submit" className="gwe-bouton gwe-large" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer les BV'}</button>
+    <button type="submit" className="gwe-bouton gwe-large" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Ajouter les BV'}</button>
   </form>;
 }
