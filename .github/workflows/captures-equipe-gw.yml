@@ -1,0 +1,24 @@
+name: Captures Équipe Green World (sans mise en ligne)
+on:
+  push:
+    branches: [verif-equipe-gw]
+permissions:
+  contents: write
+jobs:
+  captures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: npx vite build --config scripts/recette/vite-apercu-app.config.ts
+      - run: node scripts/recette/captures-equipe-gw.mjs dist-apercu _captures
+      - run: |
+          cd _captures
+          git init -q -b captures/equipe-gw
+          git config user.name "captures-equipe-gw"
+          git config user.email "captures-equipe-gw@users.noreply.github.com"
+          git add -A && git commit -q -m "Captures Équipe Green World pour ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:captures/equipe-gw

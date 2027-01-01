@@ -54,7 +54,20 @@ if (new URLSearchParams(location.search).get('parcours') === '4') {
   } }
 // Profil « Mes pas » (31/10/2026) : quelques actions déclarées, datées par rapport à aujourd'hui.
 tables.activity_state = [0, 1, 2, 4, 6, 8, 11, 15].map((j, k) => ({ enrollment_id: 'APERCU', activity_id: `A${k}`, etat: k === 1 ? 'partielle' : 'realisee', aide_demandee: false, realisee_le: new Date(Date.now() - j * 864e5).toISOString() }));
+// Équipe Green World FICTIVE (captures de vérification seulement).
+const gwP = (() => { const d = new Date(); const m = d.getDate() > 25 ? d.getMonth() + 1 : d.getMonth(); const x = new Date(d.getFullYear(), m, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; })();
+const gwAvant = (n: number) => { const [a, m] = gwP.split('-').map(Number); const x = new Date(a!, m! - 1 - n, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; };
+const gwM = (id: string, nom: string, parrain: string | null, rang = 0, bv = 0, extra: Record<string, unknown> = {}) => ({ membre_id: id, nom, telephone: '+243 800 000 000', code_distributeur: 'GW-' + id.toUpperCase(), parrain_id: parrain, date_entree: '2026-09-10', kit_achete: true, rang_initial: rang, bv_initial: bv, notes: '', est_moi: false, modifie_le: 'x', ...extra });
+const gwEquipe = { membres: [
+  gwM('moi', 'Justin Tshims', null, 3, 900, { est_moi: true }), gwM('a', 'Aline Exemple', 'moi', 3, 260), gwM('b', 'Bruno Exemple', 'moi', 2, 90), gwM('c', 'Carine Exemple', 'moi', 0, 0, { date_entree: gwP + '-05' }),
+  gwM('d', 'David Exemple', 'a', 1, 40), gwM('e', 'Esther Exemple', 'a'), gwM('f', 'Fabrice Exemple', 'd', 0, 0, { date_entree: '2026-08-01' }), gwM('g', 'Grâce Exemple', 'b', 1, 20),
+], achats: [
+  { membre_id: 'moi', periode: gwP, bv: 45 }, { membre_id: 'a', periode: gwP, bv: 30 }, { membre_id: 'b', periode: gwP, bv: 0.5 }, { membre_id: 'c', periode: gwP, bv: 60 },
+  { membre_id: 'd', periode: gwP, bv: 35 }, { membre_id: 'e', periode: gwAvant(1), bv: 50 }, { membre_id: 'e', periode: gwP, bv: 25 }, { membre_id: 'f', periode: gwAvant(4), bv: 20 },
+  { membre_id: 'g', periode: gwAvant(1), bv: 10 }, { membre_id: 'moi', periode: gwAvant(1), bv: 40 },
+].filter(a => a.bv > 0), reglages: { valeur_bv: 0.8 } };
 const rpc: Record<string, unknown> = {
+  staff_gw_equipe: gwEquipe,
   ensure_participant: 'APERCU', staff_me: { admin: true, roles: ['admin'] },
   mes_notifications: { vu_jusqu_a: null, non_lues: 2, elements: [
     { type: 'annonce', id: 'A1', date: new Date().toISOString(), titre: en ? 'Special service' : 'Culte spécial', texte: en ? 'Join us on Sunday.' : 'Rejoins-nous dimanche.', langue, nouveau: true, image: null, video: null },
