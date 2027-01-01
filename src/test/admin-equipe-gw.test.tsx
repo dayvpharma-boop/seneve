@@ -19,7 +19,7 @@ const EQUIPE=()=>({membres:[{membre_id:'moi',nom:'Moi Fictif',telephone:'',code_
  {membre_id:'a',nom:'Alice Fictive',telephone:'',code_distributeur:'GW-A',parrain_id:'moi',date_entree:'2026-06-01',kit_achete:true,rang_initial:0,bv_initial:10,notes:'',est_moi:false,modifie_le:'x'},
  {membre_id:'b',nom:'Bruno Fictif',telephone:'',code_distributeur:'',parrain_id:'a',date_entree:'2026-06-01',kit_achete:true,rang_initial:3,bv_initial:0,notes:'',est_moi:false,modifie_le:'x'}],
  achats:[{membre_id:'moi',periode:P,bv:'40.00'},{membre_id:'a',periode:P,bv:'60'}],reglages:{valeur_bv:'0.8000'}});
-beforeEach(()=>{m.connecte=true;m.admin=true;m.refusBase=false;m.appels=[];m.donnees=EQUIPE() as typeof m.donnees;});afterEach(cleanup);
+beforeEach(()=>{m.connecte=true;m.admin=true;m.refusBase=false;m.appels=[];m.donnees=EQUIPE() as unknown as typeof m.donnees;});afterEach(cleanup);
 
 it('un membre non administrateur ne reçoit aucune donnée de l’équipe',async()=>{m.admin=false;ouvrir();expect(await screen.findByRole('alert')).toHaveTextContent('réservée à l’administrateur');expect(m.appels.map(a=>a.nom)).not.toContain('staff_gw_equipe');expect(screen.queryByText('Alice Fictive')).toBeNull();});
 it('une personne déconnectée est invitée à se connecter, sans appel à la base',async()=>{m.connecte=false;ouvrir();expect(await screen.findByRole('link',{name:'Me connecter'})).toHaveAttribute('href','/connexion?mode=signin');expect(m.appels).toEqual([]);});
