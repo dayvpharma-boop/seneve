@@ -22,12 +22,13 @@ const etapes = [
   ['bonus', async p => { await p.getByRole('button', {name: 'Mes bonus'}).click(); await p.getByRole('button', {name: /Bonus indirect/}).click(); }],
   ['fiche-membre', async p => { await p.getByRole('button', {name: 'Membres'}).click(); await p.getByRole('button', {name: /^Aline Exemple/}).first().click(); }],
   ['saisie', async p => p.getByRole('button', {name: /Saisir les BV/}).click()],
+  ['espace-membre', async p => { await p.goto('http://localhost:4181/seneve/mon-suivi-gw', {waitUntil: 'networkidle'}); await p.waitForTimeout(3500); }],
   ['nouveau-membre', async p => { await p.getByRole('button', {name: 'Membres'}).click(); await p.getByRole('button', {name: 'Ajouter'}).click(); }],
 ];
 const erreurs = [];
 for (const [largeur, hauteur, nomTaille] of [[390, 844, 'telephone'], [1280, 900, 'ordinateur']]) for (const mode of ['light', 'dark']) for (const [nom, faire] of etapes) {
-  if (nomTaille === 'ordinateur' && !['mois', 'bonus'].includes(nom)) continue;
-  if (mode === 'dark' && !['mois', 'fiche-membre'].includes(nom)) continue;
+  if (nomTaille === 'ordinateur' && !['mois', 'espace-membre'].includes(nom)) continue;
+  if (mode === 'dark' && !['mois', 'fiche-membre', 'espace-membre', 'bonus'].includes(nom)) continue;
   const ctx = await b.newContext({viewport: {width: largeur, height: hauteur}, colorScheme: mode, locale: 'fr-FR', serviceWorkers: 'block'});
   const p = await ctx.newPage();
   p.on('pageerror', x => erreurs.push(`${nom} ${nomTaille} ${mode} : ${x.message.slice(0, 200)}`));

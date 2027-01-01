@@ -67,7 +67,13 @@ const gwEquipe = { membres: [
   { membre_id: 'g', periode: gwAvant(1), bv: 10 }, { membre_id: 'moi', periode: gwAvant(1), bv: 40 },
 ].filter(a => a.bv > 0), reglages: { valeur_bv: 0.8 } };
 const rpc: Record<string, unknown> = {
-  staff_gw_equipe: gwEquipe,
+  staff_gw_equipe: { ...gwEquipe, membres: gwEquipe.membres.map(m => m.membre_id === 'a' ? { ...m, auth_user_id: 'X', compte: 'aline@exemple.invalid' } : m) },
+  gw_equipe_mon_suivi: { lie: true, periode: gwP, maj_le: new Date().toISOString(), resume: { version: 1, nom: 'Aline Exemple', code: 'GW-A', periode: gwP, rang: 3, pbvMois: 30, pbvCumule: 290, cbv: 460, gbvMois: 90, minimum: 10, filleulsDirects: 2, alertes: [],
+    prochain: { rang: 4, options: [
+      { libelle: '3 réseaux avec un 3★', progression: 0, criteres: [{ libelle: 'Réseaux directs avec un 3★', actuel: 0, requis: 3 }, { libelle: 'Volume cumulé du groupe', actuel: 460, requis: 1000 }] },
+      { libelle: '2 réseaux avec un 3★', progression: 0, criteres: [{ libelle: 'Réseaux directs avec un 3★', actuel: 0, requis: 2 }, { libelle: 'Volume cumulé du groupe', actuel: 460, requis: 2000 }] },
+      { libelle: 'Achats personnels cumulés', progression: 0.29, criteres: [{ libelle: 'BV personnels cumulés', actuel: 290, requis: 1000 }] } ] },
+    historique: [{ periode: gwP, bv: 30 }] } },
   ensure_participant: 'APERCU', staff_me: { admin: true, roles: ['admin'] },
   mes_notifications: { vu_jusqu_a: null, non_lues: 2, elements: [
     { type: 'annonce', id: 'A1', date: new Date().toISOString(), titre: en ? 'Special service' : 'Culte spécial', texte: en ? 'Join us on Sunday.' : 'Rejoins-nous dimanche.', langue, nouveau: true, image: null, video: null },
