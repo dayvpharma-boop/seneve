@@ -84,9 +84,9 @@
 #equipe-gw .gwe-barre-retour{display:flex;justify-content:space-between;gap:10px}
 #equipe-gw .gwe-barre-retour button{min-height:44px;border:0;background:none;color:var(--gwe-accent-txt);font:600 16px var(--gwe-police);cursor:pointer;padding:0 4px}
 #equipe-gw .gwe-nom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#equipe-gw .gwe-infos{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:6px 0 0;font-size:15px}
+#equipe-gw .gwe-infos{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin:6px 0 0;font-size:15px}
 #equipe-gw .gwe-infos dt{color:var(--gwe-sec)}
-#equipe-gw .gwe-infos dd{margin:0;font-weight:600;text-align:right}
+#equipe-gw .gwe-infos dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}
 #equipe-gw .gwe-notes{background:var(--gwe-carte2);border-radius:12px;padding:10px 12px;white-space:pre-wrap;font-size:14.5px}
 #equipe-gw .gwe-option{display:flex;flex-direction:column;gap:4px;padding:6px 0}
 #equipe-gw .gwe-option+.gwe-option{border-top:.5px solid var(--gwe-sep);padding-top:10px}
