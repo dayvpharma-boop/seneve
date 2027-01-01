@@ -696,7 +696,7 @@ function bindPrint(id, getRx) {
     warnedName = false;
     /* Garder l'ordonnance dans l'historique avant tout (une seule fois pour la même fiche) */
     const cab = getCab();
-    const fiche = {patient_nom: pat.nom.trim(), patient_age: pat.age.trim(), date: dateIso(pat.date), probleme: rx.problem, profil: rx.profile, protocole: rx, cabinet: cab, remarques: pat.rem.trim()};
+    const fiche = {patient_nom: pat.nom.trim(), patient_age: pat.age.trim(), patient_poids: pat.poids, date: dateIso(pat.date), probleme: rx.problem, profil: rx.profile, protocole: rx, cabinet: cab, remarques: pat.rem.trim()};
     const sig = JSON.stringify([fiche.patient_nom, fiche.patient_age, pat.poids, fiche.date, fiche.profil, fiche.remarques, rx.extra]);
     const info = document.createElement('span');
     const garder = async () => {
@@ -773,6 +773,7 @@ function dateIso(t) {
 }
 /* « 16 h 13 », à l'heure du téléphone */
 const heureFr = d => { const t = d instanceof Date ? d : new Date(d); return d && !isNaN(t) ? t.getHours() + ' h ' + String(t.getMinutes()).padStart(2, '0') : ''; };
+const poidsDe = o => String(o && (o.patient_poids || (o.protocole && o.protocole.poids)) || '').trim();
 const avecHeure = o => dateFr(o.date_ordonnance) + (heureFr(o.cree_le) ? ' à ' + heureFr(o.cree_le) : '');
 const dateFr = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
 
@@ -806,7 +807,7 @@ async function chargerListe(jeton) {
   let rows; try { rows = await api.lister(histQ); } catch (e) { if (jeton === vueJeton && $('h-list')) $('h-list').innerHTML = '<p class="warnp">' + erreurLecture + '</p>'; return; }
   if (jeton !== vueJeton || !$('h-list')) return;
   $('h-list').innerHTML = !rows.length ? '<p class="note">' + (histQ ? 'Aucune ordonnance pour « ' + esc(histQ) + ' ».' : 'Aucune ordonnance pour l’instant. Chaque ordonnance imprimée depuis un profil arrive ici.') + '</p>' :
-    '<div class="plist">' + rows.map(o => '<a class="pcard" href="#ordonnance/' + encodeURIComponent(o.ordonnance_id) + '"><span class="ico">' + esc((o.patient_nom || '?').trim().charAt(0).toUpperCase() || '?') + '</span><div><b>' + esc(o.patient_nom || 'Sans nom') + '</b><span>' + esc(o.probleme + (o.profil ? ' · ' + o.profil : '')) + '</span><span class="pdur">' + esc(avecHeure(o) + (o.patient_age ? ' · ' + o.patient_age + ' ans' : '')) + '</span></div></a>').join('') + '</div>' +
+    '<div class="plist">' + rows.map(o => '<a class="pcard" href="#ordonnance/' + encodeURIComponent(o.ordonnance_id) + '"><span class="ico">' + esc((o.patient_nom || '?').trim().charAt(0).toUpperCase() || '?') + '</span><div><b>' + esc(o.patient_nom || 'Sans nom') + '</b><span>' + esc(o.probleme + (o.profil ? ' · ' + o.profil : '')) + '</span><span class="pdur">' + esc(avecHeure(o) + (o.patient_age ? ' · ' + o.patient_age + ' ans' : '') + (poidsDe(o) ? ' · ' + poidsDe(o) + (/^\d+([.,]\d+)?$/.test(poidsDe(o)) ? ' kg' : '') : '')) + '</span></div></a>').join('') + '</div>' +
     (rows.length >= 200 ? '<p class="note">Seules les 200 plus récentes sont affichées : cherchez un nom pour les autres.</p>' : '');
 }
 function rxHtml(rx) {
@@ -827,7 +828,7 @@ async function viewOrdonnance(id) {
   $('o-box').innerHTML = '<div class="hero"><div class="hico">' + esc((o.patient_nom || '?').charAt(0).toUpperCase()) + '</div><h2 class="vt">' + esc(o.patient_nom || 'Sans nom') + '</h2><p class="kicker">' + esc(o.probleme + (o.profil ? ' · ' + o.profil : '')) + '</p><p class="kicker">' + esc(avecHeure(o)) + '</p></div>' +
     '<section class="patient"><h3 class="ph">' + PRN + ' Fiche du patient</h3>' +
     '<label for="on">Nom du patient</label><input class="field" id="on" autocomplete="off" value="' + esc(o.patient_nom) + '">' +
-    '<div class="row3"><div><label for="oa">Âge</label><input class="field" id="oa" inputmode="numeric" autocomplete="off" value="' + esc(o.patient_age) + '"></div><div><label for="ok">Poids</label><input class="field" id="ok" readonly value="' + esc(o.protocole && o.protocole.poids ? o.protocole.poids : '') + '" placeholder="—"></div>' +
+    '<div class="row3"><div><label for="oa">Âge</label><input class="field" id="oa" inputmode="numeric" autocomplete="off" value="' + esc(o.patient_age) + '"></div><div><label for="ok">Poids</label><input class="field" id="ok" inputmode="decimal" autocomplete="off" value="' + esc(poidsDe(o)) + '" placeholder="kg"></div>' +
     '<div><label for="od">Date</label><input class="field" id="od" type="date" value="' + esc(String(o.date_ordonnance || '').slice(0, 10)) + '"></div></div>' +
     '<label for="or">Remarques</label><textarea class="field" id="or" rows="2">' + esc(o.remarques) + '</textarea>' +
     '<button class="btn big" type="button" id="o-print">' + PRN + '<span>Réimprimer l’ordonnance</span></button>' +
@@ -838,7 +839,7 @@ async function viewOrdonnance(id) {
     '<p class="note">Ordonnance faite le ' + esc(avecHeure(o)) + '.</p>' +
     '<button class="link danger" type="button" id="o-del">Supprimer cette ordonnance</button>';
   const msg = $('o-msg');
-  const lirePat = () => ({nom: $('on').value, age: $('oa').value, poids: rec.protocole && rec.protocole.poids || '', date: dateFr($('od').value) || dateFr(rec.date_ordonnance), heure: heureFr(rec.cree_le), rem: $('or').value});
+  const lirePat = () => ({nom: $('on').value, age: $('oa').value, poids: $('ok').value.trim(), date: dateFr($('od').value) || dateFr(rec.date_ordonnance), heure: heureFr(rec.cree_le), rem: $('or').value});
   const sortir = async mode => {
     msg.className = 'note pmsg';
     if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger. Fermez puis rouvrez la page.'; return; }
@@ -853,7 +854,7 @@ async function viewOrdonnance(id) {
   $('o-dl').addEventListener('click', () => { void sortir('fichier'); });
   $('o-save').addEventListener('click', async () => {
     msg.className = 'note pmsg'; msg.textContent = 'Enregistrement…';
-    try { rec = Object.assign({}, rec, await api.modifier(rec.ordonnance_id, rec.modifie_le, {patient_nom: $('on').value.trim(), patient_age: $('oa').value.trim(), date: $('od').value || null, remarques: $('or').value.trim()})); msg.textContent = 'Changements enregistrés.'; }
+    try { rec = Object.assign({}, rec, await api.modifier(rec.ordonnance_id, rec.modifie_le, {patient_nom: $('on').value.trim(), patient_age: $('oa').value.trim(), patient_poids: $('ok').value.trim(), date: $('od').value || null, remarques: $('or').value.trim()})); msg.textContent = 'Changements enregistrés.'; }
     catch (e) { msg.className = 'warnp pmsg'; msg.textContent = e && e.message ? e.message : 'L’enregistrement n’a pas abouti.'; }
   });
   $('o-del').addEventListener('click', async () => {

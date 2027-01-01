@@ -28,3 +28,6 @@ Sans l'étape 2, la page affiche « Les protocoles ne sont pas encore installés
 - Site : `git revert` du commit de fusion.
 - Base (efface aussi les ordonnances enregistrées) :
   `drop function seneve.staff_gw_statistiques(), seneve.staff_gw_ordonnances(text,integer), seneve.staff_gw_ordonnance(uuid), seneve.staff_gw_ordonnance_supprimer(uuid), seneve.staff_gw_ordonnance_modifier(uuid,timestamptz,text,text,date,text), seneve.staff_gw_ordonnance_enregistrer(text,text,date,text,text,jsonb,jsonb,text), seneve.staff_gw_contenu(), seneve._gw_resume(seneve.gw_ordonnances), seneve._gw_exiger_admin(), seneve._gw_nom_patient(text); drop table seneve.gw_ordonnances, seneve.gw_contenu;`
+
+## Poids du patient (1er janvier 2027)
+Migration `20270101210000_gw_ordonnances_poids.sql` : colonne `patient_poids` (texte, vide par défaut), reprise du poids déjà gardé dans `protocole.poids`, et paramètre `p_patient_poids` ajouté à `staff_gw_ordonnance_enregistrer` et `staff_gw_ordonnance_modifier` (avec une valeur par défaut, donc les anciens appels marchent encore). Retour en arrière : recréer les deux fonctions sans ce paramètre, puis `alter table seneve.gw_ordonnances drop column patient_poids;`.

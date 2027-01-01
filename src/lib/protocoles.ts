@@ -3,11 +3,11 @@
 import { supabase } from '@/lib/supabase';
 
 export type FicheOrdonnance = {
-  patient_nom: string; patient_age: string; date: string | null; probleme: string; profil: string;
+  patient_nom: string; patient_age: string; patient_poids?: string; date: string | null; probleme: string; profil: string;
   protocole: Record<string, unknown>; cabinet: Record<string, unknown>; remarques: string;
 };
 export type ResumeOrdonnance = {
-  ordonnance_id: string; cree_le: string; modifie_le: string; patient_nom: string; patient_age: string;
+  ordonnance_id: string; cree_le: string; modifie_le: string; patient_nom: string; patient_age: string; patient_poids?: string;
   date_ordonnance: string; probleme: string; profil: string; remarques: string;
 };
 export type Ordonnance = ResumeOrdonnance & { protocole: Record<string, unknown>; cabinet: Record<string, unknown> };
@@ -30,7 +30,7 @@ export function apiProtocoles(retour: () => void) {
     async enregistrer(f: FicheOrdonnance): Promise<ResumeOrdonnance> {
       const r = await supabase.rpc('staff_gw_ordonnance_enregistrer', {
         p_patient_nom: f.patient_nom, p_patient_age: f.patient_age, p_date: f.date, p_probleme: f.probleme,
-        p_profil: f.profil, p_protocole: f.protocole, p_cabinet: f.cabinet, p_remarques: f.remarques,
+        p_profil: f.profil, p_protocole: f.protocole, p_cabinet: f.cabinet, p_remarques: f.remarques, p_patient_poids: f.patient_poids ?? '',
       });
       lever(r.error);
       return r.data as ResumeOrdonnance;
@@ -45,10 +45,10 @@ export function apiProtocoles(retour: () => void) {
       lever(r.error);
       return (r.data ?? null) as Ordonnance | null;
     },
-    async modifier(id: string, modifieLe: string, c: { patient_nom: string; patient_age: string; date: string | null; remarques: string }): Promise<ResumeOrdonnance> {
+    async modifier(id: string, modifieLe: string, c: { patient_nom: string; patient_age: string; patient_poids?: string; date: string | null; remarques: string }): Promise<ResumeOrdonnance> {
       const r = await supabase.rpc('staff_gw_ordonnance_modifier', {
         p_ordonnance_id: id, p_modifie_le: modifieLe, p_patient_nom: c.patient_nom, p_patient_age: c.patient_age,
-        p_date: c.date, p_remarques: c.remarques,
+        p_date: c.date, p_remarques: c.remarques, p_patient_poids: c.patient_poids ?? null,
       });
       lever(r.error);
       return r.data as ResumeOrdonnance;
