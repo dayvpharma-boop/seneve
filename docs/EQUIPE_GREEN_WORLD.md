@@ -15,6 +15,15 @@ Page réservée aux administrateurs : `/admin/equipe-gw` (lien « Équipe Green 
 - **Mes bonus** : estimation en BV et en dollars (valeur du BV réglable, 0,8 $ au départ).
 - **Saisie des BV** : un champ par membre pour la période affichée ; seuls les chiffres changés sont envoyés ; vide ou 0 efface.
 
+## Espace membre (ajouté le 1er janvier 2027, soir)
+
+- L'administrateur relie une fiche au compte SÉNEVÉ du membre (fiche du membre > Espace membre > adresse e-mail ou numéro du compte). Un compte ne peut être relié qu'à une seule fiche.
+- Le membre trouve « Mon suivi Green World » dans Mes réglages (le lien n'apparaît que si une fiche est reliée à son compte), adresse `/mon-suivi-gw`.
+- Il y voit seulement sa fiche : rang, achats du mois et cumulés, total de son groupe, nombre de filleuls directs, ce qui lui manque pour le rang suivant, ses achats des 12 derniers mois. Jamais les noms des autres membres ni les bonus de l'administrateur.
+- Le résumé est calculé par la page de l'administrateur (période en cours) à chaque ouverture ou changement, et rangé dans `seneve.gw_equipe_resumes`. Le membre le lit par `seneve.gw_equipe_mon_suivi()`, qui ne renvoie que la fiche reliée à son propre compte. Aucune table n'a de droit direct.
+- Migration : `supabase/migrations/20270101220000_gw_equipe_espace_membre.sql`.
+- Retour en arrière de cette partie : `drop function seneve.gw_equipe_mon_suivi(), seneve.staff_gw_equipe_resumes_publier(jsonb), seneve.staff_gw_equipe_membre_delier(uuid), seneve.staff_gw_equipe_membre_lier(uuid,text); drop table seneve.gw_equipe_resumes; alter table seneve.gw_equipe_membres drop column auth_user_id;` puis remettre `seneve._gw_equipe_membre_json` de la migration 20270101200000.
+
 ## Règles appliquées (src/lib/equipe-gw.ts)
 
 - 1★ kit ; 2★ 80 BV personnels cumulés ; 3★ 250 ; 4★ à 8★ : 3 réseaux directs avec un (k-1)★ et CBV, ou 2 réseaux et CBV double, ou BV personnels cumulés (seuils de la brochure). Chaque rang suppose le précédent. Un rang n'est jamais retiré, et le « rang déjà atteint » saisi sert de plancher.
