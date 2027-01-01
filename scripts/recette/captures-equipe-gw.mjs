@@ -20,7 +20,7 @@ const etapes = [
   ['membres', async p => p.getByRole('button', {name: 'Membres'}).click()],
   ['arbre', async p => p.getByRole('button', {name: 'Arbre'}).click()],
   ['bonus', async p => { await p.getByRole('button', {name: 'Mes bonus'}).click(); await p.getByRole('button', {name: /Bonus indirect/}).click(); }],
-  ['fiche-membre', async p => { await p.getByRole('button', {name: 'Membres'}).click(); await p.getByText('Aline Exemple').click(); }],
+  ['fiche-membre', async p => { await p.getByRole('button', {name: 'Membres'}).click(); await p.getByRole('button', {name: /^Aline Exemple/}).first().click(); }],
   ['saisie', async p => p.getByRole('button', {name: /Saisir les BV/}).click()],
   ['nouveau-membre', async p => { await p.getByRole('button', {name: 'Membres'}).click(); await p.getByRole('button', {name: 'Ajouter'}).click(); }],
 ];
@@ -32,7 +32,7 @@ for (const [largeur, hauteur, nomTaille] of [[390, 844, 'telephone'], [1280, 900
   const p = await ctx.newPage();
   p.on('pageerror', x => erreurs.push(`${nom} ${nomTaille} ${mode} : ${x.message.slice(0, 200)}`));
   await p.goto('http://localhost:4181/seneve/admin/equipe-gw', {waitUntil: 'networkidle'});
-  await p.waitForTimeout(1200);
+  await p.waitForTimeout(3500);
   try { await faire(p); } catch (x) { erreurs.push(`${nom} : ${x.message.slice(0, 200)}`); }
   await p.waitForTimeout(600);
   await p.screenshot({path: path.join(sortie, `${nomTaille}-${mode}-${nom}.png`), fullPage: true});
