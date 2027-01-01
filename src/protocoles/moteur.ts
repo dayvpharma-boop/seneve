@@ -533,7 +533,7 @@ function drawPdf(rx, pat, cab, k) {
   header(true);
   font('bold', 13.5); doc.text('PROTOCOLE NATUREL', W / 2, y, {align: 'center'}); y += 7.5 * k;
   const pl = (lab, val, x, xe) => { font('bold', 10.5); doc.text(lab, x, y); const lw = doc.getTextWidth(lab) + 2; font('normal', 10.5); if (val) doc.text(val, x + lw, y, {maxWidth: xe - x - lw}); else { doc.setLineWidth(0.2); doc.line(x + lw, y + 0.8, xe, y + 0.8); } };
-  pl('Patient :', clean(pat.nom), L, L + 104); pl('Âge :', clean(pat.age) + (pat.age && /^\d+$/.test(pat.age.trim()) ? ' ans' : ''), L + 108, L + 136); pl('Date :', clean(pat.date), L + 140, R); y += 8 * k;
+  pl('Patient :', clean(pat.nom), L, L + 92); pl('Âge :', clean(pat.age) + (pat.age && /^\d+$/.test(pat.age.trim()) ? ' ans' : ''), L + 95, L + 121); pl('Date :', clean(pat.date) + (pat.date && pat.heure ? ' à ' + pat.heure : ''), L + 124, R); y += 8 * k;
   doc.setFillColor(238, 238, 238); doc.setDrawColor(0); doc.setLineWidth(0.3);
   font('bold', 11); const pls = doc.splitTextToSize(rx.problem + (rx.profile ? ' - ' + rx.profile : ''), CW - 8);
   font('normal', 10); const tls = rx.total ? doc.splitTextToSize('Durée totale du traitement : ' + rx.total, CW - 8) : [];
@@ -616,7 +616,7 @@ function bindPrint(id, getRx) {
       msg.className = 'warnp pmsg'; return;
     }
     if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger.'; return; }
-    const pat = {nom: $('pn-' + id).value, age: $('pa-' + id).value, date: $('pd-' + id).value, rem: $('pr-' + id).value};
+    const pat = {nom: $('pn-' + id).value, age: $('pa-' + id).value, date: $('pd-' + id).value, heure: heureFr(new Date()), rem: $('pr-' + id).value};
     let doc, rx;
     try { rx = getRx(); doc = makePdf(rx, pat, getCab()); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
     const fname = nomFichier(rx, pat);
@@ -661,6 +661,9 @@ function dateIso(t) {
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
   return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
 }
+/* « 16 h 13 », à l'heure du téléphone */
+const heureFr = d => { const t = d instanceof Date ? d : new Date(d); return d && !isNaN(t) ? t.getHours() + ' h ' + String(t.getMinutes()).padStart(2, '0') : ''; };
+const avecHeure = o => dateFr(o.date_ordonnance) + (heureFr(o.cree_le) ? ' à ' + heureFr(o.cree_le) : '');
 const dateFr = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
 
 /* ---------- Historique des ordonnances ---------- */
@@ -693,7 +696,7 @@ async function chargerListe(jeton) {
   let rows; try { rows = await api.lister(histQ); } catch (e) { if (jeton === vueJeton && $('h-list')) $('h-list').innerHTML = '<p class="warnp">' + erreurLecture + '</p>'; return; }
   if (jeton !== vueJeton || !$('h-list')) return;
   $('h-list').innerHTML = !rows.length ? '<p class="note">' + (histQ ? 'Aucune ordonnance pour « ' + esc(histQ) + ' ».' : 'Aucune ordonnance pour l’instant. Chaque ordonnance imprimée depuis un profil arrive ici.') + '</p>' :
-    '<div class="plist">' + rows.map(o => '<a class="pcard" href="#ordonnance/' + encodeURIComponent(o.ordonnance_id) + '"><span class="ico">' + esc((o.patient_nom || '?').trim().charAt(0).toUpperCase() || '?') + '</span><div><b>' + esc(o.patient_nom || 'Sans nom') + '</b><span>' + esc(o.probleme + (o.profil ? ' · ' + o.profil : '')) + '</span><span class="pdur">' + esc(dateFr(o.date_ordonnance) + (o.patient_age ? ' · ' + o.patient_age + ' ans' : '')) + '</span></div></a>').join('') + '</div>' +
+    '<div class="plist">' + rows.map(o => '<a class="pcard" href="#ordonnance/' + encodeURIComponent(o.ordonnance_id) + '"><span class="ico">' + esc((o.patient_nom || '?').trim().charAt(0).toUpperCase() || '?') + '</span><div><b>' + esc(o.patient_nom || 'Sans nom') + '</b><span>' + esc(o.probleme + (o.profil ? ' · ' + o.profil : '')) + '</span><span class="pdur">' + esc(avecHeure(o) + (o.patient_age ? ' · ' + o.patient_age + ' ans' : '')) + '</span></div></a>').join('') + '</div>' +
     (rows.length >= 200 ? '<p class="note">Seules les 200 plus récentes sont affichées : cherchez un nom pour les autres.</p>' : '');
 }
 function rxHtml(rx) {
@@ -709,7 +712,7 @@ async function viewOrdonnance(id) {
   if (jeton !== vueJeton || !$('o-box')) return;
   if (!o) { $('o-box').innerHTML = '<p class="lead">Cette ordonnance n’existe plus.</p><p><a href="#historique">Retour à l’historique</a></p>'; return; }
   let rec = o;
-  $('o-box').innerHTML = '<div class="hero"><div class="hico">' + esc((o.patient_nom || '?').charAt(0).toUpperCase()) + '</div><h2 class="vt">' + esc(o.patient_nom || 'Sans nom') + '</h2><p class="kicker">' + esc(o.probleme + (o.profil ? ' · ' + o.profil : '')) + '</p></div>' +
+  $('o-box').innerHTML = '<div class="hero"><div class="hico">' + esc((o.patient_nom || '?').charAt(0).toUpperCase()) + '</div><h2 class="vt">' + esc(o.patient_nom || 'Sans nom') + '</h2><p class="kicker">' + esc(o.probleme + (o.profil ? ' · ' + o.profil : '')) + '</p><p class="kicker">' + esc(avecHeure(o)) + '</p></div>' +
     '<section class="patient"><h3 class="ph">' + PRN + ' Fiche du patient</h3>' +
     '<label for="on">Nom du patient</label><input class="field" id="on" autocomplete="off" value="' + esc(o.patient_nom) + '">' +
     '<div class="row2"><div><label for="oa">Âge</label><input class="field" id="oa" inputmode="numeric" autocomplete="off" value="' + esc(o.patient_age) + '"></div>' +
@@ -720,10 +723,10 @@ async function viewOrdonnance(id) {
     '<p class="note pmsg" id="o-msg" role="status"></p><a class="btn ghost dl" id="o-dl" hidden>Télécharger l’ordonnance</a></section>' +
     (o.protocole && o.protocole.total ? '<section class="durbox"><div class="dl">Durée totale du traitement</div><div class="dv">' + esc(o.protocole.total) + '</div></section>' : '') +
     '<h3 class="pick">Protocole prescrit</h3>' + rxHtml(o.protocole) +
-    '<p class="note">Créée le ' + esc(new Date(o.cree_le).toLocaleString('fr-FR')) + '.</p>' +
+    '<p class="note">Ordonnance faite le ' + esc(avecHeure(o)) + '.</p>' +
     '<button class="link danger" type="button" id="o-del">Supprimer cette ordonnance</button>';
   const msg = $('o-msg');
-  const lirePat = () => ({nom: $('on').value, age: $('oa').value, date: dateFr($('od').value) || dateFr(rec.date_ordonnance), rem: $('or').value});
+  const lirePat = () => ({nom: $('on').value, age: $('oa').value, date: dateFr($('od').value) || dateFr(rec.date_ordonnance), heure: heureFr(rec.cree_le), rem: $('or').value});
   $('o-print').addEventListener('click', () => {
     msg.className = 'note pmsg';
     if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger.'; return; }

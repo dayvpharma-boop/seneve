@@ -313,3 +313,7 @@ nav.tabs a.on{color:var(--accent);font-weight:600}
 .patient .row2{gap:10px}
 .patient .btn.big{margin-top:6px}
 .patient .pmsg:empty{display:none}
+
+/* Défilement : le bas de chaque écran passe au-dessus de la barre d'onglets */
+main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+:host(.hasfab) main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
