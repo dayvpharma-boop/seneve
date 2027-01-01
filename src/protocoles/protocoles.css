@@ -317,3 +317,14 @@ nav.tabs a.on{color:var(--accent);font-weight:600}
 /* Défilement : le bas de chaque écran passe au-dessus de la barre d'onglets */
 main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 :host(.hasfab) main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+
+/* Produits ajoutés en plus du protocole */
+.extras{margin-top:6px}
+.extras .note{margin:2px 0 6px;font-size:13px}
+.xrow{border:1px solid var(--sep);border-radius:14px;padding:8px 10px 6px;margin:0 0 8px;background:var(--card)}
+.xrow .field{margin:0 0 6px;font-size:16px}
+.xsub{display:grid;grid-template-columns:1.5fr 1fr;gap:6px}
+.xdel{border:0;background:none;color:#b3261e;font:600 14px var(--police);padding:4px 0;cursor:pointer}
+.patient .btn.xadd{margin-top:0;min-height:44px;font-size:15px}
+.xwarn{margin:8px 0 0;font-size:14px}
+.xwarn ul{margin:4px 0 0;padding-left:18px}

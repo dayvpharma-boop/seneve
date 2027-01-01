@@ -557,6 +557,22 @@ function drawPdf(rx, pat, cab, k) {
     });
     y += 4 * k;
   });
+  const extra = Array.isArray(rx.extra) ? rx.extra.filter(e => e && e.p) : [];
+  if (extra.length) {
+    need(16 * k);
+    font('bold', 11); doc.text('Produits complémentaires', L, y, {maxWidth: CW}); y += 2 * k;
+    const xc = [{k: 'p', w: 0.42, t: 'Produit'}, {k: 'dose', w: 0.33, t: 'Dose et moment'}, {k: 'dur', w: 0.25, t: 'Durée'}];
+    let x = L; doc.setFillColor(225, 225, 225); doc.rect(L, y, CW, 5.4 * k, 'F'); font('bold', 8.8);
+    xc.forEach(c => { doc.text(c.t, x + 1.5, y + 3.9 * k); x += c.w * CW; }); y += 5.4 * k;
+    extra.forEach(r => {
+      const cells = xc.map((c, i) => { font(i === 0 ? 'bold' : 'normal', 9.3); return doc.splitTextToSize(clean(r[c.k] || ''), c.w * CW - 4); });
+      const h = (Math.max(...cells.map(c => c.length)) * 3.8 + 2) * k;
+      if (y + h > bottom) newPage();
+      let xx = L; cells.forEach((c, i) => { font(i === 0 ? 'bold' : 'normal', 9.3); c.forEach((line, li) => doc.text(line, xx + 1.5, y + (3.6 + li * 3.8) * k)); xx += xc[i].w * CW; });
+      y += h; doc.setLineWidth(0.15); doc.setDrawColor(150); doc.line(L, y, R, y); doc.setDrawColor(0);
+    });
+    y += 4 * k;
+  }
   if (rx.text.length) { need(10 * k); font('bold', 11); doc.text('Protocole', L, y); y += 4.5 * k; rx.text.forEach(t => { para(t, 9.8); y += 1 * k; }); y += 1.5 * k; }
   if (pat.rem) { need(10 * k); font('bold', 10.5); doc.text('Remarques du praticien', L, y); y += 4.5 * k; para(clean(pat.rem), 9.8); y += 2 * k; }
   if (rx.hygiene.length) { need(10 * k); font('bold', 10.5); doc.text('Conseils d’hygiène de vie', L, y); y += 4.5 * k; rx.hygiene.forEach(t => para('• ' + t, 9.2)); y += 2 * k; }
@@ -583,6 +599,8 @@ function printPanel(id) {
     '<div class="row2"><div><label for="pa-' + id + '">Âge</label><input class="field" id="pa-' + id + '" inputmode="numeric" autocomplete="off" placeholder="ans"></div>' +
     '<div><label for="pd-' + id + '">Date</label><input class="field" id="pd-' + id + '" value="' + today() + '"></div></div>' +
     '<label for="pr-' + id + '">Remarques (facultatif)</label><textarea class="field" id="pr-' + id + '" rows="2" placeholder="Une consigne en plus pour ce patient"></textarea>' +
+    '<div class="extras"><label>Produits ajoutés (facultatif)</label><p class="note">En plus du protocole : ils seront imprimés dans « Produits complémentaires ».</p><div class="xlist" id="pxl-' + id + '"></div>' +
+    '<button class="btn ghost xadd" type="button" id="pxa-' + id + '">+ Ajouter un produit</button><div class="warnp xwarn" id="pxw-' + id + '" role="status" hidden></div></div>' +
     '<button class="btn big" type="button" id="pg-' + id + '">' + PRN + '<span>Imprimer l’ordonnance</span></button>' +
     '<p class="note pmsg" id="pm-' + id + '" role="status"></p><a class="btn ghost dl" id="pl-' + id + '" hidden>Télécharger l’ordonnance</a></section>';
 }
@@ -603,7 +621,61 @@ function goPanel(id) {
   box.scrollIntoView({behavior: 'smooth', block: 'start'});
   box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
 }
+/* Produits ajoutés en plus du protocole */
+const catCourt = () => cat.map(c => c.short);
+function ligneExtra(id) {
+  const r = document.createElement('div'); r.className = 'xrow';
+  r.innerHTML = '<input class="field xp" list="gwcat-' + id + '" autocomplete="off" placeholder="Produit (catalogue ou autre)" aria-label="Produit">' +
+    '<div class="xsub"><input class="field xd" autocomplete="off" placeholder="Dose et moment" aria-label="Dose et moment"><input class="field xt" autocomplete="off" placeholder="Durée" aria-label="Durée"></div>' +
+    '<button class="xdel" type="button" aria-label="Retirer ce produit">Retirer</button>';
+  return r;
+}
+function lireExtras(id) {
+  const l = $('pxl-' + id); if (!l) return [];
+  return [...l.querySelectorAll('.xrow')].map(r => ({p: r.querySelector('.xp').value.trim(), dose: r.querySelector('.xd').value.trim(), dur: r.querySelector('.xt').value.trim()})).filter(e => e.p);
+}
+/* Groupes tirés des règles du catalogue (« Contiennent du ginseng : A, B… En prendre un seul ») */
+let groupesCache = null;
+function groupes() {
+  if (groupesCache) return groupesCache;
+  groupesCache = (D.catRules || []).map(r => {
+    const m = String(r).match(/^([^:]+):\s*(.+?)\.\s+(.+)$/); if (!m || !/cumuler|un seul|prudence/i.test(m[3])) return null;
+    const items = m[2].split(/,\s*/).map(t => norm(t.replace(/\s*\(.*?\)/g, ''))).filter(Boolean);
+    return items.length > 1 ? {nom: m[1].trim(), items, conseil: m[3].trim()} : null;
+  }).filter(Boolean);
+  return groupesCache;
+}
+const dansGroupe = (g, prod) => { const n = norm(String(prod).replace(/\s*\(.*?\)/g, '')); return n && g.items.some(it => n === it || n.startsWith(it + ' ') || it.startsWith(n + ' ')); };
+function rappelsExtras(rx, extras) {
+  const base = (rx && rx.steps || []).flatMap(st => (st.rows || []).map(r => r.p)).filter(Boolean);
+  const out = [];
+  extras.forEach((e, i) => {
+    const ne = norm(e.p.replace(/\s*\(.*?\)/g, ''));
+    if (base.some(b => norm(b.replace(/\s*\(.*?\)/g, '')) === ne) || extras.slice(0, i).some(o => norm(o.p) === norm(e.p))) { out.push(e.p + ' est déjà sur l’ordonnance.'); return; }
+    groupes().forEach(g => {
+      if (!dansGroupe(g, e.p)) return;
+      const autres = [...new Set(base.concat(extras.slice(0, i).map(o => o.p)).filter(b => dansGroupe(g, b)))];
+      if (autres.length) out.push(e.p + ' et ' + autres.join(', ') + ' : ' + g.nom.toLowerCase() + '. ' + g.conseil);
+    });
+  });
+  return out;
+}
+function bindExtras(id, getRx) {
+  const l = $('pxl-' + id), add = $('pxa-' + id), w = $('pxw-' + id); if (!l || !add) return;
+  if (!$('gwcat-' + id)) { const dl = document.createElement('datalist'); dl.id = 'gwcat-' + id; dl.innerHTML = cat.map(c => '<option value="' + esc(c.short) + '">' + esc(c.use || '') + '</option>').join(''); l.parentNode.append(dl); }
+  const maj = () => { let rx = null; try { rx = getRx(); } catch (e) {} const r = rappelsExtras(rx, lireExtras(id)); w.hidden = !r.length; w.innerHTML = r.length ? '<b>À vérifier</b><ul>' + r.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' : ''; };
+  add.addEventListener('click', () => { const r = ligneExtra(id); l.append(r); r.querySelector('.xp').focus(); });
+  l.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.xdel'); if (b) { b.closest('.xrow').remove(); maj(); } });
+  l.addEventListener('change', ev => {
+    const inp = ev.target; if (!inp.classList || !inp.classList.contains('xp')) return;
+    const c = cat.find(c => norm(c.short) === norm(inp.value)); const d = inp.closest('.xrow').querySelector('.xd');
+    if (c && !d.value.trim()) d.value = c.dose || '';
+    maj();
+  });
+  l.addEventListener('input', ev => { if (ev.target.classList && ev.target.classList.contains('xp')) maj(); });
+}
 function bindPrint(id, getRx) {
+  bindExtras(id, getRx);
   const b = $('pg-' + id); if (!b) return;
   let warnedName = false;
   $('pn-' + id).addEventListener('input', () => { warnedName = false; $('pn-' + id).classList.remove('need'); });
@@ -618,7 +690,7 @@ function bindPrint(id, getRx) {
     if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger.'; return; }
     const pat = {nom: $('pn-' + id).value, age: $('pa-' + id).value, date: $('pd-' + id).value, heure: heureFr(new Date()), rem: $('pr-' + id).value};
     let doc, rx;
-    try { rx = getRx(); doc = makePdf(rx, pat, getCab()); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
+    try { rx = Object.assign({}, getRx(), {extra: lireExtras(id)}); doc = makePdf(rx, pat, getCab()); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
     const fname = nomFichier(rx, pat);
     const ouvert = ouvrirPdf(doc, fname, link);
     msg.textContent = ouvert ? 'Ordonnance ouverte : choisissez Imprimer (ou Partager pour l’envoyer). ' : 'Appuyez sur « Télécharger l’ordonnance » pour l’ouvrir et l’imprimer. ';
@@ -626,7 +698,7 @@ function bindPrint(id, getRx) {
     /* Garder l'ordonnance dans l'historique (une seule fois pour la même fiche) */
     const cab = getCab();
     const fiche = {patient_nom: pat.nom.trim(), patient_age: pat.age.trim(), date: dateIso(pat.date), probleme: rx.problem, profil: rx.profile, protocole: rx, cabinet: cab, remarques: pat.rem.trim()};
-    const sig = JSON.stringify([fiche.patient_nom, fiche.patient_age, fiche.date, fiche.profil, fiche.remarques]);
+    const sig = JSON.stringify([fiche.patient_nom, fiche.patient_age, fiche.date, fiche.profil, fiche.remarques, rx.extra]);
     if (dejaGardees.has(sig)) { msg.append('Elle est déjà dans l’historique.'); return; }
     const garder = async () => {
       const suite = document.createElement('span'); suite.textContent = 'Enregistrement dans l’historique…'; msg.append(suite);
@@ -700,10 +772,12 @@ async function chargerListe(jeton) {
     (rows.length >= 200 ? '<p class="note">Seules les 200 plus récentes sont affichées : cherchez un nom pour les autres.</p>' : '');
 }
 function rxHtml(rx) {
+  const ex = Array.isArray(rx && rx.extra) ? rx.extra.filter(e => e && e.p) : [];
+  const exHtml = ex.length ? '<section class="notes"><h3>Produits complémentaires</h3><ul>' + ex.map(e => '<li><b>' + esc(e.p) + '</b>' + (e.dose ? ' : ' + esc(e.dose) : '') + (e.dur ? ' (' + esc(e.dur) + ')' : '') + '</li>').join('') + '</ul></section>' : '';
   const steps = Array.isArray(rx && rx.steps) ? rx.steps : [];
   return steps.map(st => '<section class="notes"><h3>' + esc(st.name) + (st.dur ? ' <span class="kicker">· ' + esc(st.dur) + '</span>' : '') + '</h3><ul>' +
     (st.rows || []).map(r => '<li><b>' + esc(r.p) + '</b>' + (r.dose ? ' : ' + esc(r.dose) : '') + (r.m ? ' (' + esc(r.m) + ')' : '') + '</li>').join('') + '</ul></section>').join('') +
-    ((rx && rx.text || []).length ? '<section class="notes">' + rx.text.map(t => '<p>' + esc(t) + '</p>').join('') + '</section>' : '');
+    ((rx && rx.text || []).length ? '<section class="notes">' + rx.text.map(t => '<p>' + esc(t) + '</p>').join('') + '</section>' : '') + exHtml;
 }
 async function viewOrdonnance(id) {
   const jeton = ++vueJeton;
