@@ -88,6 +88,7 @@ const Admin = lazy(() => import('@/routes/admin').then(m => ({ default: m.Admin 
 const SecuriteAdministrateur = lazy(() => import('@/routes/admin-securite').then(m => ({ default: m.SecuriteAdministrateur })));
 // Protocoles Green World et ordonnances du cabinet (1er janvier 2027) : réservé aux administrateurs, contrôlé par la base.
 const ProtocolesAdministrateur = lazy(() => import('@/routes/admin-protocoles').then(m => ({ default: m.ProtocolesAdministrateur })));
+const EquipeGreenWorld = lazy(() => import('@/routes/admin-equipe-gw').then(m => ({ default: m.EquipeGreenWorld })));
 const bible = () => import('@/routes/bible');
 const BibleAccueil = lazy(() => bible().then(m => ({ default: m.BibleAccueil })));
 const BibleLivres = lazy(() => bible().then(m => ({ default: m.BibleLivres })));
@@ -159,6 +160,7 @@ if (root) createRoot(root).render(
         <Route path="/admin" element={<Admin />} />
         <Route path="/admin/securite" element={<SecuriteAdministrateur />} />
         <Route path="/admin/protocoles" element={<ProtocolesAdministrateur />} />
+        <Route path="/admin/equipe-gw" element={<EquipeGreenWorld />} />
         <Route path="/coach" element={<Coach />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/progres" element={<Progres />} />

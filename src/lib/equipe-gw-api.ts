@@ -1,0 +1,75 @@
+/** Équipe Green World (administration) : appels aux fonctions de la base réservées aux administrateurs.
+ *  La base refuse tout appel d'un compte qui n'est pas administrateur (erreur 42501). */
+import { supabase } from '@/lib/supabase';
+import type { AchatGw, MembreGw } from '@/lib/equipe-gw';
+
+export type DonneesEquipeGw = { membres: MembreGw[]; achats: AchatGw[]; valeurBv: number };
+export type FicheMembreGw = Omit<MembreGw, 'membre_id' | 'cree_le' | 'modifie_le'>;
+
+const MESSAGES_CONNUS = [
+  'Cette fiche a été modifiée entre-temps. Recharge la page.',
+  'Ce parrain fait partie du groupe de ce membre : choisis quelqu’un au-dessus de lui.',
+  'Ce parrain n’existe plus. Recharge la page.',
+  'Ta propre fiche existe déjà.',
+  'Le nom du membre est obligatoire.',
+  'Ce membre a des filleuls : change d’abord leur parrain.',
+  'Un membre n’existe plus. Recharge la page.',
+  'BV invalide.',
+  'Valeur du BV invalide.',
+  'Accès réservé aux administrateurs.',
+];
+
+export class ErreurEquipe extends Error { constructor(message: string, readonly code?: string) { super(message); } }
+
+function lever(error: { message?: string; code?: string } | null): void {
+  if (!error) return;
+  const connu = MESSAGES_CONNUS.find(m => error.message?.includes(m));
+  throw new ErreurEquipe(connu ?? 'L’opération n’a pas abouti. Vérifie ta connexion et réessaie.', error.code);
+}
+
+const nombre = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+export function normaliserMembre(m: Record<string, unknown>): MembreGw {
+  return {
+    membre_id: String(m.membre_id), nom: String(m.nom ?? ''), telephone: String(m.telephone ?? ''),
+    code_distributeur: String(m.code_distributeur ?? ''), parrain_id: m.parrain_id ? String(m.parrain_id) : null,
+    date_entree: m.date_entree ? String(m.date_entree).slice(0, 10) : null, kit_achete: m.kit_achete !== false,
+    rang_initial: nombre(m.rang_initial), bv_initial: nombre(m.bv_initial), notes: String(m.notes ?? ''), est_moi: m.est_moi === true,
+    cree_le: m.cree_le ? String(m.cree_le) : undefined, modifie_le: m.modifie_le ? String(m.modifie_le) : undefined,
+  };
+}
+
+export const apiEquipeGw = {
+  async lire(): Promise<DonneesEquipeGw> {
+    const r = await supabase.rpc('staff_gw_equipe');
+    lever(r.error);
+    const d = (r.data ?? {}) as { membres?: Record<string, unknown>[]; achats?: { membre_id: string; periode: string; bv: unknown }[]; reglages?: { valeur_bv?: unknown } };
+    return {
+      membres: (d.membres ?? []).map(normaliserMembre),
+      achats: (d.achats ?? []).map(a => ({ membre_id: String(a.membre_id), periode: String(a.periode), bv: nombre(a.bv) })),
+      valeurBv: nombre(d.reglages?.valeur_bv) || 0.8,
+    };
+  },
+  async enregistrerMembre(id: string | null, modifieLe: string | null, f: FicheMembreGw): Promise<MembreGw> {
+    const r = await supabase.rpc('staff_gw_equipe_membre_enregistrer', {
+      p_membre_id: id, p_modifie_le: modifieLe, p_nom: f.nom, p_telephone: f.telephone, p_code_distributeur: f.code_distributeur,
+      p_parrain_id: f.parrain_id, p_date_entree: f.date_entree, p_kit_achete: f.kit_achete, p_rang_initial: f.rang_initial,
+      p_bv_initial: f.bv_initial, p_notes: f.notes, p_est_moi: f.est_moi,
+    });
+    lever(r.error);
+    return normaliserMembre(r.data as Record<string, unknown>);
+  },
+  async supprimerMembre(id: string): Promise<void> {
+    const r = await supabase.rpc('staff_gw_equipe_membre_supprimer', { p_membre_id: id });
+    lever(r.error);
+  },
+  /** periode « AAAA-MM » ; bv null ou 0 efface l'achat du mois. */
+  async enregistrerBv(periode: string, lignes: { membre_id: string; bv: number | null }[]): Promise<void> {
+    const r = await supabase.rpc('staff_gw_equipe_bv_enregistrer', { p_periode: `${periode}-01`, p_lignes: lignes });
+    lever(r.error);
+  },
+  async enregistrerValeurBv(valeur: number): Promise<void> {
+    const r = await supabase.rpc('staff_gw_equipe_reglages_enregistrer', { p_valeur_bv: valeur });
+    lever(r.error);
+  },
+};
