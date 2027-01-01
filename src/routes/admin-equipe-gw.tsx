@@ -139,7 +139,7 @@ function Equipe({ donnees, recharger }: { donnees: DonneesEquipeGw; recharger: (
 
 type Ctx = { res: ResultatPeriodeGw; parId: Map<string, MembreGw>; nom: (id: string | null) => string; periode: string; moi: MembreGw | null; ouvrir: (e: Ecran) => void };
 
-function Cadre({ children }: { children: ReactNode }) { return <div className="gwe" lang="fr"><div className="gwe-page">{children}</div></div>; }
+function Cadre({ children }: { children: ReactNode }) { return <div className="gwe" id="equipe-gw" lang="fr"><div className="gwe-page">{children}</div></div>; }
 
 function Rang({ r }: { r: number }) { return <span className={`gwe-rang r${Math.min(RANG_MAX, Math.max(0, r))}`}>{ETOILES(r)}</span>; }
 
@@ -151,8 +151,14 @@ function Progres({ valeur }: { valeur: number }) {
 const meilleureOption = (e: EtatMembreGw): OptionRangGw | null => e.prochain ? [...e.prochain.options].sort((a, b) => b.progression - a.progression)[0] ?? null : null;
 
 function texteManque(o: OptionRangGw): string {
-  const manques = o.criteres.filter(c => c.actuel + 1e-9 < c.requis).map(c => c.libelle.startsWith('Réseaux') ? `${c.requis - c.actuel} réseau${c.requis - c.actuel > 1 ? 'x' : ''} de plus` : c.libelle === 'Kit d’affaires' ? 'le kit d’affaires' : `${fmt(c.requis - c.actuel)} BV de plus (${c.libelle.toLowerCase()})`);
-  return manques.length ? `Manque : ${manques.join(', ')}` : 'Conditions remplies';
+  const manques = o.criteres.filter(c => c.actuel + 1e-9 < c.requis).map(c => {
+    const reste = c.requis - c.actuel;
+    if (c.libelle === 'Kit d’affaires') return 'le kit d’affaires';
+    if (c.libelle.startsWith('Réseaux')) return `${reste} réseau${reste > 1 ? 'x' : ''} ${c.libelle.slice(c.libelle.indexOf('avec'))} de plus`;
+    if (c.libelle === 'Volume cumulé du groupe') return `${fmt(reste)} BV de plus dans le groupe`;
+    return `${fmt(reste)} BV personnels de plus`;
+  });
+  return manques.length ? `Manque : ${manques.join(' et ')}` : 'Conditions remplies';
 }
 
 function texteAlerte(e: EtatMembreGw): string[] {
@@ -272,7 +278,7 @@ function Bonus({ ctx, valeurBv, enregistre }: { ctx: Ctx; valeurBv: number; enre
         </button>
         {ouvert === l.cle && <ul className="gwe-details">{l.details.length === 0 ? <li className="gwe-discret">Rien ce mois-ci.</li> : l.details.map(d => <li key={d.membre_id}><span>{ctx.nom(d.membre_id)} · {d.texte}</span><b>{fmt(d.bv)} BV</b></li>)}</ul>}
       </li>)}</ul>
-      <p className="gwe-discret">Pas compté ici : {b.horsCalcul.join(', ').toLowerCase()}.</p>
+      <p className="gwe-discret">Pas compté ici : {b.horsCalcul.join(', ')}.</p>
     </section>
     <section className="gwe-carte">
       <h2>Valeur du BV</h2>

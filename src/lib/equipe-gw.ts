@@ -58,6 +58,8 @@ export const DEPARTEMENT_BV = 2_000;
 const EPS = 1e-9;
 const atteint = (valeur: number, seuil: number) => valeur + EPS >= seuil;
 export const arrondir = (n: number) => Math.round(n * 100) / 100;
+/** Nombre écrit à la française (virgule), deux décimales au plus. */
+export const enFr = (n: number) => arrondir(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 
 // ---------- Périodes (clôture le 25) ----------
 
@@ -337,7 +339,7 @@ export function estimerBonus(r: ResultatPeriodeGw, valeurBv: number): BonusGw | 
 
   // 1. Bonus direct : % du rang sur tes achats personnels du mois.
   lignes.push({ cle: 'direct', libelle: `Bonus direct (${pct} %)`, bv: pct * moi.pbvMois / 100, estimation: false,
-    explication: `${pct} % de tes achats personnels du mois (${arrondir(moi.pbvMois)} BV).`, details: [] });
+    explication: `${pct} % de tes achats personnels du mois (${enFr(moi.pbvMois)} BV).`, details: [] });
 
   // 2. Bonus indirect : différence entre ton % et le plus haut % entre toi et l'acheteur (estimation).
   const indirect: LigneBonusGw['details'] = [];
@@ -348,7 +350,7 @@ export function estimerBonus(r: ResultatPeriodeGw, valeurBv: number): BonusGw | 
       const e = get(id);
       const m = Math.max(max, pourcentDirect(e.rang));
       const ecart = pct - m;
-      if (ecart > 0 && e.pbvMois > EPS) indirect.push({ membre_id: id, bv: ecart * e.pbvMois / 100, texte: `${ecart} % de ${arrondir(e.pbvMois)} BV` });
+      if (ecart > 0 && e.pbvMois > EPS) indirect.push({ membre_id: id, bv: ecart * e.pbvMois / 100, texte: `${ecart} % de ${enFr(e.pbvMois)} BV` });
       for (const f of e.filleuls) pile.push({ id: f, max: m });
     }
   }
@@ -363,7 +365,7 @@ export function estimerBonus(r: ResultatPeriodeGw, valeurBv: number): BonusGw | 
     let taux = 0;
     if (e.generation === 1) taux = R >= 3 ? 41 : R === 2 ? 20 : 0;
     else if (e.generation <= (PARRAINAGE_DERNIERE_GEN[R] ?? 0) && R >= 3) taux = 1;
-    if (taux > 0 && base > EPS) parr.push({ membre_id: e.membre_id, bv: taux * base / 100, texte: `${taux} % de ${arrondir(base)} BV (génération ${e.generation})` });
+    if (taux > 0 && base > EPS) parr.push({ membre_id: e.membre_id, bv: taux * base / 100, texte: `${taux} % de ${enFr(base)} BV (génération ${e.generation})` });
   }
   lignes.push({ cle: 'parrainage', libelle: 'Parrainage des nouveaux', bv: parr.reduce((s, d) => s + d.bv, 0), estimation: false,
     explication: 'Sur le premier achat d’un nouveau (jusqu’à 80 BV) : 20 % (2★) ou 41 % (3★ et plus) pour tes filleuls directs, puis 1 % par génération selon ton rang.', details: parr });
@@ -376,7 +378,7 @@ export function estimerBonus(r: ResultatPeriodeGw, valeurBv: number): BonusGw | 
     const departements = moi.filleuls.filter(id => get(id).gbvMois + EPS >= DEPARTEMENT_BV && get(id).rangMaxGroupe >= 3).length;
     const gbvOk = moi.gbvMois + EPS >= L.gbv;
     const depOk = R !== 6 || departements >= 1;
-    if (!gbvOk) leadExpl = `Ton GBV du mois (${arrondir(moi.gbvMois)} BV) est sous les ${L.gbv} BV demandés.`;
+    if (!gbvOk) leadExpl = `Ton GBV du mois (${enFr(moi.gbvMois)} BV) est sous les ${L.gbv} BV demandés.`;
     else if (!depOk) leadExpl = 'Il faut au moins un département éligible (réseau direct avec un 3★ et 2 000 BV dans le mois).';
     else {
       leadExpl = 'Estimation : SSD = membre de ton aval de rang égal ou supérieur au tien ; son GBV = BV du mois de son groupe jusqu’au SSD suivant.';
@@ -390,7 +392,7 @@ export function estimerBonus(r: ResultatPeriodeGw, valeurBv: number): BonusGw | 
         if (e.rang >= R) {
           g = gen + 1;
           const taux = L.generations[g - 1];
-          if (taux) { const v = gbvSsd(id); if (v > EPS) lead.push({ membre_id: id, bv: taux * v / 100, texte: `${taux} % de ${arrondir(v)} BV (génération ${g})` }); }
+          if (taux) { const v = gbvSsd(id); if (v > EPS) lead.push({ membre_id: id, bv: taux * v / 100, texte: `${taux} % de ${enFr(v)} BV (génération ${g})` }); }
         }
         for (const f of e.filleuls) pile.push({ id: f, gen: g });
       }
@@ -403,7 +405,7 @@ export function estimerBonus(r: ResultatPeriodeGw, valeurBv: number): BonusGw | 
   const totalBv = arrondir(lignes.reduce((s, l) => s + l.bv, 0));
   return {
     rang: R, minimumFait, pbvMois: moi.pbvMois, minimum, lignes, totalBv, valeurBv, totalDollars: arrondir(totalBv * valeurBv),
-    horsCalcul: ['Marge de vente au détail', 'Bonus d’honneur (Managers et plus)', 'Prix spéciaux (voyage, voiture, villa)', 'Écart TNBV'],
+    horsCalcul: ['la marge de vente au détail', 'le bonus d’honneur (Managers et plus)', 'les prix spéciaux (voyage, voiture, villa)', 'l’écart TNBV'],
   };
 }
 
