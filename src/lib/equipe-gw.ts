@@ -25,6 +25,8 @@ export type MembreGw = {
   /** Compte SÉNEVÉ relié (espace membre) et son adresse ou numéro, vus par l'administrateur seulement. */
   auth_user_id?: string | null;
   compte?: string | null;
+  /** Adresse ou numéro saisi, en attente d'un compte SÉNEVÉ (fiche pas encore reliée). */
+  compte_attendu?: string;
 };
 
 /** Achat personnel (PBV) d'un membre pour une période. periode : « AAAA-MM » (clôture le 25 de ce mois). */

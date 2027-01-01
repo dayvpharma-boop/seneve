@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import type { AchatGw, MembreGw, ResumeMembreGw } from '@/lib/equipe-gw';
 
 export type DonneesEquipeGw = { membres: MembreGw[]; achats: AchatGw[]; valeurBv: number };
-export type FicheMembreGw = Omit<MembreGw, 'membre_id' | 'cree_le' | 'modifie_le' | 'auth_user_id' | 'compte'>;
+export type FicheMembreGw = Omit<MembreGw, 'membre_id' | 'cree_le' | 'modifie_le' | 'auth_user_id' | 'compte' | 'compte_attendu'>;
 export type MonSuiviGw = { lie: false } | { lie: true; periode: string | null; resume: ResumeMembreGw | null; maj_le: string | null };
 
 const MESSAGES_CONNUS = [
@@ -45,6 +45,7 @@ export function normaliserMembre(m: Record<string, unknown>): MembreGw {
     rang_initial: nombre(m.rang_initial), bv_initial: nombre(m.bv_initial), notes: String(m.notes ?? ''), est_moi: m.est_moi === true,
     cree_le: m.cree_le ? String(m.cree_le) : undefined, modifie_le: m.modifie_le ? String(m.modifie_le) : undefined,
     auth_user_id: m.auth_user_id ? String(m.auth_user_id) : null, compte: m.compte ? String(m.compte) : null,
+    compte_attendu: m.compte_attendu ? String(m.compte_attendu) : '',
   };
 }
 
@@ -81,6 +82,18 @@ export const apiEquipeGw = {
     const r = await supabase.rpc('staff_gw_equipe_membre_lier', { p_membre_id: id, p_compte: compte });
     lever(r.error);
     return normaliserMembre(r.data as Record<string, unknown>);
+  },
+  /** Adresse ou numéro SÉNEVÉ de la fiche : relie tout de suite si le compte existe, sinon le garde en attente. Vide : efface l'attente. */
+  async compteAttendu(id: string, compte: string): Promise<MembreGw> {
+    const r = await supabase.rpc('staff_gw_equipe_compte_attendu', { p_membre_id: id, p_compte: compte });
+    lever(r.error);
+    return normaliserMembre(r.data as Record<string, unknown>);
+  },
+  /** Relie les fiches en attente dont le compte existe maintenant. Renvoie le nombre de fiches reliées. */
+  async rattacherAttendus(): Promise<number> {
+    const r = await supabase.rpc('staff_gw_equipe_rattacher_attendus');
+    lever(r.error);
+    return Number(r.data) || 0;
   },
   async delierCompte(id: string): Promise<MembreGw> {
     const r = await supabase.rpc('staff_gw_equipe_membre_delier', { p_membre_id: id });

@@ -91,6 +91,13 @@ function Equipe({ donnees, recharger }: { donnees: DonneesEquipeGw; recharger: (
   useEffect(() => { try { window.scrollTo?.({ top: 0 }); } catch { /* jsdom */ } }, [ecran, onglet]);
 
   const apres = async (message: string) => { await recharger(); setAnnonce(message); };
+  // Fiches en attente d'un compte : reliées à l'ouverture si le compte existe maintenant (adresse ou numéro confirmé).
+  const rattachementFait = useRef(false);
+  useEffect(() => {
+    if (rattachementFait.current || !membres.some(m => !m.auth_user_id && m.compte_attendu)) return;
+    rattachementFait.current = true;
+    apiEquipeGw.rattacherAttendus().then(n => { if (n > 0) void apres(n > 1 ? `${n} fiches viennent d’être reliées à leur compte.` : 'Une fiche vient d’être reliée à son compte.'); }, () => undefined);
+  }, [membres]); // eslint-disable-line react-hooks/exhaustive-deps
   // Espace membre : chaque fiche reliée à un compte reçoit son résumé de la période en cours (sans les autres fiches ni tes bonus).
   const [publication, setPublication] = useState<'ok' | 'erreur'>('ok');
   useEffect(() => {
@@ -107,10 +114,10 @@ function Equipe({ donnees, recharger }: { donnees: DonneesEquipeGw; recharger: (
   if (ecran?.type === 'fiche') {
     return <Cadre><FicheMembre membres={membres} id={ecran.id} moi={ecran.moi === true} parrainDefaut={ecran.parrain ?? null}
       fermer={() => setEcran(ecran.id ? { type: 'detail', id: ecran.id } : null)}
-      enregistre={async (m, nouveau) => { await apres(nouveau ? `${m.nom} ajouté.` : 'Fiche enregistrée.'); setEcran(m.est_moi ? null : { type: 'detail', id: m.membre_id }); }} /></Cadre>;
+      enregistre={async (m, nouveau, message) => { await apres(message ?? (nouveau ? `${m.nom} ajouté.` : 'Fiche enregistrée.')); setEcran(m.est_moi ? null : { type: 'detail', id: m.membre_id }); }} /></Cadre>;
   }
   if (ecran?.type === 'detail' && parId.has(ecran.id)) {
-    return <Cadre><DetailMembre ctx={ctx} id={ecran.id} achats={achats} fermer={() => setEcran(null)} change={apres}
+    return <Cadre>{annonce && <p className="gwe-annonce" role="status">{annonce}</p>}<DetailMembre ctx={ctx} id={ecran.id} achats={achats} fermer={() => setEcran(null)} change={apres}
       supprime={async () => { await apres('Membre supprimé.'); setEcran(null); }} /></Cadre>;
   }
   if (ecran?.type === 'saisie') {
@@ -312,6 +319,7 @@ function CompteMembre({ m, change }: { m: MembreGw; change: (message: string) =>
       <p className="gwe-discret">Dans SÉNEVÉ : Mes réglages, puis Mon suivi Green World.</p>
       <button type="button" className="gwe-bouton-second" disabled={envoi} onClick={() => void agir()}>{envoi ? 'Un instant…' : 'Retirer le lien'}</button>
     </> : <form className="gwe-fiche" onSubmit={agir} noValidate>
+      {m.compte_attendu && <p className="gwe-annonce">En attente du compte <strong>{m.compte_attendu}</strong> : la fiche se reliera dès que ce compte existera dans SÉNEVÉ.</p>}
       <p className="gwe-discret">Relie cette fiche au compte SÉNEVÉ de {m.est_moi ? 'ton choix' : 'ce membre'} pour qu’il voie son rang et ce qui lui manque, sans voir les autres ni tes bonus.</p>
       <label><span>Adresse e-mail ou numéro de son compte SÉNEVÉ</span><input value={saisie} onChange={e => setSaisie(e.target.value)} autoComplete="off" inputMode="email" /></label>
       <button type="submit" className="gwe-bouton" disabled={envoi}>{envoi ? 'Un instant…' : 'Relier'}</button>
@@ -376,13 +384,13 @@ function descendants(membres: MembreGw[], id: string): Set<string> {
   return d;
 }
 
-function FicheMembre({ membres, id, moi, parrainDefaut, fermer, enregistre }: { membres: MembreGw[]; id: string | null; moi: boolean; parrainDefaut: string | null; fermer: () => void; enregistre: (m: MembreGw, nouveau: boolean) => Promise<void> }) {
+function FicheMembre({ membres, id, moi, parrainDefaut, fermer, enregistre }: { membres: MembreGw[]; id: string | null; moi: boolean; parrainDefaut: string | null; fermer: () => void; enregistre: (m: MembreGw, nouveau: boolean, message?: string) => Promise<void> }) {
   const existant = id ? membres.find(m => m.membre_id === id) ?? null : null;
   const estMoi = existant ? existant.est_moi : moi;
   const [f, setF] = useState(() => ({
     nom: existant?.nom ?? (estMoi ? 'Justin Tshims' : ''), telephone: existant?.telephone ?? '', code_distributeur: existant?.code_distributeur ?? '',
     parrain_id: existant ? existant.parrain_id ?? '' : parrainDefaut ?? '', date_entree: existant?.date_entree ?? (estMoi ? '' : new Date().toLocaleDateString('sv-SE')),
-    kit_achete: existant?.kit_achete ?? true, rang_initial: String(existant?.rang_initial ?? 0), bv_initial: existant?.bv_initial ? String(existant.bv_initial).replace('.', ',') : '', notes: existant?.notes ?? '',
+    kit_achete: existant?.kit_achete ?? true, rang_initial: String(existant?.rang_initial ?? 0), bv_initial: existant?.bv_initial ? String(existant.bv_initial).replace('.', ',') : '', notes: existant?.notes ?? '', compte: existant?.compte_attendu ?? '',
   }));
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
@@ -398,7 +406,17 @@ function FicheMembre({ membres, id, moi, parrainDefaut, fermer, enregistre }: { 
     const fiche: FicheMembreGw = { nom: f.nom.trim(), telephone: f.telephone.trim(), code_distributeur: f.code_distributeur.trim(), parrain_id: estMoi ? null : f.parrain_id || null,
       date_entree: f.date_entree || null, kit_achete: f.kit_achete, rang_initial: Number(f.rang_initial) || 0, bv_initial: bv, notes: f.notes.trim(), est_moi: estMoi };
     setEnvoi(true);
-    try { const m = await apiEquipeGw.enregistrerMembre(id, existant?.modifie_le ?? null, fiche); await enregistre(m, !id); }
+    try {
+      const m = await apiEquipeGw.enregistrerMembre(id, existant?.modifie_le ?? null, fiche);
+      // Compte SÉNEVÉ : relié tout de suite s'il existe, sinon gardé en attente (fiche pas encore reliée seulement).
+      const compte = f.compte.trim();
+      if (m.auth_user_id || compte === (existant?.compte_attendu ?? '')) { await enregistre(m, !id); return; }
+      try {
+        const c = await apiEquipeGw.compteAttendu(m.membre_id, compte);
+        const base = !id ? `${m.nom} ajouté.` : 'Fiche enregistrée.';
+        await enregistre(c, !id, c.auth_user_id ? `${base} Relié à son compte SÉNEVÉ : il voit déjà sa fiche.` : compte ? `${base} Sa fiche se reliera dès qu’il aura un compte SÉNEVÉ avec cette adresse ou ce numéro.` : base);
+      } catch (e) { await enregistre(m, !id, `Fiche enregistrée, mais pas reliée : ${(e as Error).message}`); }
+    }
     catch (e) { setErreur((e as Error).message); }
     finally { setEnvoi(false); }
   };
@@ -409,6 +427,7 @@ function FicheMembre({ membres, id, moi, parrainDefaut, fermer, enregistre }: { 
       <label><span>Nom complet</span><input required value={f.nom} onChange={e => maj('nom', e.target.value)} maxLength={120} autoComplete="off" /></label>
       <label><span>Téléphone</span><input type="tel" value={f.telephone} onChange={e => maj('telephone', e.target.value)} maxLength={40} autoComplete="off" /></label>
       <label><span>Code distributeur Green World</span><input value={f.code_distributeur} onChange={e => maj('code_distributeur', e.target.value)} maxLength={40} autoComplete="off" /></label>
+      {!existant?.auth_user_id && <label><span>E-mail ou numéro SÉNEVÉ (facultatif)</span><input value={f.compte} onChange={e => maj('compte', e.target.value)} maxLength={120} autoComplete="off" inputMode="email" /><small className="gwe-discret">{estMoi ? 'Pour voir ta propre fiche dans ton espace membre.' : 'Il verra seulement sa fiche. S’il n’a pas encore de compte, la fiche se reliera dès qu’il en créera un avec cette adresse ou ce numéro.'}</small></label>}
       {!estMoi && <label><span>Parrain</span><select value={f.parrain_id} onChange={e => maj('parrain_id', e.target.value)}>
         <option value="">{moiNom ? `${moiNom} (toi)` : 'Toi'}</option>
         {parrains.map(p => <option key={p.membre_id} value={p.membre_id}>{p.nom}</option>)}

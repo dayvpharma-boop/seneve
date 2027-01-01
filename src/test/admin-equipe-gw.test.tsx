@@ -11,6 +11,8 @@ vi.mock('@/lib/supabase',()=>({supabase:{rpc:async(nom:string,args?:Record<strin
   if(nom==='staff_gw_equipe')return{data:m.donnees,error:null};
   if(nom==='staff_gw_equipe_membre_enregistrer'){const a=args!;const f={membre_id:a.p_membre_id??'nouveau-'+m.donnees.membres.length,modifie_le:'2027-01-01T00:00:00Z',nom:a.p_nom,telephone:a.p_telephone,code_distributeur:a.p_code_distributeur,parrain_id:a.p_parrain_id,date_entree:a.p_date_entree,kit_achete:a.p_kit_achete,rang_initial:a.p_rang_initial,bv_initial:a.p_bv_initial,notes:a.p_notes,est_moi:a.p_est_moi};m.donnees.membres=[...m.donnees.membres.filter(x=>x.membre_id!==f.membre_id),f];return{data:f,error:null};}
   if(nom==='staff_gw_equipe_membre_lier'){const x=m.donnees.membres.find(y=>y.membre_id===args!.p_membre_id)!;x.auth_user_id='compte-fictif';x.compte=args!.p_compte;return{data:x,error:null};}
+  if(nom==='staff_gw_equipe_compte_attendu'){const x=m.donnees.membres.find(y=>y.membre_id===args!.p_membre_id)!;const c=String(args!.p_compte);if(c.includes('existe')){x.auth_user_id='compte-fictif';x.compte=c;x.compte_attendu='';}else{x.compte_attendu=c;}return{data:x,error:null};}
+  if(nom==='staff_gw_equipe_rattacher_attendus')return{data:0,error:null};
   if(nom==='staff_gw_equipe_resumes_publier')return{data:(args!.p_resumes as unknown[]).length,error:null};
   if(nom==='staff_gw_equipe_bv_enregistrer'){const l=args!.p_lignes as {membre_id:string;bv:number|null}[];for(const x of l){m.donnees.achats=m.donnees.achats.filter(a=>!(a.membre_id===x.membre_id&&a.periode===P));if(x.bv)m.donnees.achats.push({membre_id:x.membre_id,periode:P,bv:x.bv});}return{data:l.length,error:null};}
   return{data:null,error:null};},
@@ -62,3 +64,20 @@ it('relier une fiche à un compte, puis ne publier que le résumé de cette fich
  expect(envoi.map(x=>x.membre_id)).toEqual(['a']);
  const texte=JSON.stringify(envoi);expect(texte).toContain('Alice Fictive');for(const interdit of ['Bruno','Moi Fictif','bonus'])expect(texte).not.toContain(interdit);
 });
+it('nouveau membre avec un compte SÉNEVÉ qui existe : relié tout de suite',async()=>{ouvrir();fireEvent.click(await screen.findByRole('button',{name:'Membres'}));fireEvent.click(screen.getByRole('button',{name:'Ajouter'}));
+ fireEvent.change(screen.getByLabelText('Nom complet'),{target:{value:'Chloé Fictive'}});
+ fireEvent.change(screen.getByLabelText(/E-mail ou numéro SÉNEVÉ/),{target:{value:'chloe-existe@exemple.invalid'}});
+ fireEvent.click(screen.getByRole('button',{name:'Enregistrer'}));
+ await waitFor(()=>expect(m.appels.find(a=>a.nom==='staff_gw_equipe_compte_attendu')?.args).toEqual({p_membre_id:'nouveau-3',p_compte:'chloe-existe@exemple.invalid'}));
+ expect(await screen.findByText(/Relié à son compte SÉNEVÉ/)).toBeInTheDocument();});
+it('nouveau membre sans compte encore : la fiche attend son compte',async()=>{ouvrir();fireEvent.click(await screen.findByRole('button',{name:'Membres'}));fireEvent.click(screen.getByRole('button',{name:'Ajouter'}));
+ fireEvent.change(screen.getByLabelText('Nom complet'),{target:{value:'Denis Fictif'}});
+ fireEvent.change(screen.getByLabelText(/E-mail ou numéro SÉNEVÉ/),{target:{value:'+243 800 000 001'}});
+ fireEvent.click(screen.getByRole('button',{name:'Enregistrer'}));
+ expect(await screen.findByText(/se reliera dès qu’il aura un compte/)).toBeInTheDocument();
+ expect(await screen.findByText(/En attente du compte/)).toBeInTheDocument();});
+it('sans saisie, aucun appel pour le compte',async()=>{ouvrir();fireEvent.click(await screen.findByRole('button',{name:'Membres'}));fireEvent.click(screen.getByRole('button',{name:'Ajouter'}));
+ fireEvent.change(screen.getByLabelText('Nom complet'),{target:{value:'Eva Fictive'}});fireEvent.click(screen.getByRole('button',{name:'Enregistrer'}));
+ expect(await screen.findByText('Eva Fictive ajouté.')).toBeInTheDocument();expect(m.appels.some(a=>a.nom==='staff_gw_equipe_compte_attendu')).toBe(false);});
+it('à l’ouverture, les fiches en attente sont rattachées',async()=>{(m.donnees.membres[1] as Record<string,unknown>).compte_attendu='alice@exemple.invalid';ouvrir();await screen.findByRole('button',{name:'Ce mois'});
+ await waitFor(()=>expect(m.appels.some(a=>a.nom==='staff_gw_equipe_rattacher_attendus')).toBe(true));});
