@@ -28,7 +28,7 @@ it('sans ta fiche, la page propose de la créer',async()=>{m.donnees={membres:[]
  const nom=screen.getByLabelText('Nom complet') as HTMLInputElement;expect(nom.value).toBe('Justin Tshims');expect(screen.queryByLabelText('Parrain')).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Enregistrer'}));await waitFor(()=>expect(m.appels.some(a=>a.nom==='staff_gw_equipe_membre_enregistrer'&&a.args?.p_est_moi===true&&a.args?.p_parrain_id===null)).toBe(true));});
 it('l’administrateur voit le mois, les membres, l’arbre et ses bonus estimés',async()=>{ouvrir();
- expect(await screen.findByRole('heading',{name:'Équipe Green World'})).toBeInTheDocument();
+ expect(await screen.findByRole('button',{name:'Ce mois'})).toBeInTheDocument();expect(screen.getByRole('heading',{name:'Équipe Green World'})).toBeInTheDocument();
  expect(screen.getByText('60 BV')).toBeInTheDocument();// volume de l'équipe sans toi
  expect(screen.getByText('1 sur 2')).toBeInTheDocument();// membres actifs
  fireEvent.click(screen.getByRole('button',{name:'Membres'}));expect(await screen.findByText('Alice Fictive')).toBeInTheDocument();
