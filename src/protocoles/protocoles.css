@@ -250,3 +250,66 @@ nav.tabs a.on{color:var(--accent);font-weight:600}
 .hsearch .field{flex:1;margin:0}
 .hsearch .btn{margin:0;width:auto;flex:none}
 .patient .btn.ghost{margin-top:8px}
+
+/* Couleurs adoucies (1er janvier 2027, demande du Dr Justin : « trop vif », « plus ambiant »).
+   Teintes pâles à la place des aplats et dégradés pleins ; le rouge d'urgence reste lisible sans agresser. */
+:host{--accent:#6a60d6;--accent-txt:#4f46b8;--doux-f:16%;--doux-base:#fff;--doux-t:#000;--doux-tm:58%}
+:host([data-apparence=sombre]){--accent:#8a82e6;--accent-txt:#b4aef0;--doux-f:18%;--doux-base:#1c1c1e;--doux-t:#fff;--doux-tm:62%}
+.tile,.hero,.qchips button,.chip,.tiles.two .tile .ico,.pcard .ico{
+  --fond-doux:color-mix(in srgb,var(--c1) var(--doux-f),var(--doux-base));
+  --texte-doux:color-mix(in srgb,var(--c2) var(--doux-tm),var(--doux-t))}
+:host([data-apparence=sombre]) .tile,:host([data-apparence=sombre]) .hero,:host([data-apparence=sombre]) .qchips button,:host([data-apparence=sombre]) .chip,:host([data-apparence=sombre]) .pcard .ico,:host([data-apparence=sombre]) .tiles.two .tile .ico{
+  --texte-doux:color-mix(in srgb,var(--c1) var(--doux-tm),var(--doux-t))}
+.tile{background:var(--fond-doux);color:var(--texte-doux);box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--c1) 22%,transparent)}
+.tile::after{background:color-mix(in srgb,var(--c1) 12%,transparent)}
+.tile .ico{background:color-mix(in srgb,var(--c1) 28%,var(--doux-base));box-shadow:none;color:var(--texte-doux)}
+.tile b{text-shadow:none;color:var(--label)}
+.tile span{color:var(--sec)}
+.tiles.two .tile{border:0}
+.tiles.two .tile .ico,.pcard .ico{background:var(--fond-doux);color:var(--texte-doux);box-shadow:none;border:1px solid color-mix(in srgb,var(--c1) 30%,transparent)}
+.qchips button,.chip{background:var(--fond-doux);color:var(--texte-doux);box-shadow:none;border:1px solid color-mix(in srgb,var(--c1) 30%,transparent)}
+.hero{background:var(--fond-doux);color:var(--label);box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--c1) 20%,transparent)}
+.hero::after{background:color-mix(in srgb,var(--c1) 14%,transparent)}
+.hero .crumb a{color:var(--texte-doux)}
+.hero .vt{color:var(--label)}
+.hero .kicker{color:var(--sec)}
+.hero .hico{background:color-mix(in srgb,var(--c1) 30%,var(--doux-base));color:var(--texte-doux);box-shadow:none}
+.pick,main>h3,.notes h3,.composed h3{color:color-mix(in srgb,var(--tc) 70%,var(--sec))}
+.step{background:color-mix(in srgb,var(--s1) 6%,var(--card));box-shadow:var(--shadow)}
+.sh{background:color-mix(in srgb,var(--s1) 18%,var(--card));color:var(--label)}
+.sh h3{color:color-mix(in srgb,var(--s2) 70%,var(--label))}
+:host([data-apparence=sombre]) .sh h3{color:color-mix(in srgb,var(--s1) 70%,#fff)}
+.sh .sub{color:var(--sec)}
+.durbox{background:color-mix(in srgb,#8f84ff 14%,var(--card));color:var(--label);box-shadow:var(--shadow);border:1px solid color-mix(in srgb,#8f84ff 25%,transparent)}
+.durbox .dv{color:var(--greent)}
+.durbox .dc,.durbox .dl{opacity:1;color:var(--sec)}
+.btn.big,.fab{background:var(--accent);box-shadow:0 4px 12px rgba(80,70,180,.22)}
+:host([data-apparence=sombre]) .btn:not(.ghost){background:var(--accent);color:#111}
+:host([data-apparence=sombre]) .go,:host([data-apparence=sombre]) .btn.big,:host([data-apparence=sombre]) .fab{color:#111}
+/* Bandeau d'urgence : fond rouge pâle, texte rouge foncé, texte sur toute la largeur */
+.urg{display:block;position:relative;padding:12px 14px 12px 46px;background:#fdeceb;color:#8e1b1b;border:1px solid #f3c2bf;box-shadow:none}
+.urg::before{position:absolute;left:14px;top:12px;width:22px;height:22px;display:grid;background:#e5534b;color:#fff;font-size:13px}
+.urg b{color:#a11d1d}
+:host([data-apparence=sombre]) .urg{background:#2e1a1b;color:#f4b8b3;border-color:#5a2b2c}
+:host([data-apparence=sombre]) .urg b{color:#ffcdc8}
+.alert{border:1px solid color-mix(in srgb,var(--red) 45%,transparent)}
+.alert h3::before{background:#e5534b}
+/* Profils : une carte par profil, bien séparées */
+.plist{background:none;box-shadow:none;border-radius:0;overflow:visible;display:grid;gap:12px}
+.plist .pcard{background:var(--card);border-radius:18px;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid var(--sep);padding:14px 36px 14px 14px;align-items:flex-start}
+.plist .pcard+.pcard::before{display:none}
+.plist .pcard .ico{margin-top:2px}
+.plist .pcard b{font-weight:700;font-size:17px;margin-bottom:2px}
+.plist .pcard>div{gap:4px}
+.pcard .pdur{color:color-mix(in srgb,var(--greent) 80%,var(--sec))}
+
+/* Fiche « Ordonnance à imprimer » : champs alignés, moins de vide */
+.patient{padding:14px 14px 14px;border-width:1.5px;border-color:color-mix(in srgb,var(--accent) 45%,var(--sep))}
+.patient .ph{margin-bottom:2px}
+.patient .note{margin:2px 0 4px}
+.patient label{margin-top:6px}
+.patient .field{display:block;width:100%;max-width:100%;margin:5px 0 8px}
+.patient textarea.field{min-height:74px;height:auto;resize:vertical;line-height:1.4;font-size:16px;border-radius:12px;field-sizing:fixed;white-space:pre-wrap;overflow:auto}
+.patient .row2{gap:10px}
+.patient .btn.big{margin-top:6px}
+.patient .pmsg:empty{display:none}
