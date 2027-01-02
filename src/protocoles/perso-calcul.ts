@@ -33,7 +33,7 @@ export function heuresParDefaut(n: number): string[] {
     1: ['07:00'], 2: ['07:00', '19:00'], 3: ['07:00', '13:00', '19:00'], 4: ['07:00', '12:00', '17:00', '21:00'],
     5: ['07:00', '10:00', '13:00', '17:00', '21:00'], 6: ['06:00', '09:00', '12:00', '15:00', '18:00', '21:00'],
   };
-  return (H[Math.min(6, Math.max(1, Math.round(n) || 1))] || H[1]).slice();
+  return (H[Math.min(6, Math.max(1, Math.round(n) || 1))] ?? ['07:00']).slice();
 }
 
 const nombre = (v: unknown, def: number) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : def; };
@@ -48,7 +48,7 @@ export function protocoleVierge(): ProtocolePerso {
 
 /** « 60 gélules », « 1 sachet », « 0,5 cuillère » */
 export function quantite(n: number, forme: string): string {
-  const f = FORMES.find(x => x[0] === forme) || FORMES[FORMES.length - 1];
+  const f = FORMES.find(x => x[0] === forme) ?? ['unites', 'unité', 'unités'];
   const t = Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace('.', ',');
   return t + ' ' + (n > 1 ? f[2] : f[1]);
 }

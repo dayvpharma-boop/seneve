@@ -28,7 +28,7 @@ it('calcule doses, heures, jours et boîtes d’un produit',()=>{
 });
 it('additionne les étapes et multiplie par le nombre de cures',()=>{
  const pr=protocoleVierge();expect(pr.etapes.map(e=>e.titre)).toEqual(['Détox','Attaque','Consolidation','Entretien']);
- pr.cures=2;pr.etapes[0].lignes.push({produitId:'p1'});pr.etapes[1].lignes.push({produitId:'p1',prisesParJour:3});pr.etapes[2].lignes.push({produitId:'absent',nom:'Ancien'});
+ pr.cures=2;const [e1,e2,e3]=pr.etapes;e1!.lignes.push({produitId:'p1'});e2!.lignes.push({produitId:'p1',prisesParJour:3});e3!.lignes.push({produitId:'absent',nom:'Ancien'});
  const b=bilan(pr,[p]);
  // (56 + 180) x 2 = 472 gélules = 8 boîtes de 60
  expect(b.produits).toEqual([expect.objectContaining({nom:'Gélule fictive',unites:472,boites:8})]);
@@ -54,7 +54,7 @@ it('le protocole vierge a ses étapes titrées et calcule les boîtes du produit
  const envoi=m.appels.find(a=>a.nom==='staff_gw_protocole_perso_enregistrer')!.args;
  expect(envoi.p_nom).toBe('Ulcère fictif');expect(envoi.p_protocole_id).toBeNull();
  expect(JSON.stringify(envoi.p_donnees)).not.toContain('_ouvert');
- expect((envoi.p_donnees as {etapes:{lignes:unknown[]}[]}).etapes[0].lignes).toHaveLength(1);
+ expect((envoi.p_donnees as {etapes:{lignes:unknown[]}[]}).etapes[0]?.lignes).toHaveLength(1);
 });
 it('l’accueil montre le protocole vierge à côté des protocoles Green World',async()=>{
  render(<MemoryRouter><ProtocolesAdministrateur/></MemoryRouter>);
