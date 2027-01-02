@@ -1,6 +1,6 @@
 # Protocoles Green World et ordonnances (1er janvier 2027)
 
-Page réservée aux administrateurs : `/admin/protocoles` (liens « Protocoles Green World » dans le menu de l'administration, ordinateur et téléphone, affichés aux administrateurs seulement).
+Page réservée aux administrateurs : `/admin/protocoles` (liens « Protocoles Bethesda », nom depuis le 2 janvier 2027, dans le menu de l'administration, ordinateur et téléphone, affichés aux administrateurs seulement).
 
 ## Protection
 
@@ -31,3 +31,12 @@ Sans l'étape 2, la page affiche « Les protocoles ne sont pas encore installés
 
 ## Poids du patient (1er janvier 2027)
 Migration `20270101210000_gw_ordonnances_poids.sql` : colonne `patient_poids` (texte, vide par défaut), reprise du poids déjà gardé dans `protocole.poids`, et paramètre `p_patient_poids` ajouté à `staff_gw_ordonnance_enregistrer` et `staff_gw_ordonnance_modifier` (avec une valeur par défaut, donc les anciens appels marchent encore). Retour en arrière : recréer les deux fonctions sans ce paramètre, puis `alter table seneve.gw_ordonnances drop column patient_poids;`.
+
+## Protocoles du cabinet (2 janvier 2027)
+Nom de la page : « Protocoles Bethesda ». Les protocoles Green World ne changent pas.
+- **Mes produits** (`#mes-produits`, `#produit/<id>`) : nom, forme, contenu d'une boîte, quantité par prise, prises par jour, heures, jours de la semaine, moment ; reprise possible d'un produit du catalogue (dose de la fiche lue, à vérifier).
+- **Protocole vierge** (`#mon-protocole/nouveau`) : étapes Détox 14 j, Attaque 30 j, Consolidation 30 j, Entretien 30 j (titres et durées modifiables, étapes ajoutées ou retirées). Chaque produit choisi donne sa dose, ses heures, ses jours et ses boîtes ; réglages modifiables pour une étape seulement. « Boîtes à prévoir » additionne les étapes et multiplie par le nombre de cures (une cure = tout le protocole).
+- Calculs dans `src/protocoles/perso-calcul.ts` : jours de prise = durée × jours cochés / 7 (arrondi au-dessus) ; boîtes = unités / contenu d'une boîte (arrondi au-dessus).
+- Impression et historique comme les autres ordonnances (`protocole.perso = true`, section « Boîtes à prévoir » au PDF).
+- Base : migration `20270102120000_gw_protocoles_perso.sql`, tables `seneve.gw_produits_perso` et `seneve.gw_protocoles_perso` (RLS, aucun droit direct), fonctions `staff_gw_perso`, `staff_gw_produit_perso_enregistrer/_supprimer`, `staff_gw_protocole_perso_enregistrer/_supprimer` (rôle administrateur vérifié).
+- Retour en arrière : `drop function seneve.staff_gw_perso(), seneve.staff_gw_produit_perso_enregistrer(uuid,timestamptz,text,jsonb), seneve.staff_gw_produit_perso_supprimer(uuid), seneve.staff_gw_protocole_perso_enregistrer(uuid,timestamptz,text,jsonb), seneve.staff_gw_protocole_perso_supprimer(uuid); drop table seneve.gw_protocoles_perso, seneve.gw_produits_perso;`

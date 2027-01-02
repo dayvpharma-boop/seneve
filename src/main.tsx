@@ -86,7 +86,7 @@ const NewPassword = lazy(() => import('@/routes/nouveau-mot-de-passe').then(m =>
 const ForgotPassword = lazy(() => import('@/routes/mot-de-passe-oublie').then(m => ({ default: m.ForgotPassword })));
 const Admin = lazy(() => import('@/routes/admin').then(m => ({ default: m.Admin })));
 const SecuriteAdministrateur = lazy(() => import('@/routes/admin-securite').then(m => ({ default: m.SecuriteAdministrateur })));
-// Protocoles Green World et ordonnances du cabinet (1er janvier 2027) : réservé aux administrateurs, contrôlé par la base.
+// Protocoles Bethesda (protocoles Green World, protocoles du cabinet) et ordonnances (1er et 2 janvier 2027) : réservé aux administrateurs, contrôlé par la base.
 const ProtocolesAdministrateur = lazy(() => import('@/routes/admin-protocoles').then(m => ({ default: m.ProtocolesAdministrateur })));
 const EquipeGreenWorld = lazy(() => import('@/routes/admin-equipe-gw').then(m => ({ default: m.EquipeGreenWorld })));
 const MonSuiviGreenWorld = lazy(() => import('@/routes/mon-suivi-gw').then(m => ({ default: m.MonSuiviGreenWorld })));

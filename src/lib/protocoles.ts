@@ -1,4 +1,4 @@
-/** Protocoles Green World (administration) : appels aux fonctions de la base réservées aux administrateurs.
+/** Protocoles Bethesda (administration : protocoles Green World et protocoles du cabinet) : appels aux fonctions de la base réservées aux administrateurs.
  *  La base refuse tout appel d'un compte qui n'est pas administrateur (erreur 42501). */
 import { supabase } from '@/lib/supabase';
 
@@ -11,12 +11,15 @@ export type ResumeOrdonnance = {
   date_ordonnance: string; probleme: string; profil: string; remarques: string;
 };
 export type Ordonnance = ResumeOrdonnance & { protocole: Record<string, unknown>; cabinet: Record<string, unknown> };
+export type ElementPerso = { id?: string; modifie_le?: string; nom: string; [cle: string]: unknown };
+export type DonneesPerso = { produits: ElementPerso[]; protocoles: ElementPerso[] };
 export type StatistiquesOrdonnances = {
   ordonnances: number; patients: number; sans_nom: number;
   par_mois: { mois: string; ordonnances: number; patients: number }[];
 };
 
-const MESSAGES_CONNUS = ['Cette ordonnance a été modifiée entre-temps. Recharge la page.', 'Accès réservé aux administrateurs.'];
+const MESSAGES_CONNUS = ['Cette ordonnance a été modifiée entre-temps. Recharge la page.', 'Ce produit a été modifié entre-temps. Recharge la page.',
+  'Ce protocole a été modifié entre-temps. Recharge la page.', 'Accès réservé aux administrateurs.'];
 
 function lever(error: { message?: string } | null): void {
   if (!error) return;
@@ -61,6 +64,33 @@ export function apiProtocoles(retour: () => void) {
       const r = await supabase.rpc('staff_gw_statistiques');
       lever(r.error);
       return r.data as StatistiquesOrdonnances;
+    },
+    /* Protocoles du cabinet : produits et protocoles que le praticien compose lui-même */
+    async perso(): Promise<DonneesPerso> {
+      const r = await supabase.rpc('staff_gw_perso');
+      lever(r.error);
+      const d = (r.data ?? {}) as Partial<DonneesPerso>;
+      return { produits: d.produits ?? [], protocoles: d.protocoles ?? [] };
+    },
+    async produitEnregistrer(p: ElementPerso): Promise<ElementPerso> {
+      const { id, modifie_le, nom, ...donnees } = p;
+      const r = await supabase.rpc('staff_gw_produit_perso_enregistrer', { p_produit_id: id ?? null, p_modifie_le: modifie_le ?? null, p_nom: nom, p_donnees: donnees });
+      lever(r.error);
+      return r.data as ElementPerso;
+    },
+    async produitSupprimer(id: string): Promise<void> {
+      const r = await supabase.rpc('staff_gw_produit_perso_supprimer', { p_produit_id: id });
+      lever(r.error);
+    },
+    async protocoleEnregistrer(p: ElementPerso): Promise<ElementPerso> {
+      const { id, modifie_le, nom, ...donnees } = p;
+      const r = await supabase.rpc('staff_gw_protocole_perso_enregistrer', { p_protocole_id: id ?? null, p_modifie_le: modifie_le ?? null, p_nom: nom, p_donnees: donnees });
+      lever(r.error);
+      return r.data as ElementPerso;
+    },
+    async protocoleSupprimer(id: string): Promise<void> {
+      const r = await supabase.rpc('staff_gw_protocole_perso_supprimer', { p_protocole_id: id });
+      lever(r.error);
     },
   };
 }

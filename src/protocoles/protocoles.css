@@ -1,4 +1,4 @@
-/* Styles de la page Protocoles Green World, isolés dans son ombre (shadow DOM) : ils ne touchent pas au reste de SÉNEVÉ. */
+/* Styles de la page Protocoles Bethesda, isolés dans son ombre (shadow DOM) : ils ne touchent pas au reste de SÉNEVÉ. */
 :host{color-scheme:light;--police:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;
 --accent:#5b4ee8;--accent2:#8f7bff;--accent-txt:#4b3fd6;--accent-doux:#eee8fc;
 --bg:#f2f2f7;--card:#fff;--card2:#f7f7fa;--label:#1c1c1e;--sec:#6e6e73;--ter:#c7c7cc;--sep:#e5e5ea;--fill:rgba(118,118,128,.12);
@@ -394,3 +394,35 @@ nav.tabs a.on svg{color:var(--accent)}
 .row3{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px}
 .row3 .field{padding-left:10px;padding-right:8px}
 .field[readonly]{opacity:.85}
+/* Protocoles du cabinet (2 janvier 2027) : formulaires produits et protocole vierge. Texte noir en clair, blanc en sombre. */
+.pz{padding-top:12px}
+.pz label,.pz legend,.pe-ligne label,.pe-ligne legend{display:block;font-size:15px;font-weight:600;color:var(--label);margin-top:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2 .field{padding-left:10px;padding-right:8px}
+select.field{background-image:linear-gradient(45deg,transparent 50%,var(--sec) 50%),linear-gradient(135deg,var(--sec) 50%,transparent 50%);background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.heures{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.heures .hre{display:block;margin:0}
+.heures .field{width:auto;min-width:112px;margin:0}
+fieldset.jours{border:0;padding:0;margin:4px 0 12px;display:flex;flex-wrap:wrap;gap:6px}
+fieldset.jours legend{width:100%;margin-bottom:6px}
+.jours .jr{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 11px;border-radius:999px;background:var(--fill);color:var(--label);font-weight:600;font-size:15px;cursor:pointer}
+.jours .jr input{width:18px;height:18px;margin:0;accent-color:#4f43d6}
+.jours .jr:has(input:checked){background:#4f43d6;color:#fff}
+.calc{background:var(--card2);border-radius:14px;padding:10px 12px;margin:4px 0 6px;font-size:15px;line-height:1.5;color:var(--label)}
+.pe-tete{flex:1;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.pe-tete .field{margin:0;font-weight:700;background:var(--card)}
+.pe-duree{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--label);margin:0}
+.pe-duree .field{width:64px;text-align:center;font-weight:600}
+.pe-ajout{margin:10px 16px 0}
+.pe-ajout .field{background:var(--card);margin:0;font-weight:600}
+.pe-etape .prods{margin-top:6px}
+.pe-regl{margin-top:8px}
+.pe-regl summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--label);text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+.pe-regl[open]{background:var(--card2);border-radius:12px;padding:6px 10px 8px;margin-left:-4px;margin-right:-4px}
+.pe-regl .field{font-size:16px;margin:4px 0 8px;background:var(--card)}
+.pe-etape>.link.danger{margin:12px 16px 6px;font-size:14px}
+.bilan{margin-top:16px}
+.bilan p{margin:6px 0 10px}
+.red{color:#b3261e}
+:host([data-apparence=sombre]) .red{color:#ff8a80}
+:host([data-apparence=sombre]) .jours .jr:has(input:checked){background:#5b4ee8;color:#fff}

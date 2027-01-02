@@ -8,7 +8,7 @@ import './admin-protocoles.css';
 
 type Etat = 'chargement' | 'connexion' | 'refuse' | 'vide' | 'erreur' | 'pret';
 
-/** Protocoles Green World et ordonnances du cabinet (1er janvier 2027).
+/** Protocoles Bethesda : protocoles Green World, protocoles composés par le cabinet, ordonnances (1er et 2 janvier 2027).
  *  Réservé aux administrateurs : la base vérifie le rôle à chaque lecture et écriture (fonctions staff_gw_*).
  *  Le contenu des protocoles n'est pas dans le site : il arrive de la base seulement pour un administrateur. */
 export function ProtocolesAdministrateur() {
@@ -52,7 +52,7 @@ export function ProtocolesAdministrateur() {
   }, []);
 
   useEffect(() => {
-    document.title = 'Protocoles Green World — SÉNEVÉ';
+    document.title = 'Protocoles Bethesda — SÉNEVÉ';
     document.documentElement.lang = 'fr';
     void charger();
     // Déconnexion ou changement de compte : on efface la page et on revérifie le rôle.
@@ -74,7 +74,7 @@ export function ProtocolesAdministrateur() {
 
   return <main className="protocoles-etat" lang="fr">
     <p className="protocoles-surtitre">Administration SÉNEVÉ</p>
-    <h1>Protocoles Green World</h1>
+    <h1>Protocoles Bethesda</h1>
     {etat === 'chargement' ? <p role="status">Vérification de ton accès…</p>
       : etat === 'connexion' ? <><p>Connecte-toi avec ton compte administrateur pour ouvrir les protocoles.</p><Link className="protocoles-action" to="/connexion?mode=signin" state={{ retour: '/admin/protocoles' }}>Me connecter</Link></>
       : etat === 'refuse' ? <><p role="alert">Cette page est réservée à l’administrateur.</p><Link to="/espace">Revenir à mon espace</Link></>

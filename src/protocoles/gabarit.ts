@@ -1,9 +1,9 @@
-// Squelette de la page Protocoles Green World (en-tête, recherche, onglets). Aucun contenu médical ici.
+// Squelette de la page Protocoles Bethesda (en-tête, recherche, onglets). Aucun contenu médical ici.
 export const GABARIT = `<header><div class="wrap">
 <a class="retour" id="retour" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Administration</a>
-<p class="lbl">Green World · Cabinet Bethesda</p>
+<p class="lbl">Cabinet Bethesda</p>
 <h1 class="lt"><a href="#">Protocoles</a></h1>
-<p class="sub0">Tape une maladie, le protocole s’affiche en 4 étapes.</p>
+<p class="sub0">Vos protocoles et ceux de Green World, en 4 étapes.</p>
 <div class="seg" id="seg" role="radiogroup" aria-label="Apparence"><span class="cur"></span>
 <button type="button" role="radio" data-a="systeme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 18.5h4"/></svg>Auto</button>
 <button type="button" role="radio" data-a="clair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>Clair</button>

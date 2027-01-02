@@ -25,7 +25,7 @@ it('sur ordinateur, la page est dans le cadre de l’administration avec le menu
  const avant=window.matchMedia;
  window.matchMedia=((q:string)=>({matches:q.includes('1024'),media:q,addEventListener:()=>{},removeEventListener:()=>{},addListener:()=>{},removeListener:()=>{},onchange:null,dispatchEvent:()=>false})) as unknown as typeof window.matchMedia;
  try{ouvrir();const hote=await screen.findByTestId('protocoles');expect(hote).toHaveClass('bureau');
-  const actif=screen.getByRole('link',{name:'Protocoles Green World'});expect(actif).toHaveAttribute('aria-current','page');
+  const actif=screen.getByRole('link',{name:'Protocoles Bethesda'});expect(actif).toHaveAttribute('aria-current','page');
   expect(screen.getByRole('button',{name:'Tableau de bord'})).toBeInTheDocument();expect(screen.getByRole('link',{name:'Mon espace'})).toBeInTheDocument();
   await waitFor(()=>expect(hote.shadowRoot?.querySelectorAll('.tile').length).toBeGreaterThan(0));}
  finally{window.matchMedia=avant;}

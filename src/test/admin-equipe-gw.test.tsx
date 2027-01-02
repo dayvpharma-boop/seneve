@@ -71,7 +71,7 @@ it('la fiche d’un membre montre ce qui manque pour le rang suivant',async()=>{
 it('sur ordinateur, la page est dans le cadre de l’administration avec le menu Équipe surligné',async()=>{
  const avant=window.matchMedia;
  window.matchMedia=((q:string)=>({matches:q.includes('1024'),media:q,addEventListener:()=>{},removeEventListener:()=>{},addListener:()=>{},removeListener:()=>{},onchange:null,dispatchEvent:()=>false})) as unknown as typeof window.matchMedia;
- try{ouvrir();expect(await screen.findByRole('link',{name:'Équipe Green World'})).toHaveAttribute('aria-current','page');expect(screen.getByRole('link',{name:'Protocoles Green World'})).not.toHaveAttribute('aria-current');}
+ try{ouvrir();expect(await screen.findByRole('link',{name:'Équipe Green World'})).toHaveAttribute('aria-current','page');expect(screen.getByRole('link',{name:'Protocoles Bethesda'})).not.toHaveAttribute('aria-current');}
  finally{window.matchMedia=avant;}
 });
 it('relier une fiche à un compte, puis ne publier que le résumé de cette fiche, sans bonus',async()=>{ouvrir();fireEvent.click(await screen.findByRole('button',{name:'Membres'}));fireEvent.click(await screen.findByText('Alice Fictive'));

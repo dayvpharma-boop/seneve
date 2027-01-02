@@ -1,10 +1,11 @@
 // @ts-nocheck
-/* Protocoles Green World — moteur de la page (repris de la page « Protocoles Green World » du 1er janvier 2027).
+/* Protocoles Bethesda — moteur de la page (protocoles Green World, et protocoles composés par le cabinet) (repris de la page « Protocoles Green World » du 1er janvier 2027).
  * Réservé à l'administrateur : le contenu (D) vient du serveur par staff_gw_contenu() et n'est jamais dans ce dépôt.
  * demarrerProtocoles(racine, D, api) affiche la page dans « racine » et renvoie une fonction de nettoyage.
  * api : enregistrer(fiche), lister(recherche), lire(id), modifier(...), supprimer(id), statistiques(). */
 import CSS from './protocoles.css?inline';
 import {GABARIT} from './gabarit';
+import {FORMES, JOURS_COURTS, JOURS_LONGS, TOUS_LES_JOURS, ETAPES_VIERGES, heuresParDefaut, entier, produitVierge, protocoleVierge, quantite, reglages, calculLigne, bilan, dureeFr, ordonnancePerso} from './perso-calcul';
 export function demarrerProtocoles(hote, D, api) {
 const nettoyages = [];
 /* Page isolée dans une ombre (shadow DOM) : ses styles ne touchent pas à SÉNEVÉ, et inversement */
@@ -525,7 +526,7 @@ function drawPdf(rx, pat, cab, k) {
     y = Math.max(y + (first ? 13 : 11) * k, ry);
     doc.setLineWidth(first ? 0.6 : 0.3); doc.line(L, y, R, y); y += (first ? 7 : 5) * k;
   };
-  const footer = () => { font('normal', 8); doc.setTextColor(90); doc.text('Produits Green World, aux doses des fiches du fabricant.', L, H - 9); if (page > 1 || doc.getNumberOfPages() > 1) doc.text('Page ' + page, R, H - 9, {align: 'right'}); doc.setTextColor(0); };
+  const footer = () => { font('normal', 8); doc.setTextColor(90); doc.text(rx.perso ? 'Protocole composé par le praticien du cabinet.' : 'Produits Green World, aux doses des fiches du fabricant.', L, H - 9); if (page > 1 || doc.getNumberOfPages() > 1) doc.text('Page ' + page, R, H - 9, {align: 'right'}); doc.setTextColor(0); };
   const bottom = H - 15;
   const newPage = () => { footer(); doc.addPage(); page++; y = 12; header(false); };
   const need = h => { if (y + h > bottom) newPage(); };
@@ -543,7 +544,7 @@ function drawPdf(rx, pat, cab, k) {
   font('bold', 11); pls.forEach((t, i) => doc.text(t, L + 4, y + (0.9 + i * 4.8) * k));
   font('normal', 10); tls.forEach((t, i) => doc.text(t, L + 4, y + (0.9 + pls.length * 4.8 + i * 4.4) * k));
   y += boxH + 3.5 * k;
-  const cols = [{k: 'p', w: 0.42, t: 'Produit'}, {k: 'dose', w: 0.25, t: 'Dose'}, {k: 'm', w: 0.33, t: 'Moment de prise'}];
+  const cols = rx.perso ? [{k: 'p', w: 0.34, t: 'Produit'}, {k: 'dose', w: 0.27, t: 'Dose'}, {k: 'm', w: 0.39, t: 'Heures, jours et moment'}] : [{k: 'p', w: 0.42, t: 'Produit'}, {k: 'dose', w: 0.25, t: 'Dose'}, {k: 'm', w: 0.33, t: 'Moment de prise'}];
   rx.steps.forEach((st, si) => {
     need(16 * k);
     font('bold', 11); doc.text((si + 1) + '. ' + st.name + (st.dur ? ' (' + st.dur + ')' : ''), L, y, {maxWidth: CW}); y += 2 * k;
@@ -574,9 +575,25 @@ function drawPdf(rx, pat, cab, k) {
     });
     y += 4 * k;
   }
-  if (rx.text.length) { need(10 * k); font('bold', 11); doc.text('Protocole', L, y); y += 4.5 * k; rx.text.forEach(t => { para(t, 9.8); y += 1 * k; }); y += 1.5 * k; }
+  const boites = Array.isArray(rx.boites) ? rx.boites.filter(b => b && b.p) : [];
+  if (boites.length) {
+    need(16 * k);
+    font('bold', 11); doc.text('Boîtes à prévoir' + (rx.cures > 1 ? ' (' + rx.cures + ' cures)' : ''), L, y, {maxWidth: CW}); y += 2 * k;
+    const bc = [{k: 'p', w: 0.42, t: 'Produit'}, {k: 'n', w: 0.16, t: 'Boîtes'}, {k: 'detail', w: 0.42, t: 'Quantité'}];
+    let x = L; doc.setFillColor(225, 225, 225); doc.rect(L, y, CW, 5.4 * k, 'F'); font('bold', 8.8);
+    bc.forEach(c => { doc.text(c.t, x + 1.5, y + 3.9 * k); x += c.w * CW; }); y += 5.4 * k;
+    boites.forEach(r => {
+      const cells = bc.map((c, i) => { font(i === 1 ? 'bold' : i === 0 ? 'bold' : 'normal', 9.3); return doc.splitTextToSize(clean(String(r[c.k] ?? '')), c.w * CW - 4); });
+      const h = (Math.max(...cells.map(c => c.length)) * 3.8 + 2) * k;
+      if (y + h > bottom) newPage();
+      let xx = L; cells.forEach((c, i) => { font(i < 2 ? 'bold' : 'normal', 9.3); c.forEach((line, li) => doc.text(line, xx + 1.5, y + (3.6 + li * 3.8) * k)); xx += bc[i].w * CW; });
+      y += h; doc.setLineWidth(0.15); doc.setDrawColor(150); doc.line(L, y, R, y); doc.setDrawColor(0);
+    });
+    y += 4 * k;
+  }
+  if ((rx.text || []).length) { need(10 * k); font('bold', 11); doc.text('Protocole', L, y); y += 4.5 * k; (rx.text || []).forEach(t => { para(t, 9.8); y += 1 * k; }); y += 1.5 * k; }
   if (pat.rem) { need(10 * k); font('bold', 10.5); doc.text('Remarques du praticien', L, y); y += 4.5 * k; para(clean(pat.rem), 9.8); y += 2 * k; }
-  if (rx.hygiene.length) { need(10 * k); font('bold', 10.5); doc.text('Conseils d’hygiène de vie', L, y); y += 4.5 * k; rx.hygiene.forEach(t => para('• ' + t, 9.2)); y += 2 * k; }
+  if ((rx.hygiene || []).length) { need(10 * k); font('bold', 10.5); doc.text('Conseils d’hygiène de vie', L, y); y += 4.5 * k; rx.hygiene.forEach(t => para('• ' + t, 9.2)); y += 2 * k; }
   need(26 * k);
   y = Math.max(y + 2 * k, Math.min(bottom - 24 * k, y + 2 * k));
   font('bold', 10.5); doc.text(clean(cab.praticien), R, y, {align: 'right'}); y += 4.6 * k;
@@ -691,7 +708,9 @@ function bindPrint(id, getRx) {
     if (!window.jspdf) { msg.textContent = 'Le module PDF n’a pas pu se charger. Fermez puis rouvrez la page.'; return; }
     const pat = {nom: $('pn-' + id).value, age: $('pa-' + id).value, poids: $('pk-' + id).value.trim(), date: $('pd-' + id).value, heure: heureFr(new Date()), rem: $('pr-' + id).value};
     let doc, rx;
-    try { rx = Object.assign({}, getRx(), {extra: lireExtras(id), poids: pat.poids}); doc = makePdf(rx, pat, getCab()); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
+    try { rx = Object.assign({}, getRx(), {extra: lireExtras(id), poids: pat.poids}); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
+    if (rx.perso && !rx.steps.length && !rx.extra.length) { msg.className = 'warnp pmsg'; msg.textContent = 'Ajoutez au moins un produit à une étape avant d’imprimer.'; return; }
+    try { doc = makePdf(rx, pat, getCab()); } catch (e) { msg.textContent = 'Le PDF n’a pas pu être créé.'; return; }
     const fname = nomFichier(rx, pat);
     warnedName = false;
     /* Garder l'ordonnance dans l'historique avant tout (une seule fois pour la même fiche) */
@@ -813,10 +832,12 @@ async function chargerListe(jeton) {
 function rxHtml(rx) {
   const ex = Array.isArray(rx && rx.extra) ? rx.extra.filter(e => e && e.p) : [];
   const exHtml = ex.length ? '<section class="notes"><h3>Produits complémentaires</h3><ul>' + ex.map(e => '<li><b>' + esc(e.p) + '</b>' + (e.dose ? ' : ' + esc(e.dose) : '') + (e.dur ? ' (' + esc(e.dur) + ')' : '') + '</li>').join('') + '</ul></section>' : '';
+  const bx = Array.isArray(rx && rx.boites) ? rx.boites.filter(b => b && b.p) : [];
+  const bxHtml = bx.length ? '<section class="notes"><h3>Boîtes à prévoir</h3><ul>' + bx.map(b => '<li><b>' + esc(b.p) + '</b> : ' + esc(b.n) + (b.n > 1 ? ' boîtes' : ' boîte') + (b.detail ? ' (' + esc(b.detail) + ')' : '') + '</li>').join('') + '</ul></section>' : '';
   const steps = Array.isArray(rx && rx.steps) ? rx.steps : [];
   return steps.map(st => '<section class="notes"><h3>' + esc(st.name) + (st.dur ? ' <span class="kicker">· ' + esc(st.dur) + '</span>' : '') + '</h3><ul>' +
     (st.rows || []).map(r => '<li><b>' + esc(r.p) + '</b>' + (r.dose ? ' : ' + esc(r.dose) : '') + (r.m ? ' (' + esc(r.m) + ')' : '') + '</li>').join('') + '</ul></section>').join('') +
-    ((rx && rx.text || []).length ? '<section class="notes">' + rx.text.map(t => '<p>' + esc(t) + '</p>').join('') + '</section>' : '') + exHtml;
+    ((rx && rx.text || []).length ? '<section class="notes">' + rx.text.map(t => '<p>' + esc(t) + '</p>').join('') + '</section>' : '') + exHtml + bxHtml;
 }
 async function viewOrdonnance(id) {
   const jeton = ++vueJeton;
@@ -880,9 +901,267 @@ function viewSettings() {
   });
 }
 
+/* ---------- Protocoles du cabinet : produits et protocoles composés par le praticien (2 janvier 2027) ---------- */
+/* Les protocoles Green World ci-dessus ne changent pas. Ici, le praticien enregistre ses produits,
+   puis remplit un protocole vierge (étapes déjà titrées) ; SÉNEVÉ calcule doses, heures, jours et boîtes. */
+let perso = null;
+const brouillons = {};
+let retourProduit = '', reprendre = '';
+async function chargerPerso(force) {
+  if (perso && !force) return perso;
+  const d = await api.perso();
+  perso = {produits: (d && d.produits) || [], protocoles: (d && d.protocoles) || []};
+  return perso;
+}
+const copie = o => JSON.parse(JSON.stringify(o));
+const sansInterne = o => JSON.parse(JSON.stringify(o, (k, v) => k.startsWith('_') ? undefined : v));
+const produitDe = id => (perso && perso.produits.find(p => p.id === id)) || null;
+function resumeProduit(p) {
+  const c = calculLigne({produitId: p.id}, p, 7);
+  return quantite(Number(p.parBoite) || 1, p.forme) + ' par boîte · ' + c.dose + ' · ' + c.quand + ' · une boîte dure ' + c.dureeBoite + ' jours';
+}
+function erreurPerso(box) { if (box) box.innerHTML = '<p class="warnp">' + erreurLecture + '</p><button class="btn ghost" type="button" id="pz-retry">Réessayer</button>'; const b = $('pz-retry'); if (b) b.addEventListener('click', () => route()); }
+
+async function viewCabinet() {
+  const jeton = ++vueJeton;
+  show(crumbs([[null, 'Cabinet']]) + '<h2 class="vt">Protocoles du cabinet</h2><p class="kicker">Vos protocoles, avec vos propres produits</p>' +
+    '<a class="btn big" href="#mon-protocole/nouveau">+ Nouveau protocole vierge</a>' +
+    '<div id="cab-box"><p class="note">Chargement…</p></div>');
+  let d; try { d = await chargerPerso(true); } catch (e) { if (jeton === vueJeton) erreurPerso($('cab-box')); return; }
+  if (jeton !== vueJeton || !$('cab-box')) return;
+  $('cab-box').innerHTML = '<h3 class="pick">Mes protocoles</h3>' + (d.protocoles.length ? '<div class="plist">' + d.protocoles.map(pr => {
+      const b = bilan(pr, d.produits);
+      const n = (pr.etapes || []).reduce((s, e) => s + (e.lignes || []).length, 0);
+      return '<a class="pcard" href="#mon-protocole/' + encodeURIComponent(pr.id) + '"><span class="ico">' + esc((pr.nom || '?').charAt(0).toUpperCase()) + '</span><div><b>' + esc(pr.nom) + '</b>' + (pr.probleme ? '<span>' + esc(pr.probleme) + '</span>' : '') + '<span class="pdur">' + esc(dureeFr(b.dureeTotale) + ' · ' + n + ' produit' + (n > 1 ? 's' : '') + (b.cures > 1 ? ' · ' + b.cures + ' cures' : '')) + '</span></div></a>';
+    }).join('') + '</div>' : '<p class="note">Aucun protocole pour l’instant. Appuyez sur « Nouveau protocole vierge ».</p>') +
+    '<h3 class="pick">Mes produits</h3><div class="tiles two"><a class="tile cpu" href="#mes-produits"><span class="ico">' + d.produits.length + '</span><div><b>Mes produits</b><span>' + (d.produits.length ? 'Voir, modifier, ajouter' : 'Enregistrez vos produits d’abord') + '</span></div></a></div>';
+}
+
+async function viewProduits() {
+  const jeton = ++vueJeton;
+  show(crumbs([['cabinet', 'Cabinet'], [null, 'Mes produits']]) + '<h2 class="vt">Mes produits</h2><p class="kicker">Enregistrés une fois, choisis dans vos protocoles</p>' +
+    '<a class="btn big" href="#produit/nouveau">+ Nouveau produit</a><div id="mp-box"><p class="note">Chargement…</p></div>');
+  let d; try { d = await chargerPerso(true); } catch (e) { if (jeton === vueJeton) erreurPerso($('mp-box')); return; }
+  if (jeton !== vueJeton || !$('mp-box')) return;
+  $('mp-box').innerHTML = d.produits.length ? '<div class="plist">' + d.produits.map(p => '<a class="pcard" href="#produit/' + encodeURIComponent(p.id) + '"><span class="ico">' + esc((p.nom || '?').charAt(0).toUpperCase()) + '</span><div><b>' + esc(p.nom) + '</b><span>' + esc(resumeProduit(p)) + '</span></div></a>').join('') + '</div>'
+    : '<p class="note">Aucun produit enregistré. Appuyez sur « Nouveau produit » : vous pouvez reprendre un produit du catalogue Green World ou en créer un autre.</p>';
+}
+
+/* Lire « 2 caps x2/j », « 1-2 sachets/j », « 1 sachet dans 400-500 ml » : on garde le bas de la plage */
+function doseDeFiche(t) {
+  const s = norm(t);
+  const m = s.match(/(\d+)(?: \d+)? (caps|cp|gel|sachets?|cuilleres?|patch|pilule|comprimes?)\w*(?: x ?(\d+))?/);
+  if (!m) return null;
+  const forme = /^(caps|gel)/.test(m[2]) ? 'gelules' : /^(cp|comprim)/.test(m[2]) ? 'comprimes' : /^sachet/.test(m[2]) ? 'sachets' : /^cuill/.test(m[2]) ? 'cuilleres' : /^patch/.test(m[2]) ? 'patchs' : 'unites';
+  return {parPrise: +m[1], prisesParJour: m[3] ? +m[3] : 1, forme};
+}
+function heuresHtml(prefixe, heures) {
+  return heures.map((h, i) => '<label class="hre"><span class="sr">Prise ' + (i + 1) + '</span><input class="field ' + prefixe + '" type="time" value="' + esc(h) + '" data-k="' + i + '"></label>').join('');
+}
+function joursHtml(prefixe, jours) {
+  return JOURS_LONGS.map((j, i) => '<label class="jr"><input type="checkbox" class="' + prefixe + '" value="' + i + '"' + (jours.includes(i) ? ' checked' : '') + '><span>' + esc(JOURS_COURTS[i]) + '</span></label>').join('');
+}
+const optionsNb = n => [1, 2, 3, 4, 5, 6].map(k => '<option value="' + k + '"' + (k === n ? ' selected' : '') + '>' + k + (k > 1 ? ' fois' : ' fois') + '</option>').join('');
+
+async function viewProduit(id) {
+  const jeton = ++vueJeton;
+  show(crumbs([['mes-produits', 'Mes produits'], [null, id === 'nouveau' ? 'Nouveau' : 'Produit']]) + '<div id="fp-box"><p class="note">Chargement…</p></div>');
+  let d; try { d = await chargerPerso(); } catch (e) { if (jeton === vueJeton) erreurPerso($('fp-box')); return; }
+  if (jeton !== vueJeton || !$('fp-box')) return;
+  const orig = id === 'nouveau' ? null : d.produits.find(p => p.id === id);
+  if (id !== 'nouveau' && !orig) { $('fp-box').innerHTML = '<p class="lead">Ce produit n’existe plus.</p><p><a href="#mes-produits">Retour à mes produits</a></p>'; return; }
+  const p = Object.assign(produitVierge(), orig ? copie(orig) : {});
+  $('fp-box').innerHTML = '<h2 class="vt">' + esc(orig ? p.nom : 'Nouveau produit') + '</h2>' +
+    '<section class="notes pz">' +
+    (orig ? '' : '<label for="fp-cat">Reprendre un produit Green World (facultatif)</label><input class="field" id="fp-cat" list="fp-catl" autocomplete="off" placeholder="Tapez un nom du catalogue"><datalist id="fp-catl">' + cat.map(c => '<option value="' + esc(c.short) + '"></option>').join('') + '</datalist>') +
+    '<p class="note" id="fp-fiche"></p>' +
+    '<label for="fp-nom">Nom du produit</label><input class="field" id="fp-nom" autocomplete="off" value="' + esc(p.nom) + '" placeholder="Nom du produit">' +
+    '<div class="row2"><div><label for="fp-forme">Forme</label><select class="field" id="fp-forme">' + FORMES.map(f => '<option value="' + f[0] + '"' + (f[0] === p.forme ? ' selected' : '') + '>' + esc(f[2].charAt(0).toUpperCase() + f[2].slice(1)) + '</option>').join('') + '</select></div>' +
+    '<div><label for="fp-boite">Contenu d’une boîte</label><input class="field" id="fp-boite" inputmode="numeric" value="' + esc(p.parBoite) + '"></div></div>' +
+    '<div class="row2"><div><label for="fp-prise">Quantité par prise</label><input class="field" id="fp-prise" inputmode="decimal" value="' + esc(p.parPrise) + '"></div>' +
+    '<div><label for="fp-nb">Prises par jour</label><select class="field" id="fp-nb">' + optionsNb(p.prisesParJour) + '</select></div></div>' +
+    '<label>Heures de prise</label><div class="heures" id="fp-heures">' + heuresHtml('fp-h', reglages({}, p).heures) + '</div>' +
+    '<fieldset class="jours"><legend>Jours de prise</legend>' + joursHtml('fp-j', p.jours) + '</fieldset>' +
+    '<label for="fp-moment">Moment et consigne (facultatif)</label><input class="field" id="fp-moment" autocomplete="off" value="' + esc(p.moment) + '" placeholder="30 min avant le repas, avec de l’eau">' +
+    '<label for="fp-rem">Remarque pour vous (facultatif)</label><textarea class="field" id="fp-rem" rows="2" placeholder="Prix, fournisseur, précaution…">' + esc(p.remarque || '') + '</textarea>' +
+    '<div class="calc" id="fp-calc" role="status"></div>' +
+    '<button class="btn" type="button" id="fp-save">Enregistrer le produit</button><p class="note pmsg" id="fp-msg" role="status"></p></section>' +
+    (orig ? '<button class="link danger" type="button" id="fp-del">Supprimer ce produit</button>' : '');
+  const lire = () => {
+    p.nom = $('fp-nom').value.trim(); p.forme = $('fp-forme').value; p.parBoite = entier($('fp-boite').value, 60);
+    p.parPrise = Math.max(0.25, parseFloat(String($('fp-prise').value).replace(',', '.')) || 1); p.prisesParJour = entier($('fp-nb').value, 1);
+    p.heures = [...racine.querySelectorAll('.fp-h')].map(x => x.value).filter(Boolean);
+    p.jours = [...racine.querySelectorAll('.fp-j')].filter(x => x.checked).map(x => +x.value);
+    p.moment = $('fp-moment').value.trim(); p.remarque = $('fp-rem').value.trim();
+  };
+  const maj = () => { lire(); const c = calculLigne({produitId: 'x'}, p, 7);
+    $('fp-calc').innerHTML = '<b>Par jour :</b> ' + esc(quantite(c.parJour, p.forme)) + ' (' + esc(c.dose) + ').<br><b>Quand :</b> ' + esc(c.quand) + '.<br><b>Une boîte de ' + esc(quantite(p.parBoite, p.forme)) + '</b> dure ' + c.dureeBoite + ' jours.' +
+      (p.jours.length ? '' : '<br><span class="red">Aucun jour coché : le produit sera compté tous les jours.</span>'); };
+  $('fp-nb').addEventListener('change', () => { $('fp-heures').innerHTML = heuresHtml('fp-h', heuresParDefaut(+$('fp-nb').value)); maj(); });
+  $('fp-box').addEventListener('input', maj); $('fp-box').addEventListener('change', maj);
+  const fc = $('fp-cat');
+  if (fc) fc.addEventListener('change', () => {
+    const c = cat.find(x => norm(x.short) === norm(fc.value)); if (!c) return;
+    $('fp-nom').value = c.short; p.catalogue = c.n;
+    const fd = doseDeFiche(c.dose);
+    if (fd) { $('fp-prise').value = fd.parPrise; $('fp-nb').value = String(Math.min(6, fd.prisesParJour)); $('fp-forme').value = fd.forme; $('fp-heures').innerHTML = heuresHtml('fp-h', heuresParDefaut(Math.min(6, fd.prisesParJour))); }
+    $('fp-fiche').innerHTML = '<b>Dose de la fiche :</b> ' + esc(c.dose === '—' ? 'non donnée (voir l’emballage)' : c.dose) + '. Vérifiez la quantité par prise et le contenu de la boîte sur l’emballage.';
+    maj();
+  });
+  maj();
+  $('fp-save').addEventListener('click', async () => {
+    lire(); const msg = $('fp-msg'); msg.className = 'note pmsg';
+    if (!p.nom) { msg.className = 'warnp pmsg'; msg.textContent = 'Écrivez le nom du produit.'; $('fp-nom').focus(); return; }
+    if (!p.jours.length) p.jours = TOUS_LES_JOURS.slice();
+    msg.textContent = 'Enregistrement…';
+    try {
+      const r = await api.produitEnregistrer(sansInterne(p));
+      const i = perso.produits.findIndex(x => x.id === r.id); if (i >= 0) perso.produits[i] = r; else perso.produits.push(r);
+      perso.produits.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+      const ret = retourProduit; retourProduit = '';
+      if (ret) { reprendre = ret; const b = brouillons[ret]; if (b && !orig) { const e = b.etapes[b._etapeAjout] || b.etapes[0]; if (e) e.lignes.push({produitId: r.id, nom: r.nom}); } location.hash = ret; }
+      else location.hash = 'mes-produits';
+    } catch (e) { msg.className = 'warnp pmsg'; msg.textContent = e && e.message ? e.message : 'L’enregistrement n’a pas abouti.'; }
+  });
+  const del = $('fp-del');
+  if (del) del.addEventListener('click', async () => {
+    const n = perso.protocoles.filter(pr => (pr.etapes || []).some(e => (e.lignes || []).some(l => l.produitId === orig.id))).length;
+    if (!window.confirm('Supprimer le produit ' + orig.nom + ' ?' + (n ? ' Il est utilisé dans ' + n + ' protocole' + (n > 1 ? 's' : '') + ' : il en sera retiré à l’impression.' : ''))) return;
+    try { await api.produitSupprimer(orig.id); perso.produits = perso.produits.filter(x => x.id !== orig.id); location.hash = 'mes-produits'; }
+    catch (e) { const msg = $('fp-msg'); msg.className = 'warnp pmsg'; msg.textContent = 'La suppression n’a pas abouti.'; }
+  });
+}
+
+async function viewProtocolePerso(id) {
+  const jeton = ++vueJeton;
+  const cle = 'mon-protocole/' + id;
+  show(crumbs([['cabinet', 'Cabinet'], [null, 'Protocole']]) + '<div id="pe-box"><p class="note">Chargement…</p></div>');
+  let d; try { d = await chargerPerso(); } catch (e) { if (jeton === vueJeton) erreurPerso($('pe-box')); return; }
+  if (jeton !== vueJeton || !$('pe-box')) return;
+  const orig = id === 'nouveau' ? null : d.protocoles.find(x => x.id === id);
+  if (id !== 'nouveau' && !orig) { $('pe-box').innerHTML = '<p class="lead">Ce protocole n’existe plus.</p><p><a href="#cabinet">Retour au cabinet</a></p>'; return; }
+  /* Brouillon gardé seulement quand on revient de « Nouveau produit… » */
+  const ed = reprendre === cle && brouillons[cle] ? brouillons[cle] : Object.assign(protocoleVierge(), orig ? copie(orig) : {});
+  reprendre = ''; brouillons[cle] = ed;
+  if (!Array.isArray(ed.etapes)) ed.etapes = [];
+  $('pe-box').innerHTML = '<h2 class="vt">' + esc(orig ? orig.nom : 'Nouveau protocole') + '</h2><p class="kicker">Choisissez vos produits à chaque étape : les doses, heures, jours et boîtes se calculent seuls.</p>' +
+    '<section class="notes pz"><label for="pe-nom">Nom du protocole</label><input class="field" id="pe-nom" autocomplete="off" value="' + esc(ed.nom) + '" placeholder="Ex. : Ulcère d’estomac">' +
+    '<label for="pe-pb">Problème ou profil (facultatif)</label><input class="field" id="pe-pb" autocomplete="off" value="' + esc(ed.probleme) + '" placeholder="Ex. : brûlures, reflux">' +
+    '<label for="pe-cures">Nombre de cures</label><input class="field" id="pe-cures" inputmode="numeric" value="' + esc(ed.cures) + '">' +
+    '<p class="note">Une cure = tout le protocole, de la première à la dernière étape. Avec 2 cures, il faut deux fois plus de boîtes.</p></section>' +
+    (d.produits.length ? '' : '<p class="warnp">Vous n’avez pas encore de produits enregistrés. <a href="#produit/nouveau" id="pe-np0">Enregistrer un produit</a>, il sera ajouté à la première étape.</p>') +
+    '<div class="steps" id="pe-etapes"></div>' +
+    '<button class="btn ghost" type="button" id="pe-add">+ Ajouter une étape</button>' +
+    '<section class="notes pz"><h3>Conseils d’hygiène de vie</h3><label class="sr" for="pe-hyg">Conseils</label><textarea class="field" id="pe-hyg" rows="3" placeholder="Un conseil par ligne">' + esc(ed.hygiene) + '</textarea></section>' +
+    '<div id="pe-bilan"></div>' +
+    '<button class="btn" type="button" id="pe-save">Enregistrer le protocole</button><p class="note pmsg" id="pe-msg" role="status"></p>' +
+    printPanel('perso') +
+    (orig ? '<button class="link danger" type="button" id="pe-del">Supprimer ce protocole</button>' : '');
+  const box = $('pe-etapes');
+  const lignesHtml = (e, i) => (e.lignes || []).map((l, j) => {
+    const p = produitDe(l.produitId);
+    if (!p) return '<div class="prod pe-ligne" data-i="' + i + '" data-j="' + j + '"><div class="pn">' + esc(l.nom || 'Produit retiré') + '</div><p class="warnp">Ce produit n’est plus dans vos produits : il ne sera pas imprimé.</p><button class="xdel pe-ret" type="button">Retirer</button></div>';
+    const r = reglages(l, p);
+    const propre = l.parPrise != null || l.prisesParJour != null || (l.heures && l.heures.length) || (l.jours && l.jours.length) || l.moment != null;
+    return '<div class="prod pe-ligne" data-i="' + i + '" data-j="' + j + '"><div class="pn">' + esc(p.nom) + '</div><div class="pd"><span class="dose pe-dose"></span><span class="dur pe-bx"></span></div><div class="pm pe-quand"></div><div class="why pe-calc"></div>' +
+      '<details class="pe-regl"' + (l._ouvert ? ' open' : '') + '><summary>' + (propre ? 'Réglages changés pour cette étape' : 'Changer pour cette étape') + '</summary>' +
+      '<div class="row2"><div><label>Quantité par prise</label><input class="field pe-o-prise" inputmode="decimal" value="' + esc(r.parPrise) + '"></div><div><label>Prises par jour</label><select class="field pe-o-nb">' + optionsNb(r.prisesParJour) + '</select></div></div>' +
+      '<label>Heures</label><div class="heures">' + heuresHtml('pe-o-h', r.heures) + '</div>' +
+      '<fieldset class="jours"><legend>Jours</legend>' + joursHtml('pe-o-j', r.jours) + '</fieldset>' +
+      '<label>Moment et consigne</label><input class="field pe-o-m" autocomplete="off" value="' + esc(r.moment) + '">' +
+      (propre ? '<button class="link pe-reset" type="button">Reprendre les réglages du produit</button>' : '') + '</details>' +
+      '<button class="xdel pe-ret" type="button">Retirer</button></div>';
+  }).join('');
+  const rendre = () => {
+    box.innerHTML = ed.etapes.map((e, i) => '<section class="step s' + ((i % 4) + 1) + ' pe-etape" data-i="' + i + '"><div class="sh"><span class="num">' + (i + 1) + '</span><div class="pe-tete">' +
+      '<label class="sr" for="pe-t' + i + '">Titre de l’étape</label><input class="field pe-titre" id="pe-t' + i + '" value="' + esc(e.titre) + '">' +
+      '<label class="pe-duree"><input class="field pe-jours" inputmode="numeric" value="' + esc(e.jours) + '" aria-label="Durée de l’étape en jours"><span>jours</span></label></div></div>' +
+      '<div class="prods">' + lignesHtml(e, i) + '</div>' +
+      '<div class="pe-ajout"><label class="sr" for="pe-c' + i + '">Ajouter un produit</label><select class="field pe-choix" id="pe-c' + i + '"><option value="">+ Ajouter un produit…</option>' + perso.produits.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nom) + '</option>').join('') + '<option value="__nouveau">Nouveau produit…</option></select></div>' +
+      '<button class="link danger pe-supe" type="button">Retirer l’étape « ' + esc(e.titre || 'sans titre') + ' »</button></section>').join('') ||
+      '<p class="note">Aucune étape. Appuyez sur « Ajouter une étape ».</p>';
+    majCalc();
+  };
+  const majCalc = () => {
+    box.querySelectorAll('.pe-ligne').forEach(el => {
+      const e = ed.etapes[+el.dataset.i], l = e && e.lignes[+el.dataset.j], p = l && produitDe(l.produitId); if (!p) return;
+      const c = calculLigne(l, p, e.jours);
+      el.querySelector('.pe-dose').textContent = c.dose;
+      el.querySelector('.pe-bx').textContent = c.boites + (c.boites > 1 ? ' boîtes' : ' boîte') + ' pour l’étape';
+      el.querySelector('.pe-quand').textContent = c.quand;
+      el.querySelector('.pe-calc').textContent = quantite(c.unites, p.forme) + ' sur ' + c.joursPrise + ' jours de prise · une boîte de ' + quantite(Number(p.parBoite) || 1, p.forme) + ' dure ' + c.dureeBoite + ' jours';
+    });
+    const b = bilan(ed, perso.produits);
+    $('pe-bilan').innerHTML = '<section class="notes pz bilan"><h3>Boîtes à prévoir</h3>' +
+      '<p><b>Durée totale :</b> ' + esc(dureeFr(b.dureeTotale)) + (b.cures > 1 ? ' (' + b.cures + ' cures de ' + esc(dureeFr(b.dureeTotale / b.cures)) + ')' : ' (1 cure)') + '</p>' +
+      (b.produits.length ? table([['Produit', 'Boîtes', 'En tout']].concat(b.produits.map(o => [o.nom, String(o.boites), quantite(o.unites, o.forme)]))) : '<p class="note">Ajoutez des produits aux étapes pour voir le nombre de boîtes.</p>') +
+      (b.manquants.length ? '<p class="warnp">Produits retirés de vos produits, non comptés : ' + b.manquants.map(esc).join(', ') + '.</p>' : '') + '</section>';
+  };
+  const ligneDe = el => { const x = el.closest('.pe-ligne'); return x ? ed.etapes[+x.dataset.i].lignes[+x.dataset.j] : null; };
+  box.addEventListener('input', ev => {
+    const t = ev.target, et = t.closest('.pe-etape'); if (!et) return; const e = ed.etapes[+et.dataset.i];
+    if (t.classList.contains('pe-titre')) { e.titre = t.value; const s = et.querySelector('.pe-supe'); if (s) s.textContent = 'Retirer l’étape « ' + (t.value.trim() || 'sans titre') + ' »'; }
+    else if (t.classList.contains('pe-jours')) e.jours = entier(t.value, 1);
+    else { const l = ligneDe(t); if (!l) return;
+      if (t.classList.contains('pe-o-prise')) l.parPrise = Math.max(0.25, parseFloat(String(t.value).replace(',', '.')) || 1);
+      else if (t.classList.contains('pe-o-h')) l.heures = [...t.closest('.pe-ligne').querySelectorAll('.pe-o-h')].map(x => x.value).filter(Boolean);
+      else if (t.classList.contains('pe-o-m')) l.moment = t.value.trim();
+      else return; }
+    majCalc();
+  });
+  box.addEventListener('change', ev => {
+    const t = ev.target, et = t.closest('.pe-etape'); if (!et) return; const i = +et.dataset.i, e = ed.etapes[i];
+    if (t.classList.contains('pe-choix')) {
+      if (t.value === '__nouveau') { ed._etapeAjout = i; retourProduit = reprendre = cle; location.hash = 'produit/nouveau'; return; }
+      const p = produitDe(t.value); if (!p) return;
+      e.lignes.push({produitId: p.id, nom: p.nom}); rendre();
+      const sel = $('pe-c' + i); if (sel) sel.focus(); return;
+    }
+    const l = ligneDe(t); if (!l) return;
+    if (t.classList.contains('pe-o-nb')) { l.prisesParJour = entier(t.value, 1); l.heures = heuresParDefaut(l.prisesParJour); l._ouvert = true; rendre(); return; }
+    if (t.classList.contains('pe-o-j')) { l.jours = [...t.closest('.pe-ligne').querySelectorAll('.pe-o-j')].filter(x => x.checked).map(x => +x.value); if (!l.jours.length) l.jours = null; majCalc(); }
+  });
+  box.addEventListener('toggle', ev => { const l = ev.target.classList && ev.target.classList.contains('pe-regl') ? ligneDe(ev.target) : null; if (l) l._ouvert = ev.target.open; }, true);
+  box.addEventListener('click', ev => {
+    const t = ev.target.closest && ev.target.closest('button'); if (!t) return;
+    const et = t.closest('.pe-etape'); if (!et) return; const i = +et.dataset.i;
+    if (t.classList.contains('pe-ret')) { const x = t.closest('.pe-ligne'); ed.etapes[i].lignes.splice(+x.dataset.j, 1); rendre(); }
+    else if (t.classList.contains('pe-reset')) { const l = ligneDe(t); if (l) { l.parPrise = l.prisesParJour = l.moment = null; l.heures = l.jours = null; l._ouvert = false; rendre(); } }
+    else if (t.classList.contains('pe-supe')) { const e = ed.etapes[i]; if (e.lignes.length && !window.confirm('Retirer l’étape « ' + (e.titre || 'sans titre') + ' » et ses ' + e.lignes.length + ' produit(s) ?')) return; ed.etapes.splice(i, 1); rendre(); }
+  });
+  $('pe-add').addEventListener('click', () => { const reste = ETAPES_VIERGES.find(([t]) => !ed.etapes.some(e => norm(e.titre) === norm(t))); ed.etapes.push({titre: reste ? reste[0] : 'Nouvelle étape', jours: reste ? reste[1] : 30, lignes: []}); rendre(); const t = $('pe-t' + (ed.etapes.length - 1)); if (t) t.focus(); });
+  const np0 = $('pe-np0'); if (np0) np0.addEventListener('click', () => { ed._etapeAjout = 0; retourProduit = reprendre = cle; });
+  $('pe-nom').addEventListener('input', e => { ed.nom = e.target.value; });
+  $('pe-pb').addEventListener('input', e => { ed.probleme = e.target.value; });
+  $('pe-cures').addEventListener('input', e => { ed.cures = entier(e.target.value, 1); majCalc(); });
+  $('pe-hyg').addEventListener('input', e => { ed.hygiene = e.target.value; });
+  rendre();
+  bindPrint('perso', () => ordonnancePerso(ed, perso.produits));
+  setFab('perso');
+  $('pe-save').addEventListener('click', async () => {
+    const msg = $('pe-msg'); msg.className = 'note pmsg';
+    if (!String(ed.nom || '').trim()) { msg.className = 'warnp pmsg'; msg.textContent = 'Écrivez le nom du protocole.'; $('pe-nom').focus(); return; }
+    msg.textContent = 'Enregistrement…';
+    try {
+      const r = await api.protocoleEnregistrer(Object.assign(sansInterne(ed), {nom: ed.nom.trim()}));
+      const k = perso.protocoles.findIndex(x => x.id === r.id); if (k >= 0) perso.protocoles.splice(k, 1); perso.protocoles.unshift(r);
+      delete brouillons[cle];
+      if (!orig) { location.hash = 'mon-protocole/' + encodeURIComponent(r.id); return; }
+      Object.assign(ed, copie(r)); brouillons[cle] = ed; msg.textContent = 'Protocole enregistré.';
+    } catch (e) { msg.className = 'warnp pmsg'; msg.textContent = e && e.message ? e.message : 'L’enregistrement n’a pas abouti.'; }
+  });
+  const del = $('pe-del');
+  if (del) del.addEventListener('click', async () => {
+    if (!window.confirm('Supprimer le protocole ' + orig.nom + ' ? Les ordonnances déjà imprimées restent dans l’historique.')) return;
+    try { await api.protocoleSupprimer(orig.id); perso.protocoles = perso.protocoles.filter(x => x.id !== orig.id); delete brouillons[cle]; location.hash = 'cabinet'; }
+    catch (e) { const msg = $('pe-msg'); msg.className = 'warnp pmsg'; msg.textContent = 'La suppression n’a pas abouti.'; }
+  });
+}
+
 /* ---------- Accueil ---------- */
 function viewHome() {
-  show('<h2 class="pick">Les ' + secs.length + ' problèmes</h2><div class="tiles">' + secs.map((s, i) => '<a class="tile ' + COLORS[i % COLORS.length] + '" href="#' + s.slug + '"><span class="ico">' + esc(s.short[0]) + '</span><div><b>' + esc(s.short) + '</b><span>' + s.profiles.length + ' profils</span></div></a>').join('') + '</div>' +
+  show('<h2 class="pick">Protocoles du cabinet</h2><div class="tiles two"><a class="tile cpu" href="#mon-protocole/nouveau" id="h-vierge"><span class="ico">+</span><div><b>Nouveau protocole vierge</b><span>Détox, attaque, consolidation, entretien : à remplir avec vos produits</span></div></a><a class="tile cb" href="#cabinet"><span class="ico">M</span><div><b>Mes protocoles</b><span>Ceux que vous avez composés</span></div></a><a class="tile cgo" href="#mes-produits"><span class="ico">P</span><div><b>Mes produits</b><span>Boîte, dose, heures et jours de chaque produit</span></div></a></div>' +
+    '<h2 class="pick">Green World : les ' + secs.length + ' problèmes</h2><div class="tiles">' + secs.map((s, i) => '<a class="tile ' + COLORS[i % COLORS.length] + '" href="#' + s.slug + '"><span class="ico">' + esc(s.short[0]) + '</span><div><b>' + esc(s.short) + '</b><span>' + s.profiles.length + ' profils</span></div></a>').join('') + '</div>' +
     '<h2 class="pick">Outils</h2><div class="tiles two"><a class="tile co" href="#catalogue"><span class="ico">' + cat.length + '</span><div><b>Catalogue</b><span>Produits et doses des fiches</span></div></a><a class="tile ci" href="#regles"><span class="ico">R</span><div><b>Règles</b><span>Combinaisons, durées, quantités</span></div></a></div>' +
     '<p class="note foot">Produits Green World uniquement, aux doses des fiches du fabricant. Les moments marqués « proposé » sont à valider par le praticien. Ces protocoles sont pour l’adulte.</p>');
 }
@@ -893,6 +1172,10 @@ function route() {
   if (h === 'regles') return viewRules();
   if (h === 'reglages') return viewSettings();
   if (h === 'historique') return viewHistory();
+  if (h === 'cabinet') return viewCabinet();
+  if (h === 'mes-produits') return viewProduits();
+  if (h.startsWith('produit/')) return viewProduit(h.slice(8));
+  if (h.startsWith('mon-protocole/')) return viewProtocolePerso(h.slice(14));
   if (h.startsWith('ordonnance/')) return viewOrdonnance(h.slice(11));
   if (h === 'recherche') return lastQuery ? viewResults(lastQuery) : viewHome();
   const e = bySlug[h];
@@ -908,6 +1191,7 @@ $('sform').addEventListener('submit', e => {
   lastQuery = q;
   if (location.hash === '#recherche') viewResults(q); else location.hash = 'recherche';
 });
+racine.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[href="#mon-protocole/nouveau"]'); if (a) { delete brouillons['mon-protocole/nouveau']; reprendre = ''; } });
 racine.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { $('q').value = b.dataset.q; $('sform').requestSubmit(); }));
 route();
 return () => { nettoyages.forEach(f => { try { f(); } catch (e) {} }); if (fabObs) fabObs.disconnect(); if (lastUrl) try { URL.revokeObjectURL(lastUrl); } catch (e) {} vueJeton++; };
