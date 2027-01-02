@@ -29,7 +29,7 @@ const compteurs=()=>({enrollment_id:E,masques:[...masques],
 beforeEach(()=>{remiseAZero=false;masques=new Set();rpc.mockImplementation(async(f:string,a:Record<string,unknown>)=>{
  if(f==='hd_finance_tracker_get')return {data:suivi(),error:null};
  if(f==='hd_finance_counters_get')return {data:compteurs(),error:null};
- if(f==='hd_finance_jours_effacer'){if(a.p_du===veille)return {data:null,error:{message:'Effacement impossible : de l’argent de ces jours a déjà été utilisé plus tard'}};remiseAZero=true;return {data:{du:a.p_du,au:a.p_au,masque:false},error:null};}
+ if(f==='hd_finance_jours_effacer'){if(a.p_du===veille&&a.p_au===veille)return {data:null,error:{message:'Effacement impossible : de l’argent de ces jours a déjà été utilisé plus tard'}};remiseAZero=true;return {data:{du:a.p_du,au:a.p_au,masque:false},error:null};}
  if(f==='hd_finance_bilan_effacer'){
   const q=a.p_quoi as string;
   if(q==='tout'&&a.p_confirmation==='EFFACER')remiseAZero=true;
